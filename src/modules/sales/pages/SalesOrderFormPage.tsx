@@ -366,6 +366,7 @@ function SalesOrderFormPageContent() {
       }
     >
       <div className="space-y-3">
+        {sourceDocs.inline}
         <FormSection title="Header">
           <div className="flex flex-col gap-1">
             <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">

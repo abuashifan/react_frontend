@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileInput } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -16,12 +16,15 @@ export function SourceNotification({
   summary,
   targetLabel,
   note,
+  inline = false,
   onAccept,
   onDecline,
 }: {
   summary: string
   targetLabel: string
   note?: string
+  /** Layar HP: banner di dalam halaman, bukan kartu melayang yang bisa tertutup bilah browser. */
+  inline?: boolean
   onAccept: () => void
   onDecline: () => void
 }) {
@@ -29,7 +32,12 @@ export function SourceNotification({
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-x-4 bottom-20 z-40 rounded-lg border border-[#5c9ead] bg-white p-4 shadow-lg animate-in fade-in slide-in-from-bottom-2 md:inset-x-auto md:bottom-6 md:right-6 md:w-[380px]"
+      className={cn(
+        'rounded-lg border border-[#5c9ead] bg-white p-4',
+        inline
+          ? 'shadow-sm'
+          : 'fixed inset-x-4 bottom-20 z-40 shadow-lg animate-in fade-in slide-in-from-bottom-2 md:inset-x-auto md:bottom-6 md:right-6 md:w-[380px]',
+      )}
     >
       <div className="flex gap-3">
         <span className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#eff9fb] text-[#326273]">
@@ -62,6 +70,7 @@ export function SourceDocumentDialog({
   createPath,
   targetPath,
   initial,
+  inline = false,
   onClose,
 }: {
   sources: SourceConvertOption[]
@@ -70,8 +79,14 @@ export function SourceDocumentDialog({
   createPath: string
   targetPath: (id: number) => string
   initial: { key: string; id: number } | null
+  /** Layar HP: panel di dalam halaman (tanpa lapisan melayang), digulir ke tampilan saat dibuka. */
+  inline?: boolean
   onClose: () => void
 }) {
+  const sectionRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (inline) sectionRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+  }, [inline])
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const { replaceRecordTab } = useRecordTab()
@@ -141,13 +156,8 @@ export function SourceDocumentDialog({
     }
   }
 
-  return (
-    <Dialog open onOpenChange={(next) => !next && !converting && onClose()}>
-      <DialogContent className="flex max-h-[calc(100dvh-48px)] w-[calc(100vw-32px)] max-w-[640px] flex-col gap-0 overflow-hidden p-0">
-        <DialogHeader className="flex-shrink-0 border-b border-[#d9e2e5] bg-[#326273] px-4 py-2.5">
-          <DialogTitle className="pr-6 text-[14px] font-semibold text-white">Buat {targetLabel} dari Dokumen Sebelumnya</DialogTitle>
-        </DialogHeader>
-
+  const content = (
+    <>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
           {sources.length > 1 && (
             <div className="flex flex-wrap gap-1" role="tablist" aria-label="Jenis dokumen sumber">
@@ -274,6 +284,27 @@ export function SourceDocumentDialog({
             {converting ? 'Memproses...' : `Buat ${targetLabel}`}
           </Button>
         </div>
+    </>
+  )
+
+  if (inline) {
+    return (
+      <section ref={sectionRef} aria-label={`Buat ${targetLabel} dari dokumen sebelumnya`} className="scroll-mt-2 overflow-hidden rounded-lg border border-[#5c9ead] bg-white shadow-sm">
+        <div className="border-b border-[#d9e2e5] bg-[#326273] px-4 py-2.5">
+          <h2 className="text-[14px] font-semibold text-white">Buat {targetLabel} dari Dokumen Sebelumnya</h2>
+        </div>
+        {content}
+      </section>
+    )
+  }
+
+  return (
+    <Dialog open onOpenChange={(next) => !next && !converting && onClose()}>
+      <DialogContent className="flex max-h-[calc(100dvh-48px)] w-[calc(100vw-32px)] max-w-[640px] flex-col gap-0 overflow-hidden p-0">
+        <DialogHeader className="flex-shrink-0 border-b border-[#d9e2e5] bg-[#326273] px-4 py-2.5">
+          <DialogTitle className="pr-6 text-[14px] font-semibold text-white">Buat {targetLabel} dari Dokumen Sebelumnya</DialogTitle>
+        </DialogHeader>
+        {content}
       </DialogContent>
     </Dialog>
   )

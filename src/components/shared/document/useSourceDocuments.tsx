@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useQueries } from '@tanstack/react-query'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { SourceDocumentDialog, SourceNotification } from './SourceDocumentDialogs'
 import { countText, joinNatural, sourceName } from './sourceDocumentText'
 import type { SourceConvertOption } from './sourceConvert'
@@ -28,10 +29,15 @@ interface UseSourceDocumentsOptions {
  * baris); "Tidak" menutup notifikasi dan form diisi manual. Pemilih bisa dibuka lagi
  * lewat `open` (tombol "Ambil dari Dokumen" di header form).
  *
+ * Layar HP memakai tampilan alternatif tanpa lapisan melayang (bilah browser dan papan
+ * ketik bisa menutupinya): banner dan panel pemilih tampil di dalam halaman, di tempat
+ * `inline` diletakkan.
+ *
  * Dokumen baru dibuat backend sebagai draft dari sumber yang dipilih, lalu tab
  * buat-baru diganti dengan dokumen itu untuk diperiksa dan diedit.
  */
 export function useSourceDocuments({ enabled, sources, targetLabel, createPath, targetPath, initial, note }: UseSourceDocumentsOptions) {
+  const isMobile = useIsMobile()
   const [phase, setPhase] = useState<'prompt' | 'dialog' | 'closed'>(initial ? 'dialog' : 'prompt')
 
   const open = enabled && sources.length > 0
@@ -47,22 +53,23 @@ export function useSourceDocuments({ enabled, sources, targetLabel, createPath, 
   const total = sizes.reduce((sum, size) => sum + size, 0)
   const available = open && total > 0
 
-  let element: ReactNode = null
+  let shown: ReactNode = null
   if (open && phase === 'prompt' && available) {
     const summary = joinNatural(
       sources.flatMap((source, index) => (sizes[index] > 0 ? [`${countText(sizes[index])} ${sourceName(source)}`] : [])),
     )
-    element = (
+    shown = (
       <SourceNotification
         summary={summary}
         targetLabel={targetLabel}
         note={note}
+        inline={isMobile}
         onAccept={() => setPhase('dialog')}
         onDecline={() => setPhase('closed')}
       />
     )
   } else if (open && phase === 'dialog') {
-    element = (
+    shown = (
       <SourceDocumentDialog
         sources={sources}
         sizes={sizes}
@@ -70,10 +77,18 @@ export function useSourceDocuments({ enabled, sources, targetLabel, createPath, 
         createPath={createPath}
         targetPath={targetPath}
         initial={initial ?? null}
+        inline={isMobile}
         onClose={() => setPhase('closed')}
       />
     )
   }
 
-  return { element, available, open: () => setPhase('dialog') }
+  // Di HP tidak ada lapisan melayang: notifikasi dan pemilih menyatu dengan halaman lewat `inline`
+  // (taruh di atas isi form). Di tablet dan desktop keduanya melayang lewat `element`.
+  return {
+    element: isMobile ? null : shown,
+    inline: isMobile ? shown : null,
+    available,
+    open: () => setPhase('dialog'),
+  }
 }
