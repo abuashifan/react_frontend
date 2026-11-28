@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { Check, ChevronsUpDown, Loader2, X } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { cn } from '@/lib/utils'
 import { recallSelectLabel, rememberSelectLabel } from '@/lib/selectLabelCache'
 import { useAuthStore } from '@/stores/useAuthStore'
@@ -47,6 +50,28 @@ interface SearchableSelectMultipleProps extends SearchableSelectBaseProps {
 type SearchableSelectProps = SearchableSelectSingleProps | SearchableSelectMultipleProps
 
 const DEBOUNCE_MS = 300
+
+/**
+ * Area layar yang benar-benar terlihat (di atas papan ketik HP). Modal pemilih di HP memakai
+ * ini sebagai tinggi supaya tombol OK/Batal di bawahnya tidak tertutup papan ketik.
+ */
+function useVisibleViewport(active: boolean) {
+  const [box, setBox] = useState<{ top: number; height: number } | null>(null)
+  useEffect(() => {
+    const viewport = window.visualViewport
+    if (!active || !viewport) return
+    const update = () => setBox({ top: viewport.offsetTop, height: viewport.height })
+    update()
+    viewport.addEventListener('resize', update)
+    viewport.addEventListener('scroll', update)
+    return () => {
+      viewport.removeEventListener('resize', update)
+      viewport.removeEventListener('scroll', update)
+      setBox(null)
+    }
+  }, [active])
+  return box
+}
 const MAX_RESULTS = 10
 
 export function SearchableSelect({
@@ -73,6 +98,12 @@ export function SearchableSelect({
   const [hasSearched, setHasSearched] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
   const [localSelected, setLocalSelected] = useState<SelectOption<number>[]>(selectedOptions)
+
+  const isMobile = useIsMobile()
+  // Pilihan sementara di modal HP; baru dipakai form setelah menekan OK.
+  const [draft, setDraft] = useState<number[]>([])
+  const [draftOptions, setDraftOptions] = useState<Map<number, SelectOption<number>>>(new Map())
+  const visibleViewport = useVisibleViewport(open && isMobile)
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -154,6 +185,8 @@ export function SearchableSelect({
   const handleOpen = (next: boolean) => {
     setOpen(next)
     if (next) {
+      setDraft(selectedValues)
+      setDraftOptions(new Map(knownSelectedOptions.map((option) => [option.value, option])))
       setQuery('')
       setOptions([])
       setHasSearched(false)
@@ -179,6 +212,31 @@ export function SearchableSelect({
       setQuery('')
       setOptions([])
     }
+  }
+
+  const toggleDraft = (opt: SelectOption<number>) => {
+    setDraftOptions((current) => new Map(current).set(opt.value, opt))
+    setDraft((current) =>
+      multiple ? (current.includes(opt.value) ? current.filter((item) => item !== opt.value) : [...current, opt.value]) : [opt.value],
+    )
+  }
+
+  const commitDraft = () => {
+    const chosen = draft
+      .map((id) => draftOptions.get(id))
+      .filter((option): option is SelectOption<number> => Boolean(option))
+    chosen.forEach((option) => {
+      if (cacheKey) rememberSelectLabel(companyId, cacheKey, option)
+    })
+    setLocalSelected(chosen)
+    if (multiple) {
+      onChange(draft)
+    } else if (chosen[0]) {
+      onChange(chosen[0].value, chosen[0])
+    }
+    setOpen(false)
+    setQuery('')
+    setOptions([])
   }
 
   const handleClear = (e: React.MouseEvent) => {
@@ -209,14 +267,11 @@ export function SearchableSelect({
   }
 
   const showEmpty = !isSearching && hasSearched && options.length === 0
+  const modalTitle = (label ?? placeholder).replace(/\s*\*$/, '').replace(/(\.{2,}|…)$/, '') || 'Pilih'
+  const draftSummary = draft.map((id) => draftOptions.get(id)?.label ?? `#${id}`).join(', ')
   const hasValue = selectedValues.length > 0
 
-  return (
-    <div className="flex flex-col gap-1">
-      {label && <span className="text-[12px] font-medium text-[#24323a]">{label}</span>}
-
-      <Popover open={open} onOpenChange={handleOpen}>
-        <PopoverTrigger asChild>
+  const triggerButton = (
           <button
             id={triggerId}
             type="button"
@@ -238,6 +293,7 @@ export function SearchableSelect({
               disabled && (flush ? 'cursor-not-allowed text-[#94a3b8]' : 'cursor-not-allowed bg-[#f8fbfc] text-[#94a3b8] opacity-60'),
             )}
             onKeyDown={handleKeyDown}
+            onClick={isMobile ? () => handleOpen(true) : undefined}
           >
             <span className={cn('truncate', !displayLabel && 'text-[#94a3b8]')}>
               {displayLabel ?? placeholder}
@@ -251,6 +307,16 @@ export function SearchableSelect({
               <ChevronsUpDown className="w-3.5 h-3.5 text-[#94a3b8]" />
             </div>
           </button>
+  )
+
+  return (
+    <div className="flex flex-col gap-1">
+      {label && <span className="text-[12px] font-medium text-[#24323a]">{label}</span>}
+
+      {isMobile ? triggerButton : (
+      <Popover open={open} onOpenChange={handleOpen}>
+        <PopoverTrigger asChild>
+          {triggerButton}
         </PopoverTrigger>
 
         <PopoverContent
@@ -319,6 +385,98 @@ export function SearchableSelect({
           </div>
         </PopoverContent>
       </Popover>
+      )}
+
+      {isMobile && (
+        <Dialog open={open} onOpenChange={(next) => !next && setOpen(false)}>
+          <DialogContent
+            aria-describedby={undefined}
+            style={visibleViewport ? { top: visibleViewport.top, height: visibleViewport.height, maxHeight: visibleViewport.height } : undefined}
+            className="flex flex-col gap-0 overflow-hidden p-0"
+          >
+            <DialogHeader className="flex-shrink-0 border-b border-[#d9e2e5] bg-[#326273] px-4 py-3">
+              <DialogTitle className="pr-8 text-[15px] font-semibold text-white">{modalTitle}</DialogTitle>
+            </DialogHeader>
+
+            <div className="flex-shrink-0 border-b border-[#f1f5f9] px-4 py-3">
+              <input
+                ref={inputRef}
+                type="search"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value)
+                  search(e.target.value)
+                }}
+                placeholder="Ketik untuk mencari..."
+                aria-label={`Cari ${modalTitle.toLowerCase()}`}
+                className="h-11 w-full rounded-md border border-[#d9e2e5] px-3 outline-none focus:border-[#5c9ead] focus:shadow-[0_0_0_3px_rgba(92,158,173,0.12)]"
+              />
+              {draft.length > 0 && (
+                <p className="mt-2 truncate text-[12px] text-[#64748b]">
+                  Dipilih: <span className="font-semibold text-[#24323a]">{draftSummary}</span>
+                </p>
+              )}
+            </div>
+
+            <div role="listbox" aria-multiselectable={multiple || undefined} className="min-h-0 flex-1 overflow-y-auto">
+              {isSearching && (
+                <div className="flex h-14 items-center justify-center gap-2 px-4 text-[14px] text-[#64748b]">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Mencari...
+                </div>
+              )}
+              {showEmpty && (
+                <p className="flex h-14 items-center justify-center px-4 text-[14px] text-[#94a3b8]">Tidak ditemukan</p>
+              )}
+              {options.map((opt) => {
+                const picked = draft.includes(opt.value)
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="option"
+                    aria-selected={picked}
+                    onClick={() => toggleDraft(opt)}
+                    className={cn(
+                      'flex min-h-[52px] w-full items-center gap-3 border-b border-[#f1f5f9] px-4 py-2 text-left',
+                      picked ? 'bg-[#EFF9FB]' : 'active:bg-[#f8fafc]',
+                    )}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] text-[#24323a]">{opt.label}</span>
+                      {opt.sublabel && <span className="block truncate text-[12px] text-[#64748b]">{opt.sublabel}</span>}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'flex h-5 w-5 flex-shrink-0 items-center justify-center border',
+                        multiple ? 'rounded' : 'rounded-full',
+                        picked ? 'border-[#5c9ead] bg-[#5c9ead] text-white' : 'border-[#cbd5e1]',
+                      )}
+                    >
+                      {picked && <Check className="h-3.5 w-3.5" />}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="flex flex-shrink-0 gap-2 border-t border-[#d9e2e5] bg-white p-3">
+              <Button type="button" variant="outline" onClick={() => setOpen(false)} className="h-11 flex-1 text-[15px]">
+                Batal
+              </Button>
+              <Button
+                type="button"
+                onClick={commitDraft}
+                disabled={!multiple && draft.length === 0}
+                className="h-11 flex-1 bg-[#5c9ead] text-[15px] hover:bg-[#4a8593]"
+              >
+                OK
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
 
       {error && <p className="text-[11px] text-red-500">{error}</p>}
     </div>
