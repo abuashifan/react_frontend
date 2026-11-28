@@ -322,9 +322,12 @@
 
 /* ── HP (< 768 px) ─────────────────────────────────────────────────────────
    Dialog Radix biasa memenuhi layar (sheet bawah memakai data-mobile-sheet dan tidak ikut),
-   dan isian berukuran 16px supaya iOS tidak memperbesar halaman saat fokus. */
+   dan isian berukuran 16px supaya iOS tidak memperbesar halaman saat fokus.
+   Popover (dropdown SearchableSelect, pemilih tanggal) juga ber-role="dialog" tetapi ditempatkan
+   oleh Popper dan memegang data-side; tanpa :not([data-side]) ia ikut dibuat setinggi layar
+   penuh dan tampil sebagai kotak putih kosong yang menimpa header. */
 @media (max-width: 767px) {
-  [role='dialog'][data-state]:not([data-mobile-sheet]) {
+  [role='dialog'][data-state]:not([data-mobile-sheet]):not([data-side]) {
     inset: 0;
     transform: none;
     width: 100%;
