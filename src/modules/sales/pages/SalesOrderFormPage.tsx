@@ -111,7 +111,12 @@ function SalesOrderFormPageContent() {
   const [isCreatingFromQuotation, setCreatingFromQuotation] = useState(false)
 
   const status = (order?.status ?? 'draft') as DocumentStatus
-  const isEditable = isCreate || order?.status === 'draft'
+  // Pesanan yang sudah disetujui atau dikonfirmasi bisa diedit lewat tombol Edit selama backend
+  // menandainya `is_editable` (belum ada dokumen turunan yang merujuk ke barisnya).
+  const [editing, setEditing] = useState(false)
+  const [resetKey, setResetKey] = useState(0)
+  const canEditExisting = !isCreate && order?.status !== 'draft' && order?.is_editable === true
+  const isEditable = isCreate || order?.status === 'draft' || (canEditExisting && editing)
   const subtotal = lines.reduce((s, l) => s + lineSubtotal(l), 0)
 
   useEffect(() => {
@@ -149,7 +154,7 @@ function SalesOrderFormPageContent() {
       }, 0)
       return () => window.clearTimeout(timer)
     }
-  }, [order, reset])
+  }, [order, reset, resetKey])
 
 
   // Form ini di-remount saat tab record/create berpindah (lihat `key` di wrapper
@@ -179,6 +184,7 @@ function SalesOrderFormPageContent() {
     onSaved: () => {
       formDraft.clearDraft()
       setLineErrors({})
+      setEditing(false)
     },
     successMessage: (creating) => (creating ? 'Pesanan Penjualan berhasil dibuat.' : 'Pesanan Penjualan berhasil diperbarui.'),
     onError: (saveError) => {
@@ -246,7 +252,13 @@ function SalesOrderFormPageContent() {
   }
   const actions: DocumentActionButton[] = []
   if (isCreate && sourceDocs.available) actions.push({ id: 'from_source', label: 'Ambil dari Dokumen', variant: 'neutral', onClick: sourceDocs.open })
-  if (!isCreate && ['approved', 'confirmed', 'partially_delivered', 'delivered'].includes(order?.status ?? '') && can('sales.proformas.create') && can('sales.documents.convert')) {
+  if (canEditExisting && !editing && can('sales.orders.edit')) {
+    actions.push({ id: 'edit', label: 'Edit', variant: 'secondary', onClick: () => setEditing(true) })
+  }
+  if (editing) {
+    actions.push({ id: 'cancel_edit', label: 'Batal Edit', variant: 'neutral', onClick: () => { setEditing(false); setLineErrors({}); setResetKey((key) => key + 1) } })
+  }
+  if (!isCreate && !editing && ['approved', 'confirmed', 'partially_delivered', 'delivered'].includes(order?.status ?? '') && can('sales.proformas.create') && can('sales.documents.convert')) {
     actions.push({ id: 'create_proforma', label: 'Buat Faktur Sementara', variant: 'secondary', onClick: () => void handleCreateProforma() })
   }
   if (!isCreate && order && can('sales.orders.print')) {
@@ -255,7 +267,7 @@ function SalesOrderFormPageContent() {
   if (isEditable && can(isCreate ? 'sales.orders.create' : 'sales.orders.edit')) {
     actions.push({ id: 'save_draft', label: 'Simpan & Tutup', variant: 'secondary', onClick: saveAndClose, isLoading: isSubmitting })
   }
-  if (!isCreate) {
+  if (!isCreate && !editing) {
     if (order?.status === 'draft' && can('sales.orders.approve')) {
       actions.push({ id: 'approve', label: 'Approve', variant: 'primary', onClick: () => void handleApprove(), isLoading: approve.isPending })
     }

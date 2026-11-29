@@ -27,6 +27,8 @@ export interface SalesOrder {
   payment_term?: { id: number; name: string; days: number } | null
   delivery_address?: string | null
   status: SalesOrderStatus
+  /** Dari backend: boleh diedit (draft, disetujui, atau dikonfirmasi tanpa dokumen turunan). */
+  is_editable?: boolean
   notes?: string | null
   subtotal: number
   discount_amount: number

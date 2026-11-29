@@ -25,6 +25,8 @@ export interface PurchaseOrder {
   expected_delivery_date?: string | null
   notes?: string | null
   status: PurchaseOrderStatus
+  /** Dari backend: boleh diedit (draft, disetujui, atau dikonfirmasi tanpa dokumen turunan). */
+  is_editable?: boolean
   subtotal: number
   discount_amount: number
   tax_amount: number
@@ -61,6 +63,8 @@ export interface RawPurchaseOrder {
   expected_date?: string | null
   notes?: string | null
   status: PurchaseOrderStatus
+  /** Dari backend: boleh diedit (draft, disetujui, atau dikonfirmasi tanpa dokumen turunan). */
+  is_editable?: boolean
   subtotal: number | string
   discount_amount: number | string
   tax_amount: number | string
