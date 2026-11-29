@@ -40,6 +40,7 @@ export function fromPurchaseOrderResponse(raw: RawPurchaseOrder): PurchaseOrder 
     expected_delivery_date: raw.expected_date ?? null,
     notes: raw.notes ?? null,
     status: raw.status,
+    is_editable: raw.is_editable,
     subtotal: num(raw.subtotal),
     discount_amount: num(raw.discount_amount),
     tax_amount: num(raw.tax_amount),

@@ -109,7 +109,12 @@ function PurchaseOrderFormPageContent() {
   const [lineErrors, setLineErrors] = useState<LineItemErrorMap>({})
 
   const status = (po?.status ?? 'draft') as DocumentStatus
-  const isEditable = isCreate || po?.status === 'draft'
+  // Pesanan yang sudah disetujui atau dikonfirmasi bisa diedit lewat tombol Edit selama backend
+  // menandainya `is_editable` (belum ada dokumen turunan yang merujuk ke barisnya).
+  const [editing, setEditing] = useState(false)
+  const [resetKey, setResetKey] = useState(0)
+  const canEditExisting = !isCreate && po?.status !== 'draft' && po?.is_editable === true
+  const isEditable = isCreate || po?.status === 'draft' || (canEditExisting && editing)
   const subtotal = lines.reduce((s, l) => s + lineSubtotal(l), 0)
   const showTracking = !isCreate && po
 
@@ -128,7 +133,7 @@ function PurchaseOrderFormPageContent() {
         received_quantity: l.received_quantity, billed_quantity: l.billed_quantity,
       })))
     }
-  }, [po, reset])
+  }, [po, reset, resetKey])
 
 
   // Form ini di-remount saat tab record/create berpindah (lihat `key` di wrapper
@@ -159,6 +164,7 @@ function PurchaseOrderFormPageContent() {
     onSaved: () => {
       formDraft.clearDraft()
       setLineErrors({})
+      setEditing(false)
     },
     successMessage: (creating) => (creating ? 'Pesanan Pembelian berhasil dibuat.' : 'Pesanan Pembelian berhasil diperbarui.'),
     onError: (saveError) => {
@@ -198,13 +204,19 @@ function PurchaseOrderFormPageContent() {
 
   const actions: DocumentActionButton[] = []
   if (isCreate && sourceDocs.available) actions.push({ id: 'from_source', label: 'Ambil dari Dokumen', variant: 'neutral', onClick: sourceDocs.open })
+  if (canEditExisting && !editing && can('purchase.orders.edit')) {
+    actions.push({ id: 'edit', label: 'Edit', variant: 'secondary', onClick: () => setEditing(true) })
+  }
+  if (editing) {
+    actions.push({ id: 'cancel_edit', label: 'Batal Edit', variant: 'neutral', onClick: () => { setEditing(false); setLineErrors({}); setResetKey((key) => key + 1) } })
+  }
   if (!isCreate && po && can('purchase.orders.print')) {
     actions.push({ id: 'print', label: 'Cetak', variant: 'neutral', onClick: () => setPrintOpen(true) })
   }
   if (isEditable && can(isCreate ? 'purchase.orders.create' : 'purchase.orders.edit')) {
     actions.push({ id: 'save', label: 'Simpan & Tutup', variant: 'secondary', onClick: saveAndClose, isLoading: isSubmitting })
   }
-  if (!isCreate) {
+  if (!isCreate && !editing) {
     if (po?.status === 'draft' && can('purchase.orders.approve')) {
       actions.push({ id: 'approve', label: 'Approve', variant: 'primary', onClick: () => void handleApprove(), isLoading: approve.isPending })
     }
