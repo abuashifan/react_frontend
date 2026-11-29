@@ -34,6 +34,8 @@ interface UseProductLinePickerOptions<TLine extends PickableLine> {
   fillDescription?: boolean
   /** Harga yang ditampilkan di dialog: harga beli (pembelian, bawaan) atau harga jual (penjualan). */
   priceField?: 'selling_price' | 'purchase_price'
+  /** Hanya barang bersediaan di dialog (form persediaan). */
+  stockItemsOnly?: boolean
 }
 
 /**
@@ -42,7 +44,7 @@ interface UseProductLinePickerOptions<TLine extends PickableLine> {
  * mengisi baris pemicu (qty dan isian lain dipertahankan), sisanya jadi baris baru di
  * bawahnya; dari tombol tambah, baris kosong terakhir dipakai dulu.
  */
-export function useProductLinePicker<TLine extends PickableLine>({ defaultLine, setLines, applyProduct, priceField = 'purchase_price', fillDescription = true }: UseProductLinePickerOptions<TLine>) {
+export function useProductLinePicker<TLine extends PickableLine>({ defaultLine, setLines, applyProduct, priceField = 'purchase_price', fillDescription = true, stockItemsOnly = false }: UseProductLinePickerOptions<TLine>) {
   const [target, setTarget] = useState<PickerTarget>(null)
 
   const toLine = (product: Produk, base: TLine): TLine => {
@@ -80,6 +82,7 @@ export function useProductLinePicker<TLine extends PickableLine>({ defaultLine, 
       onClose: () => setTarget(null),
       onConfirm,
       priceField,
+      stockItemsOnly,
     },
   }
 }
