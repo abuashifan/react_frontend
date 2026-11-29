@@ -17,7 +17,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { FieldError } from '@/components/shared/form/FieldError'
 import { applyApiValidationErrors, getApiErrorMessage, getApiLineErrors, type LineItemErrorMap } from '@/lib/apiError'
-import { cn, fieldErrorClass, todayInputValue } from '@/lib/utils'
+import { cn, fieldErrorClass, toDateInputValue, todayInputValue } from '@/lib/utils'
 import { useToast } from '@/hooks/useToast'
 import { usePermission } from '@/hooks/usePermission'
 import { useSalesOrder, useSalesOrderMutations } from '../hooks/useSalesOrderList'
@@ -135,7 +135,7 @@ function SalesOrderFormPageContent() {
     if (order) {
       reset({
         customer_id: order.customer_id,
-        date: order.date,
+        date: toDateInputValue(order.date),
         payment_term_id: order.payment_term_id,
         delivery_address: order.delivery_address ?? '',
         notes: order.notes ?? '',

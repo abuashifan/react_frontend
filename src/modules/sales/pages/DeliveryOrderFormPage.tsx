@@ -21,7 +21,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { FieldError } from '@/components/shared/form/FieldError'
 import { applyApiValidationErrors, getApiErrorMessage, getApiLineErrors, type LineItemErrorMap } from '@/lib/apiError'
-import { cn, fieldErrorClass, todayInputValue } from '@/lib/utils'
+import { cn, fieldErrorClass, toDateInputValue, todayInputValue } from '@/lib/utils'
 import { useToast } from '@/hooks/useToast'
 import { usePermission } from '@/hooks/usePermission'
 import { useDeliveryOrder, useDeliveryOrderMutations } from '../hooks/useDeliveryOrderList'
@@ -100,7 +100,7 @@ function DeliveryOrderFormPageContent() {
     if (order) {
       reset({
         customer_id: order.customer_id,
-        date: order.date,
+        date: toDateInputValue(order.date),
         warehouse_id: order.warehouse_id,
         delivery_address: order.delivery_address ?? '',
         notes: order.notes ?? '',
