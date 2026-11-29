@@ -24,7 +24,7 @@ import { customerDepositSchema, type CustomerDepositFormValues } from '../schema
 import { customerDepositApi } from '../services/customerDepositApi'
 import { RecordNavButtons } from '@/components/shared/form/RecordNavButtons'
 import { useRecordFormNavigation } from '@/hooks/useRecordFormNavigation'
-import { cn, fieldErrorClass, formatCurrency, todayInputValue } from '@/lib/utils'
+import { cn, fieldErrorClass, formatCurrency, toDateInputValue, todayInputValue } from '@/lib/utils'
 import type { DocumentStatus } from '@/types/common.types'
 import { usePersistentFormDraft } from '@/hooks/usePersistentFormDraft'
 import { DocumentHistoryButton } from '@/modules/accounting/components/DocumentHistoryButton'
@@ -71,7 +71,7 @@ function CustomerDepositFormPageContent() {
     if (deposit) {
       reset({
         customer_id: deposit.customer_id,
-        date: deposit.date,
+        date: toDateInputValue(deposit.date),
         cash_bank_account_id: deposit.cash_bank_account_id,
         amount: deposit.amount,
         notes: deposit.notes ?? '',

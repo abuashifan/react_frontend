@@ -84,7 +84,7 @@ function StockMovementFormPageContent() {
   })
 
   const [lines, setLines] = useState<EditableLine[]>([DEFAULT_LINE])
-  const productPicker = useProductLinePicker<EditableLine>({ defaultLine: DEFAULT_LINE, setLines, fillDescription: false })
+  const productPicker = useProductLinePicker<EditableLine>({ defaultLine: DEFAULT_LINE, setLines, fillDescription: false, stockItemsOnly: true })
   const [lineErrors, setLineErrors] = useState<Record<number, Partial<Record<keyof EditableLine, string>>>>({})
   // Terpisah dari `lineErrors` di atas: yang itu hasil validasi sisi klien dan
   // dirender per-sel, sedangkan ini error baris dari backend (lines.0.quantity)

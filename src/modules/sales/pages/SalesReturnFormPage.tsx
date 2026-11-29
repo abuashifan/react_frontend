@@ -20,7 +20,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { FieldError } from '@/components/shared/form/FieldError'
 import { applyApiValidationErrors, getApiErrorMessage, getApiLineErrors, type LineItemErrorMap } from '@/lib/apiError'
-import { cn, fieldErrorClass, todayInputValue } from '@/lib/utils'
+import { cn, fieldErrorClass, toDateInputValue, todayInputValue } from '@/lib/utils'
 import { useToast } from '@/hooks/useToast'
 import { usePermission } from '@/hooks/usePermission'
 import { useSalesReturn, useSalesReturnMutations } from '../hooks/useSalesReturnList'
@@ -103,7 +103,7 @@ function SalesReturnFormPageContent() {
     if (ret) {
       reset({
         customer_id: ret.customer_id,
-        date: ret.date,
+        date: toDateInputValue(ret.date),
         notes: ret.notes ?? '',
       })
       setLines(ret.lines.map((l) => ({

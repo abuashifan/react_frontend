@@ -38,6 +38,8 @@ export interface ProdukListParams {
   search?: string
   product_category_id?: number
   is_active?: boolean
+  /** Hanya barang yang stoknya dilacak (true) atau hanya yang bukan (false). */
+  is_stock_item?: boolean
 }
 
 export interface CreateProdukPayload {

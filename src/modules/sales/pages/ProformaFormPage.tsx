@@ -16,7 +16,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { FieldError } from '@/components/shared/form/FieldError'
 import { applyApiValidationErrors, getApiErrorMessage, getApiLineErrors, type LineItemErrorMap } from '@/lib/apiError'
-import { cn, fieldErrorClass, todayInputValue } from '@/lib/utils'
+import { cn, fieldErrorClass, toDateInputValue, todayInputValue } from '@/lib/utils'
 import { useToast } from '@/hooks/useToast'
 import { usePermission } from '@/hooks/usePermission'
 import { useRecordTab } from '@/hooks/useRecordTab'
@@ -97,7 +97,7 @@ function ProformaFormPageContent() {
     if (proforma) {
       reset({
         customer_id: proforma.customer_id,
-        date: proforma.date,
+        date: toDateInputValue(proforma.date),
         notes: proforma.notes ?? '',
       })
       setLines(proforma.lines.map((l) => ({

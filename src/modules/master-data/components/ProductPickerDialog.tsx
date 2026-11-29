@@ -17,6 +17,8 @@ interface ProductPickerDialogProps {
   title?: string
   /** Harga yang ditampilkan di tabel: harga jual (transaksi penjualan) atau harga beli (pembelian). */
   priceField?: 'selling_price' | 'purchase_price'
+  /** Hanya barang yang stoknya dilacak, untuk form persediaan (jasa ditolak server). */
+  stockItemsOnly?: boolean
 }
 
 const PAGE_SIZE = 25
@@ -35,6 +37,7 @@ export function ProductPickerDialog({
   onConfirm,
   title = 'Pilih Produk',
   priceField = 'selling_price',
+  stockItemsOnly = false,
 }: ProductPickerDialogProps) {
   const [searchInput, setSearchInput] = useState('')
   const [applied, setApplied] = useState('')
@@ -44,9 +47,15 @@ export function ProductPickerDialog({
   const [selected, setSelected] = useState<Produk[]>([])
 
   const { data, isLoading, isFetching } = useQuery({
-    queryKey: ['master-data', 'products', 'picker', applied, page],
+    queryKey: ['master-data', 'products', 'picker', applied, page, stockItemsOnly],
     queryFn: () =>
-      produkApi.list({ page: page + 1, per_page: PAGE_SIZE, search: applied || undefined, is_active: true }),
+      produkApi.list({
+        page: page + 1,
+        per_page: PAGE_SIZE,
+        search: applied || undefined,
+        is_active: true,
+        is_stock_item: stockItemsOnly ? true : undefined,
+      }),
     enabled: open,
   })
 
