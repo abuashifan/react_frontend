@@ -10,6 +10,8 @@ export function reportCategoryForPath(path: string): string {
   if (path.startsWith('/fixed-assets/reports')) return 'fixed_assets'
   // Riwayat piutang per faktur/pelanggan tinggal di modul Penjualan, tetapi tergolong laporan piutang.
   if (path.startsWith('/sales/ar')) return 'ar'
+  // Riwayat utang per faktur/pemasok tinggal di modul Pembelian, tetapi tergolong laporan utang.
+  if (path.startsWith('/purchase/ap')) return 'ap'
   if (path.startsWith('/budget/projects')) return 'project'
   if (path.startsWith('/budget') || path.startsWith('/reports/budget')) return 'budget'
   const name = path.replace(/^\/reports\//, '')

@@ -43,34 +43,61 @@ export interface ApReconciliationSummary {
 }
 
 export interface ApLedgerEntry {
+  id: string
   date: string
-  type: string
+  type: 'bill' | 'payment' | 'deposit_allocation' | 'return' | 'other'
   number: string
   description: string
+  /** Mengurangi utang (pembayaran, deposit dipakai, retur). */
   debit: number
+  /** Menambah utang (faktur pembelian). */
   credit: number
   running_balance: number
+  vendor_name?: string | null
 }
 
-export interface ApLedgerResponse {
-  vendor_id: number
-  vendor_name: string
+export interface ApLedgerParams {
+  date_from?: string
+  date_to?: string
+}
+
+/** Buku besar utang: baris mutasi plus sisa sebelum tanggal awal filter. */
+export interface ApLedgerResult {
+  opening_balance: number
   entries: ApLedgerEntry[]
-  ending_balance: number
+  /** Hanya dari buku besar satu faktur: nomor faktur dan nama pemasoknya. */
+  bill_number?: string | null
+  vendor_name?: string | null
 }
 
-export interface BillLedgerEntry {
-  date: string
-  type: string
-  number: string
-  description: string
-  amount: number
-  running_balance: number
+export interface ApBillHistoryRow {
+  bill_id: number | null
+  bill_number: string | null
+  bill_date: string | null
+  due_date: string | null
+  status: string | null
+  grand_total: number
+  opening_balance: number
+  billed_amount: number
+  payment_count: number
+  paid_amount: number
+  returned_amount: number
+  closing_balance: number
+  last_payment_date: string | null
+  movements: ApLedgerEntry[]
 }
 
-export interface BillLedgerResponse {
-  bill_id: number
-  bill_number: string
-  entries: BillLedgerEntry[]
-  ending_balance: number
+export interface ApVendorBillHistory {
+  vendor_id: number
+  vendor_name: string | null
+  totals: {
+    bill_count: number
+    opening_balance: number
+    billed_amount: number
+    payment_count: number
+    paid_amount: number
+    returned_amount: number
+    closing_balance: number
+  }
+  bills: ApBillHistoryRow[]
 }

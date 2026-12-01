@@ -6,14 +6,16 @@ import { Label } from '@/components/ui/label'
 import { formatCurrency, formatDate, cn } from '@/lib/utils'
 import { toExcelNumber, type XlsxCell } from '@/lib/exportXlsx'
 import { toDateInputValue } from '@/components/shared/filter/dateRangeUtils'
+import { PeriodFilter } from '@/components/shared/report/PeriodFilter'
+import { periodLabel } from '@/components/shared/report/periodLabel'
+import { HistoryMoney, HistoryOpeningRow, HistorySummaryCards } from '@/components/shared/report/HistoryParts'
+import { balanceText, paymentState } from '@/components/shared/report/historyFormat'
 import { ReportPrintToolbar } from '@/modules/reports/components/ReportPrintToolbar'
 import { ReportPrintDocument } from '@/modules/reports/components/ReportPrintDocument'
 import { ReportExportButton } from '@/modules/reports/components/ReportExportButton'
 import { useCustomerInvoiceHistory, useCustomerLedger } from '../hooks/useArData'
-import { ArPeriodFilter } from '../components/ArPeriodFilter'
-import { arPeriodLabel } from '../components/arPeriod'
 import { kontakApi } from '@/modules/master-data/services/kontakApi'
-import type { ArInvoiceHistoryRow, CustomerLedgerEntry } from '../types/ar.types'
+import type { CustomerLedgerEntry } from '../types/ar.types'
 
 const TYPE_LABELS: Record<CustomerLedgerEntry['type'], string> = {
   invoice: 'Faktur Penjualan',
@@ -28,44 +30,6 @@ const PAYMENT_TYPES: CustomerLedgerEntry['type'][] = ['receipt', 'deposit_alloca
 type ViewMode = 'invoice' | 'date'
 
 const TH = 'px-3 py-2 text-[11px] font-bold uppercase text-[#64748b]'
-
-function money(value: number) {
-  return value > 0 ? formatCurrency(value) : <span className="text-[#cbd5e1]">-</span>
-}
-
-function balanceText(value: number) {
-  return `${formatCurrency(Math.abs(value))}${value < 0 ? ' (lebih bayar)' : ''}`
-}
-
-function invoiceState(row: ArInvoiceHistoryRow, today: string): { label: string; className: string } {
-  if (row.closing_balance <= 0) return { label: 'Lunas', className: 'bg-[#dcfce7] text-[#065F46]' }
-  if (row.due_date && row.due_date < today) return { label: 'Lewat jatuh tempo', className: 'bg-[#fee2e2] text-[#991B1B]' }
-  if (row.closing_balance < row.grand_total) return { label: 'Dibayar sebagian', className: 'bg-[#fef3c7] text-[#92400E]' }
-  return { label: 'Belum dibayar', className: 'bg-[#e2e8f0] text-[#334155]' }
-}
-
-function SummaryCards({ items }: { items: { label: string; value: string; strong?: boolean }[] }) {
-  return (
-    <div className={cn('report-print-avoid-break mb-3 grid grid-cols-2 gap-2', items.length > 5 ? 'sm:grid-cols-6' : 'sm:grid-cols-5')}>
-      {items.map((item) => (
-        <div key={item.label} className="rounded-md border border-[#e2e8f0] bg-[#f8fafc] px-3 py-2">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#64748b]">{item.label}</p>
-          <p className={cn('tabular-nums text-[14px]', item.strong ? 'font-bold text-[#991B1B]' : 'font-semibold text-[#24323a]')}>{item.value}</p>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function OpeningRow({ dateFrom, balance, colSpan }: { dateFrom: string; balance: number; colSpan: number }) {
-  return (
-    <tr className="border-b border-[#f1f5f9] bg-[#f8fafc]">
-      <td className="px-3 py-2 text-[#64748b]">{formatDate(dateFrom)}</td>
-      <td colSpan={colSpan} className="px-3 py-2 text-[12px] font-semibold text-[#64748b]">Saldo awal (sisa sebelum {formatDate(dateFrom)})</td>
-      <td className="px-3 py-2 text-right font-medium tabular-nums text-[#24323a]">{balanceText(balance)}</td>
-    </tr>
-  )
-}
 
 /**
  * Riwayat piutang satu pelanggan. Tampilan "Per Faktur": setiap faktur dengan pembayaran,
@@ -198,7 +162,7 @@ export default function CustomerLedgerPage() {
             selectedOptions={customerId && customerName ? [{ value: customerId, label: customerName }] : []}
           />
         </div>
-        <ArPeriodFilter from={dateFrom} to={dateTo} onChange={({ from, to }) => { setDateFrom(from); setDateTo(to) }} />
+        <PeriodFilter from={dateFrom} to={dateTo} onChange={({ from, to }) => { setDateFrom(from); setDateTo(to) }} />
         {tools && <div className="ml-auto">{tools}</div>}
       </div>
 
@@ -231,9 +195,9 @@ export default function CustomerLedgerPage() {
       ) : (
         <ReportPrintDocument
           title={view === 'invoice' ? 'Riwayat Piutang per Pelanggan — Per Faktur' : 'Riwayat Piutang per Pelanggan'}
-          paramLabel={`${customerName || `Pelanggan #${customerId}`} · ${arPeriodLabel(dateFrom, dateTo)}${view === 'invoice' && unpaidOnly ? ' · belum lunas' : ''}`}
+          paramLabel={`${customerName || `Pelanggan #${customerId}`} · ${periodLabel(dateFrom, dateTo)}${view === 'invoice' && unpaidOnly ? ' · belum lunas' : ''}`}
         >
-          {hasRows && <SummaryCards items={summaryItems} />}
+          {hasRows && <HistorySummaryCards items={summaryItems} />}
 
           {isLoading ? (
             <div className="rounded-lg border border-[#d9e2e5] bg-white px-3 py-8 text-center text-[13px] text-[#94a3b8]">Memuat data...</div>
@@ -242,7 +206,7 @@ export default function CustomerLedgerPage() {
           ) : view === 'invoice' ? (
             <div className="flex flex-col gap-3">
               {invoiceRows.map((row) => {
-                const state = invoiceState(row, today)
+                const state = paymentState(row.closing_balance, row.grand_total, row.due_date, today)
                 return (
                   <section key={row.invoice_id ?? 'none'} className="report-print-avoid-break overflow-hidden rounded-lg border border-[#d9e2e5] bg-white">
                     <header className="flex flex-wrap items-start justify-between gap-2 border-b border-[#e2e8f0] bg-[#f8fafc] px-3 py-2">
@@ -269,14 +233,14 @@ export default function CustomerLedgerPage() {
                             <th className={cn(TH, 'text-left')}>Tanggal</th>
                             <th className={cn(TH, 'text-left')}>Jenis</th>
                             <th className={cn(TH, 'text-left')}>Nomor</th>
-                            <th className={cn(TH, 'text-left')}>Keterangan</th>
+                            <th className={cn(TH, 'hidden text-left sm:table-cell')}>Keterangan</th>
                             <th className={cn(TH, 'text-right')}>Bertambah</th>
                             <th className={cn(TH, 'text-right')}>Berkurang</th>
                             <th className={cn(TH, 'text-right')}>Sisa</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {showOpening && row.opening_balance !== 0 && <OpeningRow dateFrom={dateFrom} balance={row.opening_balance} colSpan={5} />}
+                          {showOpening && row.opening_balance !== 0 && <HistoryOpeningRow dateFrom={dateFrom} balance={row.opening_balance} colSpan={5} responsiveDescription />}
                           {row.movements.length === 0 ? (
                             <tr><td colSpan={7} className="px-3 py-2.5 text-[12px] text-[#94a3b8]">Belum ada pembayaran pada periode ini.</td></tr>
                           ) : row.movements.map((entry) => (
@@ -284,9 +248,9 @@ export default function CustomerLedgerPage() {
                               <td className="whitespace-nowrap px-3 py-2 text-[#64748b]">{formatDate(entry.date)}</td>
                               <td className="px-3 py-2 text-[12px] text-[#64748b]">{TYPE_LABELS[entry.type]}</td>
                               <td className="px-3 py-2 whitespace-nowrap font-medium text-[#24323a]">{entry.number}</td>
-                              <td className="px-3 py-2 text-[#64748b]">{entry.description}</td>
-                              <td className="px-3 py-2 text-right tabular-nums">{money(entry.debit)}</td>
-                              <td className="px-3 py-2 text-right tabular-nums text-[#065F46]">{money(entry.credit)}</td>
+                              <td className="hidden px-3 py-2 text-[#64748b] sm:table-cell">{entry.description}</td>
+                              <td className="px-3 py-2 text-right tabular-nums"><HistoryMoney value={entry.debit} /></td>
+                              <td className="px-3 py-2 text-right tabular-nums text-[#065F46]"><HistoryMoney value={entry.credit} /></td>
                               <td className="px-3 py-2 text-right font-medium tabular-nums text-[#24323a]">{balanceText(entry.running_balance)}</td>
                             </tr>
                           ))}
@@ -318,15 +282,15 @@ export default function CustomerLedgerPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {showOpening && <OpeningRow dateFrom={dateFrom} balance={opening} colSpan={5} />}
+                    {showOpening && <HistoryOpeningRow dateFrom={dateFrom} balance={opening} colSpan={5} />}
                     {entries.map((entry) => (
                       <tr key={entry.id} className="report-print-avoid-break border-b border-[#f1f5f9] last:border-b-0 hover:bg-[#f8fbfc]">
                         <td className="whitespace-nowrap px-3 py-2.5 text-[#64748b]">{formatDate(entry.date)}</td>
                         <td className="px-3 py-2.5 text-[12px] text-[#64748b]">{TYPE_LABELS[entry.type]}</td>
                         <td className="px-3 py-2.5 whitespace-nowrap font-medium text-[#24323a]">{entry.number}</td>
                         <td className="px-3 py-2.5 text-[#64748b]">{entry.description}</td>
-                        <td className="px-3 py-2.5 text-right tabular-nums">{money(entry.debit)}</td>
-                        <td className="px-3 py-2.5 text-right tabular-nums text-[#065F46]">{money(entry.credit)}</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums"><HistoryMoney value={entry.debit} /></td>
+                        <td className="px-3 py-2.5 text-right tabular-nums text-[#065F46]"><HistoryMoney value={entry.credit} /></td>
                         <td className={cn('px-3 py-2.5 text-right tabular-nums font-medium', entry.running_balance < 0 ? 'text-[#991B1B]' : 'text-[#24323a]')}>
                           {balanceText(entry.running_balance)}
                         </td>
