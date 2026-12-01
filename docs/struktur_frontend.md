@@ -824,6 +824,8 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | | |____print/
 | | | | |____salesPrint.ts
 | | | |____components/
+| | | | |____ArPeriodFilter.tsx
+| | | | |____arPeriod.ts
 | | | | |____DepositAllocationDialog.tsx
 | | | | |____SourceDocumentPicker.tsx
 | | | |____hooks/
@@ -974,6 +976,9 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | `components/shared/document/sourceConvert.ts` | Tipe `SourceConvertOption` dan helper nomor dokumen untuk daftar sumber | `purchaseSourceApi`, `salesSourceApi`, `useSourceDocuments` |
 | `modules/purchase/services/purchaseSourceApi.ts` | Daftar sumber Pembelian: Permintaan Pembelian → Pesanan Pembelian (wajib pemasok), Pesanan Pembelian → Penerimaan Barang, Pesanan/Penerimaan Barang → Faktur Pembelian, Faktur/Penerimaan Barang → Retur | Form Pesanan Pembelian, Penerimaan Barang, Faktur Pembelian, Retur Pembelian |
 | `modules/sales/services/salesSourceApi.ts` | Daftar sumber Penjualan: Penawaran → Pesanan Penjualan, Pesanan → Pengiriman/Faktur Sementara/Faktur Penjualan, Pengiriman/Faktur Sementara → Faktur Penjualan, Faktur/Pengiriman → Retur | Form Pesanan Penjualan, Pengiriman Barang, Faktur Sementara, Faktur Penjualan, Retur Penjualan |
+| `modules/sales/components/ArPeriodFilter.tsx` | Filter tanggal laporan riwayat piutang: Dari/Sampai plus pintasan Bulan ini, Tahun ini, Semua | Riwayat Piutang per Faktur dan per Pelanggan |
+| `modules/sales/components/arPeriod.ts` | `arPeriodLabel` untuk label periode di lembar cetak | Riwayat Piutang per Faktur dan per Pelanggan |
+| `modules/sales/pages/CustomerLedgerPage.tsx` | Riwayat Piutang per Pelanggan: tampilan **Per Faktur** (`GET /sales/ar/customers/{id}/invoice-history`: tiap faktur dengan pembayaran, uang muka, retur, dibayar berapa kali, sisa; opsi hanya yang belum lunas) dan **Urut Tanggal** (buku besar dengan saldo berjalan). Dengan tanggal awal, baris Saldo awal membawa sisa sebelum periode | Laporan > Piutang |
 | `modules/sales/components/DepositAllocationDialog.tsx` | Dialog memakai uang muka pelanggan untuk faktur: mode `invoice` (dari Faktur Penjualan, pilih uang muka yang masih tersisa) dan mode `deposit` (dari Uang Muka, pilih faktur yang belum lunas). Jumlah bawaan = sisa terkecil, lalu `POST /sales/customer-deposits/{id}/allocate-to-invoice/{invoiceId}`; butuh `sales.deposits.approve` | Form Faktur Penjualan (tombol "Pakai Uang Muka") dan form Uang Muka Pelanggan (tombol "Alokasikan ke Faktur") |
 | `components/shared/table/ListExportButton.tsx` | Tombol "Export" halaman daftar: mengambil SELURUH baris hasil filter aktif (paging 100/permintaan, batas 10.000) lalu menulisnya ke .xlsx | Semua halaman list yang punya ekspor |
 | `modules/reports/components/ReportExportButton.tsx` | Tombol "Export Excel" modul Laporan: laporan sudah memegang seluruh barisnya di memori, jadi baris tinggal diratakan — tanpa paging ulang. Menggantikan `lib/exportCsv.ts` yang sudah dihapus | Semua halaman laporan, plus Anggaran & Project |

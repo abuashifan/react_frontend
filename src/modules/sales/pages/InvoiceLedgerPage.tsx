@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { WorkspaceLayout } from '@/components/shared/layout/WorkspaceLayout'
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatCurrency, formatDate, cn } from '@/lib/utils'
 import { toExcelNumber } from '@/lib/exportXlsx'
@@ -10,6 +9,8 @@ import { ReportPrintToolbar } from '@/modules/reports/components/ReportPrintTool
 import { ReportPrintDocument } from '@/modules/reports/components/ReportPrintDocument'
 import { ReportExportButton } from '@/modules/reports/components/ReportExportButton'
 import { useInvoiceLedger } from '../hooks/useArData'
+import { ArPeriodFilter } from '../components/ArPeriodFilter'
+import { arPeriodLabel } from '../components/arPeriod'
 import { salesInvoiceApi } from '../services/salesInvoiceApi'
 import type { InvoiceLedgerEntry } from '../types/ar.types'
 import type { SalesInvoice } from '../types/salesInvoice.types'
@@ -23,11 +24,6 @@ const TYPE_LABELS: Record<InvoiceLedgerEntry['type'], string> = {
 }
 
 const PAYMENT_TYPES: InvoiceLedgerEntry['type'][] = ['payment', 'deposit_allocation']
-
-function periodLabel(dateFrom: string, dateTo: string): string {
-  if (!dateFrom && !dateTo) return 'Semua tanggal'
-  return `${dateFrom ? formatDate(dateFrom) : 'awal'} — ${dateTo ? formatDate(dateTo) : 'sekarang'}`
-}
 
 /**
  * Riwayat piutang satu faktur: kapan faktur dibuat, setiap pembayaran (termasuk uang muka
@@ -45,6 +41,8 @@ export default function InvoiceLedgerPage() {
   })
 
   const entries = data?.data ?? []
+  const opening = data?.opening_balance ?? 0
+  const showOpening = !!dateFrom
   const postEntry = entries.find((entry) => entry.type === 'post')
   const invoiceNumber = postEntry?.number ?? ''
   const customerName = entries.find((entry) => entry.customer_name)?.customer_name ?? ''
@@ -52,7 +50,8 @@ export default function InvoiceLedgerPage() {
   const invoiceTotal = entries.filter((entry) => entry.type === 'post').reduce((sum, entry) => sum + entry.amount, 0)
   const paidTotal = payments.reduce((sum, entry) => sum + Math.abs(entry.amount), 0)
   const returnTotal = entries.filter((entry) => entry.type === 'return').reduce((sum, entry) => sum + Math.abs(entry.amount), 0)
-  const balance = entries.length > 0 ? entries[entries.length - 1].running_balance : 0
+  const balance = entries.length > 0 ? entries[entries.length - 1].running_balance : opening
+  const hasRows = entries.length > 0 || opening !== 0
 
   const searchInvoices = async (query: string) => {
     const res = await salesInvoiceApi.list({ page: 1, per_page: 10, search: query })
@@ -63,14 +62,16 @@ export default function InvoiceLedgerPage() {
     }))
   }
 
-  const tools = invoiceId && entries.length > 0 ? (
+  const tools = invoiceId && hasRows ? (
     <ReportPrintToolbar
       extra={
         <ReportExportButton
           filename={`riwayat-piutang-${invoiceNumber || invoiceId}`}
           sheetName="Riwayat Faktur"
           headers={['Tanggal', 'Jenis', 'Nomor', 'Keterangan', 'Bertambah', 'Berkurang', 'Sisa']}
-          rows={() => entries.map((entry) => [
+          rows={() => [
+            ...(showOpening ? [[formatDate(dateFrom), 'Saldo awal', '', '', null, null, toExcelNumber(opening)]] : []),
+            ...entries.map((entry) => [
             formatDate(entry.date),
             TYPE_LABELS[entry.type],
             entry.number,
@@ -78,7 +79,8 @@ export default function InvoiceLedgerPage() {
             toExcelNumber(entry.amount > 0 ? entry.amount : 0),
             toExcelNumber(entry.amount < 0 ? Math.abs(entry.amount) : 0),
             toExcelNumber(entry.running_balance),
-          ])}
+            ]),
+          ]}
           formats={['text', 'text', 'text', 'text', 'currency', 'currency', 'currency']}
         />
       }
@@ -102,14 +104,7 @@ export default function InvoiceLedgerPage() {
             selectedOptions={invoiceId && invoiceNumber ? [{ value: invoiceId, label: invoiceNumber, sublabel: customerName || undefined }] : []}
           />
         </div>
-        <div>
-          <Label className="mb-1 block text-[11px] font-semibold uppercase text-[#64748b]">Dari</Label>
-          <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="h-9 w-36 text-[13px]" />
-        </div>
-        <div>
-          <Label className="mb-1 block text-[11px] font-semibold uppercase text-[#64748b]">Sampai</Label>
-          <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="h-9 w-36 text-[13px]" />
-        </div>
+        <ArPeriodFilter from={dateFrom} to={dateTo} onChange={({ from, to }) => { setDateFrom(from); setDateTo(to) }} />
         {tools && <div className="ml-auto">{tools}</div>}
       </div>
 
@@ -120,12 +115,14 @@ export default function InvoiceLedgerPage() {
       ) : (
         <ReportPrintDocument
           title="Riwayat Piutang per Faktur"
-          paramLabel={`${invoiceNumber}${customerName ? ` · ${customerName}` : ''} · ${periodLabel(dateFrom, dateTo)}`}
+          paramLabel={`${invoiceNumber}${customerName ? ` · ${customerName}` : ''} · ${arPeriodLabel(dateFrom, dateTo)}`}
         >
-          {entries.length > 0 && (
+          {hasRows && (
             <div className="report-print-avoid-break mb-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
               {[
-                { label: 'Nilai faktur', value: formatCurrency(invoiceTotal) },
+                showOpening
+                  ? { label: 'Sisa sebelum periode', value: formatCurrency(opening) }
+                  : { label: 'Nilai faktur', value: formatCurrency(invoiceTotal) },
                 { label: 'Dibayar', value: `${payments.length} kali` },
                 { label: 'Total dibayar', value: formatCurrency(paidTotal) },
                 { label: 'Retur', value: formatCurrency(returnTotal) },
@@ -155,14 +152,22 @@ export default function InvoiceLedgerPage() {
                 <tbody>
                   {isLoading ? (
                     <tr><td colSpan={6} className="px-3 py-8 text-center text-[#94a3b8]">Memuat data...</td></tr>
-                  ) : entries.length === 0 ? (
+                  ) : !hasRows ? (
                     <tr><td colSpan={6} className="px-3 py-8 text-center text-[#94a3b8]">Tidak ada transaksi pada periode ini.</td></tr>
                   ) : (
-                    entries.map((entry) => (
+                    <>
+                    {showOpening && (
+                      <tr className="border-b border-[#f1f5f9] bg-[#f8fafc]">
+                        <td className="px-3 py-2.5 text-[#64748b]">{formatDate(dateFrom)}</td>
+                        <td colSpan={4} className="px-3 py-2.5 text-[12px] font-semibold text-[#64748b]">Saldo awal (sisa sebelum {formatDate(dateFrom)})</td>
+                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-[#24323a]">{formatCurrency(opening)}</td>
+                      </tr>
+                    )}
+                    {entries.map((entry) => (
                       <tr key={entry.id} className="report-print-avoid-break border-b border-[#f1f5f9] last:border-b-0 hover:bg-[#f8fbfc]">
-                        <td className="px-3 py-2.5 text-[#64748b]">{formatDate(entry.date)}</td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-[#64748b]">{formatDate(entry.date)}</td>
                         <td className="px-3 py-2.5 text-[12px] text-[#64748b]">{TYPE_LABELS[entry.type]}</td>
-                        <td className="px-3 py-2.5 font-medium text-[#24323a]">{entry.number}</td>
+                        <td className="px-3 py-2.5 whitespace-nowrap font-medium text-[#24323a]">{entry.number}</td>
                         <td className="px-3 py-2.5 text-[#64748b]">{entry.description}</td>
                         <td className={cn('px-3 py-2.5 text-right tabular-nums font-medium', entry.amount < 0 ? 'text-[#065F46]' : 'text-[#24323a]')}>
                           {entry.amount < 0 ? '−' : ''}{formatCurrency(Math.abs(entry.amount))}
@@ -171,7 +176,8 @@ export default function InvoiceLedgerPage() {
                           {formatCurrency(entry.running_balance)}
                         </td>
                       </tr>
-                    ))
+                    ))}
+                    </>
                   )}
                 </tbody>
               </table>

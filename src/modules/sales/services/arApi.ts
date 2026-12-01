@@ -11,6 +11,9 @@ import type {
   ArAgingParams,
   CustomerLedgerParams,
   InvoiceLedgerParams,
+  LedgerResult,
+  ArCustomerInvoiceHistory,
+  ArInvoiceHistoryRow,
 } from '../types/ar.types'
 import type { SalesInvoice } from '../types/salesInvoice.types'
 
@@ -41,6 +44,12 @@ const invoiceMovementTypes: Record<ArMovement['document_type'], InvoiceLedgerEnt
   sales_return: 'return',
   customer_deposit: 'deposit_allocation',
   customer_deposit_allocation: 'deposit_allocation',
+}
+
+type ArInvoiceHistoryApiRow = Omit<ArInvoiceHistoryRow, 'movements'> & { movements: ArMovement[] }
+
+function toCustomerEntry(row: ArMovement): CustomerLedgerEntry {
+  return { ...ledgerFields(row), type: customerMovementTypes[row.document_type], debit: row.debit, credit: row.credit }
 }
 
 function ledgerFields(row: ArMovement) {
@@ -95,23 +104,38 @@ export const arApi = {
       params: customerId ? { customer_id: customerId } : undefined,
     }),
 
-  customerLedger: async (customerId: number, params?: CustomerLedgerParams): Promise<ApiResponse<CustomerLedgerEntry[]>> => {
-    const response = await http.get<unknown, ApiResponse<{ movements: ArMovement[] }>>(
+  customerLedger: async (customerId: number, params?: CustomerLedgerParams): Promise<LedgerResult<CustomerLedgerEntry>> => {
+    const response = await http.get<unknown, ApiResponse<{ movements: ArMovement[]; opening_balance?: number }>>(
       `/sales/ar/customers/${customerId}/ledger`,
       { params: { start_date: params?.date_from, end_date: params?.date_to } },
     )
-    return { ...response, data: response.data.movements.map((row) => ({
-      ...ledgerFields(row), type: customerMovementTypes[row.document_type], debit: row.debit, credit: row.credit,
-    })) }
+    return {
+      opening_balance: Number(response.data.opening_balance ?? 0),
+      data: response.data.movements.map(toCustomerEntry),
+    }
   },
 
-  invoiceLedger: async (invoiceId: number, params?: InvoiceLedgerParams): Promise<ApiResponse<InvoiceLedgerEntry[]>> => {
-    const response = await http.get<unknown, ApiResponse<{ movements: ArMovement[] }>>(
+  customerInvoiceHistory: async (customerId: number, params?: CustomerLedgerParams): Promise<ArCustomerInvoiceHistory> => {
+    const response = await http.get<unknown, ApiResponse<Omit<ArCustomerInvoiceHistory, 'invoices'> & { invoices: ArInvoiceHistoryApiRow[] }>>(
+      `/sales/ar/customers/${customerId}/invoice-history`,
+      { params: { start_date: params?.date_from, end_date: params?.date_to } },
+    )
+    return {
+      ...response.data,
+      invoices: response.data.invoices.map((invoice) => ({ ...invoice, movements: invoice.movements.map(toCustomerEntry) })),
+    }
+  },
+
+  invoiceLedger: async (invoiceId: number, params?: InvoiceLedgerParams): Promise<LedgerResult<InvoiceLedgerEntry>> => {
+    const response = await http.get<unknown, ApiResponse<{ movements: ArMovement[]; opening_balance?: number }>>(
       `/sales/ar/invoices/${invoiceId}/ledger`,
       { params: { start_date: params?.date_from, end_date: params?.date_to } },
     )
-    return { ...response, data: response.data.movements.map((row) => ({
-      ...ledgerFields(row), type: invoiceMovementTypes[row.document_type], amount: row.debit - row.credit,
-    })) }
+    return {
+      opening_balance: Number(response.data.opening_balance ?? 0),
+      data: response.data.movements.map((row) => ({
+        ...ledgerFields(row), type: invoiceMovementTypes[row.document_type], amount: row.debit - row.credit,
+      })),
+    }
   },
 }

@@ -31,6 +31,14 @@ export function useCustomerLedger(customerId?: number, params?: CustomerLedgerPa
   })
 }
 
+export function useCustomerInvoiceHistory(customerId?: number, params?: CustomerLedgerParams) {
+  return useQuery({
+    queryKey: ['sales', 'ar', 'customer-invoice-history', customerId, params],
+    queryFn: () => arApi.customerInvoiceHistory(customerId!, params),
+    enabled: !!customerId,
+  })
+}
+
 export function useInvoiceLedger(invoiceId?: number, params?: InvoiceLedgerParams) {
   return useQuery({
     queryKey: ['sales', 'ar', 'invoice-ledger', invoiceId, params],
