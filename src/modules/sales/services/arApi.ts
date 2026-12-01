@@ -24,6 +24,7 @@ type ArMovement = {
   debit: number
   credit: number
   balance: number
+  customer_name?: string | null
 }
 
 const customerMovementTypes: Record<ArMovement['document_type'], CustomerLedgerEntry['type']> = {
@@ -49,6 +50,7 @@ function ledgerFields(row: ArMovement) {
     number: row.document_number,
     description: row.description,
     running_balance: row.balance,
+    customer_name: row.customer_name ?? null,
   }
 }
 

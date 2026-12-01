@@ -62,6 +62,7 @@ export interface CustomerLedgerEntry {
   debit: number
   credit: number
   running_balance: number
+  customer_name?: string | null
 }
 
 export interface InvoiceLedgerEntry {
@@ -72,6 +73,7 @@ export interface InvoiceLedgerEntry {
   description: string
   amount: number
   running_balance: number
+  customer_name?: string | null
 }
 
 export interface ArSummaryParams {
