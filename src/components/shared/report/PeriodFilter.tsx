@@ -3,14 +3,14 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { getDateRangePreset } from '@/components/shared/filter/dateRangeUtils'
 
-interface ArPeriodFilterProps {
+interface PeriodFilterProps {
   from: string
   to: string
   onChange: (range: { from: string; to: string }) => void
 }
 
-/** Filter tanggal laporan riwayat piutang: Dari/Sampai plus pintasan periode. */
-export function ArPeriodFilter({ from, to, onChange }: ArPeriodFilterProps) {
+/** Filter tanggal laporan riwayat piutang/utang: Dari/Sampai plus pintasan periode. */
+export function PeriodFilter({ from, to, onChange }: PeriodFilterProps) {
   const presets = [
     { label: 'Bulan ini', range: getDateRangePreset('month') },
     { label: 'Tahun ini', range: getDateRangePreset('year') },

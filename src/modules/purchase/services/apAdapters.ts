@@ -1,6 +1,6 @@
 import type { ApiResponse } from '@/types/api.types'
 import type { AgingReport } from '@/modules/reports/types/reports.types'
-import type { ApLedgerEntry, ApLedgerResponse, ApReconciliationSummary, ApVendorSummary, BillLedgerEntry, BillLedgerResponse } from '../types/ap.types'
+import type { ApBillHistoryRow, ApLedgerEntry, ApLedgerResult, ApReconciliationSummary, ApVendorBillHistory, ApVendorSummary } from '../types/ap.types'
 
 type RawRecord = Record<string, unknown>
 
@@ -11,6 +11,7 @@ type RawMovement = {
   document_type?: string | null
   document_id?: number | null
   document_number?: string | null
+  bill_id?: number | null
   description?: string | null
   debit?: number | string | null
   credit?: number | string | null
@@ -20,8 +21,15 @@ type RawMovement = {
 type RawLedgerResponse = {
   vendor_id?: number | null
   bill_id?: number | null
+  opening_balance?: number | string | null
+  bill_number?: string | null
+  vendor_name?: string | null
   movements?: RawMovement[]
 }
+
+type RawBillHistoryRow = Omit<ApBillHistoryRow, 'movements'> & { movements?: RawMovement[] }
+
+type RawBillHistory = Omit<ApVendorBillHistory, 'bills'> & { bills?: RawBillHistoryRow[] }
 
 type RawVendorSummary = {
   vendor_id?: number | null
@@ -97,26 +105,25 @@ function adaptVendorSummaryRow(row: RawVendorSummary): ApVendorSummary {
   }
 }
 
+const MOVEMENT_TYPES: Record<string, ApLedgerEntry['type']> = {
+  vendor_bill: 'bill',
+  vendor_payment: 'payment',
+  vendor_deposit_allocation: 'deposit_allocation',
+  purchase_return: 'return',
+}
+
 function adaptLedgerMovement(movement: RawMovement): ApLedgerEntry {
+  const documentType = str(movement.document_type)
   return {
+    id: [documentType, num(movement.document_id), num(movement.bill_id)].join(':'),
     date: str(movement.date),
-    type: str(movement.document_type),
+    type: MOVEMENT_TYPES[documentType] ?? 'other',
     number: str(movement.document_number),
     description: str(movement.description),
     debit: num(movement.debit),
     credit: num(movement.credit),
     running_balance: num(movement.balance),
-  }
-}
-
-function adaptBillLedgerMovement(movement: RawMovement): BillLedgerEntry {
-  return {
-    date: str(movement.date),
-    type: str(movement.document_type),
-    number: str(movement.document_number),
-    description: str(movement.description),
-    amount: num(movement.credit) - num(movement.debit),
-    running_balance: num(movement.balance),
+    vendor_name: movement.vendor_name ?? null,
   }
 }
 
@@ -137,25 +144,21 @@ export function adaptApVendorSummaryResponse(raw: unknown): ApVendorSummary[] {
   return Array.isArray(raw) ? raw.map((row) => adaptVendorSummaryRow(row as RawVendorSummary)) : []
 }
 
-export function adaptVendorLedgerResponse(raw: unknown): ApLedgerResponse {
+export function adaptLedgerResult(raw: unknown): ApLedgerResult {
   const r = raw as RawLedgerResponse
-  const entries = (r.movements ?? []).map(adaptLedgerMovement)
   return {
-    vendor_id: num(r.vendor_id),
-    vendor_name: str(r.movements?.[0]?.vendor_name),
-    entries,
-    ending_balance: entries.at(-1)?.running_balance ?? 0,
+    opening_balance: num(r.opening_balance),
+    entries: (r.movements ?? []).map(adaptLedgerMovement),
+    bill_number: r.bill_number ?? null,
+    vendor_name: r.vendor_name ?? null,
   }
 }
 
-export function adaptBillLedgerResponse(raw: unknown): BillLedgerResponse {
-  const r = raw as RawLedgerResponse
-  const entries = (r.movements ?? []).map(adaptBillLedgerMovement)
+export function adaptVendorBillHistory(raw: unknown): ApVendorBillHistory {
+  const r = raw as RawBillHistory
   return {
-    bill_id: num(r.bill_id),
-    bill_number: str(r.movements?.[0]?.document_number),
-    entries,
-    ending_balance: entries.at(-1)?.running_balance ?? 0,
+    ...r,
+    bills: (r.bills ?? []).map((bill) => ({ ...bill, movements: (bill.movements ?? []).map(adaptLedgerMovement) })),
   }
 }
 

@@ -119,6 +119,8 @@ export const REPORT_DOMAINS: ReportDomain[] = [
     label: 'Utang',
     categoryPath: 'ap',
     reports: [
+      { id: 'ap-bill-history', title: 'Riwayat Utang per Faktur', description: 'Kapan saja satu faktur pembelian dibayar, dari pembayaran atau uang muka, beserta sisanya', path: '/purchase/ap/bill-ledger', permission: 'purchase.ap.view' },
+      { id: 'ap-vendor-history', title: 'Riwayat Utang per Pemasok', description: 'Semua faktur pembelian, pembayaran, uang muka, dan retur satu pemasok dengan saldo berjalan', path: '/purchase/ap/vendor-ledger', permission: 'purchase.ap.view' },
       { id: 'ap-aging', title: 'Umur Utang', description: 'Analisis umur utang per pemasok', path: '/reports/ap-aging' },
       { id: 'ap-outstanding', title: 'Utang Belum Lunas', description: 'Daftar faktur pembelian yang belum terbayar', path: '/reports/ap-outstanding' },
       { id: 'ap-vendor-summary', title: 'Ringkasan Pemasok', description: 'Saldo utang dan net exposure per pemasok', path: '/reports/ap-vendor-summary' },

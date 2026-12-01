@@ -127,12 +127,14 @@ export const arApi = {
   },
 
   invoiceLedger: async (invoiceId: number, params?: InvoiceLedgerParams): Promise<LedgerResult<InvoiceLedgerEntry>> => {
-    const response = await http.get<unknown, ApiResponse<{ movements: ArMovement[]; opening_balance?: number }>>(
+    const response = await http.get<unknown, ApiResponse<{ movements: ArMovement[]; opening_balance?: number; invoice_number?: string | null; customer_name?: string | null }>>(
       `/sales/ar/invoices/${invoiceId}/ledger`,
       { params: { start_date: params?.date_from, end_date: params?.date_to } },
     )
     return {
       opening_balance: Number(response.data.opening_balance ?? 0),
+      document_number: response.data.invoice_number ?? null,
+      party_name: response.data.customer_name ?? null,
       data: response.data.movements.map((row) => ({
         ...ledgerFields(row), type: invoiceMovementTypes[row.document_type], amount: row.debit - row.credit,
       })),

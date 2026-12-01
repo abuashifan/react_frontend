@@ -80,6 +80,9 @@ export interface InvoiceLedgerEntry {
 export interface LedgerResult<T> {
   data: T[]
   opening_balance: number
+  /** Hanya dari buku besar satu faktur: nomor faktur dan nama pelanggannya. */
+  document_number?: string | null
+  party_name?: string | null
 }
 
 export interface ArInvoiceHistoryRow {

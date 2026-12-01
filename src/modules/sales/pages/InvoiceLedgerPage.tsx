@@ -5,12 +5,12 @@ import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { Label } from '@/components/ui/label'
 import { formatCurrency, formatDate, cn } from '@/lib/utils'
 import { toExcelNumber } from '@/lib/exportXlsx'
+import { PeriodFilter } from '@/components/shared/report/PeriodFilter'
+import { periodLabel } from '@/components/shared/report/periodLabel'
 import { ReportPrintToolbar } from '@/modules/reports/components/ReportPrintToolbar'
 import { ReportPrintDocument } from '@/modules/reports/components/ReportPrintDocument'
 import { ReportExportButton } from '@/modules/reports/components/ReportExportButton'
 import { useInvoiceLedger } from '../hooks/useArData'
-import { ArPeriodFilter } from '../components/ArPeriodFilter'
-import { arPeriodLabel } from '../components/arPeriod'
 import { salesInvoiceApi } from '../services/salesInvoiceApi'
 import type { InvoiceLedgerEntry } from '../types/ar.types'
 import type { SalesInvoice } from '../types/salesInvoice.types'
@@ -43,9 +43,8 @@ export default function InvoiceLedgerPage() {
   const entries = data?.data ?? []
   const opening = data?.opening_balance ?? 0
   const showOpening = !!dateFrom
-  const postEntry = entries.find((entry) => entry.type === 'post')
-  const invoiceNumber = postEntry?.number ?? ''
-  const customerName = entries.find((entry) => entry.customer_name)?.customer_name ?? ''
+  const invoiceNumber = data?.document_number ?? entries.find((entry) => entry.type === 'post')?.number ?? ''
+  const customerName = data?.party_name ?? entries.find((entry) => entry.customer_name)?.customer_name ?? ''
   const payments = entries.filter((entry) => PAYMENT_TYPES.includes(entry.type))
   const invoiceTotal = entries.filter((entry) => entry.type === 'post').reduce((sum, entry) => sum + entry.amount, 0)
   const paidTotal = payments.reduce((sum, entry) => sum + Math.abs(entry.amount), 0)
@@ -104,7 +103,7 @@ export default function InvoiceLedgerPage() {
             selectedOptions={invoiceId && invoiceNumber ? [{ value: invoiceId, label: invoiceNumber, sublabel: customerName || undefined }] : []}
           />
         </div>
-        <ArPeriodFilter from={dateFrom} to={dateTo} onChange={({ from, to }) => { setDateFrom(from); setDateTo(to) }} />
+        <PeriodFilter from={dateFrom} to={dateTo} onChange={({ from, to }) => { setDateFrom(from); setDateTo(to) }} />
         {tools && <div className="ml-auto">{tools}</div>}
       </div>
 
@@ -115,7 +114,7 @@ export default function InvoiceLedgerPage() {
       ) : (
         <ReportPrintDocument
           title="Riwayat Piutang per Faktur"
-          paramLabel={`${invoiceNumber}${customerName ? ` · ${customerName}` : ''} · ${arPeriodLabel(dateFrom, dateTo)}`}
+          paramLabel={`${invoiceNumber}${customerName ? ` · ${customerName}` : ''} · ${periodLabel(dateFrom, dateTo)}`}
         >
           {hasRows && (
             <div className="report-print-avoid-break mb-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
