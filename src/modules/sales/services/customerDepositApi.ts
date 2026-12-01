@@ -6,7 +6,16 @@ import type {
   CustomerDepositListParams,
   CreateCustomerDepositPayload,
   AllocateDepositPayload,
+  AvailableCustomerDeposits,
 } from '../types/customerDeposit.types'
+
+/**
+ * Form memakai `date`, backend memvalidasi `deposit_date` (tanpa ini simpan selalu ditolak
+ * "The deposit date field is required"). Uang Muka Pemasok memetakannya di adapternya sendiri.
+ */
+function toPayload({ date, ...rest }: CreateCustomerDepositPayload) {
+  return { ...rest, deposit_date: date }
+}
 
 export const customerDepositApi = {
   list: (params: CustomerDepositListParams) =>
@@ -19,13 +28,17 @@ export const customerDepositApi = {
   get: (id: number) =>
     http.get<unknown, ApiResponse<CustomerDeposit>>(`/sales/customer-deposits/${id}`),
 
-  listAvailable: (customerId: number) =>
-    http.get<unknown, ApiResponse<CustomerDeposit[]>>('/sales/customer-deposits/available', {
-      params: { customer_id: customerId },
+  /**
+   * Uang muka pelanggan yang masih bersisa. Dengan `salesInvoiceId`, uang muka dari pesanan
+   * yang sama dengan faktur itu diurutkan lebih dulu.
+   */
+  listAvailable: (customerId: number, salesInvoiceId?: number) =>
+    http.get<unknown, ApiResponse<AvailableCustomerDeposits>>('/sales/customer-deposits/available', {
+      params: { customer_id: customerId, sales_invoice_id: salesInvoiceId },
     }),
 
   create: (payload: CreateCustomerDepositPayload) =>
-    http.post<unknown, ApiResponse<CustomerDeposit>>('/sales/customer-deposits', payload),
+    http.post<unknown, ApiResponse<CustomerDeposit>>('/sales/customer-deposits', toPayload(payload)),
 
   post: (id: number) =>
     http.patch<unknown, ApiResponse<CustomerDeposit>>(`/sales/customer-deposits/${id}/post`),
@@ -35,7 +48,7 @@ export const customerDepositApi = {
 
   /** Edit (mode lock/open): isian lengkap seperti buat baru; yang sudah posted diposting ulang. */
   update: (id: number, payload: CreateCustomerDepositPayload) =>
-    http.patch<unknown, ApiResponse<CustomerDeposit>>(`/sales/customer-deposits/${id}`, payload),
+    http.patch<unknown, ApiResponse<CustomerDeposit>>(`/sales/customer-deposits/${id}`, toPayload(payload)),
 
   /** Hapus dokumen (mode lock/open). Tanpa efek dihapus permanen; yang sudah berefek di-void lalu disembunyikan. */
   remove: (id: number, reason?: string) =>
