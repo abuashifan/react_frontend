@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { DepositAllocationDialog } from '../components/DepositAllocationDialog'
+import { customerDepositApi } from '../services/customerDepositApi'
 import { salesReturnApi } from '../services/salesReturnApi'
 import { useSourceDocuments } from '@/components/shared/document/useSourceDocuments'
 import { salesInvoiceSources } from '../services/salesSourceApi'
@@ -106,6 +109,15 @@ function SalesInvoiceFormPageContent() {
   const [editing, setEditing] = useState(false)
 
   const status = (invoice?.status ?? 'draft') as DocumentStatus
+  // Uang muka pelanggan yang masih bersisa bisa dipakai untuk faktur yang sudah diposting dan belum lunas.
+  const [depositOpen, setDepositOpen] = useState(false)
+  const canUseDeposit = !isCreate && !!invoice && ['posted', 'partially_paid'].includes(invoice.status) && Number(invoice.balance_due) > 0 && can('sales.deposits.approve')
+  const { data: availableDeposits } = useQuery({
+    queryKey: ['sales', 'customer-deposits', 'available', invoice?.customer_id, invoice?.id],
+    queryFn: () => customerDepositApi.listAvailable(invoice!.customer_id, invoice!.id),
+    enabled: canUseDeposit,
+  })
+  const hasAvailableDeposit = Number(availableDeposits?.data.unapplied_total ?? 0) > 0
   const isEditable = isCreate || invoice?.status === 'draft' || editing
   const hasPostedDependences = ['partially_paid', 'paid'].includes(invoice?.status ?? '')
   const canEditNow = !isCreate && !hasPostedDependences && canChange(invoice?.status) && invoice?.status !== 'draft'
@@ -245,6 +257,9 @@ function SalesInvoiceFormPageContent() {
     } catch (followUpError) { toast.error(getApiErrorMessage(followUpError, 'Gagal membuat retur penjualan.')) }
   }
   const actions: DocumentActionButton[] = []
+  if (canUseDeposit && hasAvailableDeposit) {
+    actions.push({ id: 'use_deposit', label: 'Pakai Uang Muka', variant: 'secondary', onClick: () => setDepositOpen(true) })
+  }
   if (isCreate && sourceDocs.available) actions.push({ id: 'from_source', label: 'Ambil dari Dokumen', variant: 'neutral', onClick: sourceDocs.open })
   if (!isCreate && ['posted', 'partially_paid', 'paid'].includes(invoice?.status ?? '') && can('sales.returns.create')) {
     actions.push({ id: 'create_return', label: 'Buat Retur', variant: 'secondary', onClick: () => void handleCreateReturn() })
@@ -526,6 +541,14 @@ function SalesInvoiceFormPageContent() {
         priceField="selling_price"
       />
       {sourceDocs.element}
+      {invoice && (
+        <DepositAllocationDialog
+          mode="invoice"
+          open={depositOpen}
+          onClose={() => setDepositOpen(false)}
+          invoice={{ id: invoice.id, number: invoice.number, customer_id: invoice.customer_id, balance_due: Number(invoice.balance_due) }}
+        />
+      )}
       <DocumentPrintDialog open={printOpen} onClose={() => setPrintOpen(false)} data={invoice ? salesInvoicePrint(invoice) : null} />
     </>
   )

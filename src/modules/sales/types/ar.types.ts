@@ -62,6 +62,7 @@ export interface CustomerLedgerEntry {
   debit: number
   credit: number
   running_balance: number
+  customer_name?: string | null
 }
 
 export interface InvoiceLedgerEntry {
@@ -72,6 +73,45 @@ export interface InvoiceLedgerEntry {
   description: string
   amount: number
   running_balance: number
+  customer_name?: string | null
+}
+
+/** Hasil buku besar piutang: baris mutasi plus sisa sebelum tanggal awal filter. */
+export interface LedgerResult<T> {
+  data: T[]
+  opening_balance: number
+}
+
+export interface ArInvoiceHistoryRow {
+  invoice_id: number | null
+  invoice_number: string | null
+  invoice_date: string | null
+  due_date: string | null
+  status: string | null
+  grand_total: number
+  opening_balance: number
+  invoiced_amount: number
+  payment_count: number
+  paid_amount: number
+  returned_amount: number
+  closing_balance: number
+  last_payment_date: string | null
+  movements: CustomerLedgerEntry[]
+}
+
+export interface ArCustomerInvoiceHistory {
+  customer_id: number
+  customer_name: string | null
+  totals: {
+    invoice_count: number
+    opening_balance: number
+    invoiced_amount: number
+    payment_count: number
+    paid_amount: number
+    returned_amount: number
+    closing_balance: number
+  }
+  invoices: ArInvoiceHistoryRow[]
 }
 
 export interface ArSummaryParams {

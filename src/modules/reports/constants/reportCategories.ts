@@ -107,6 +107,8 @@ export const REPORT_DOMAINS: ReportDomain[] = [
     label: 'Piutang',
     categoryPath: 'ar',
     reports: [
+      { id: 'ar-invoice-history', title: 'Riwayat Piutang per Faktur', description: 'Kapan saja satu faktur dibayar, dari pembayaran atau uang muka, beserta sisanya', path: '/sales/ar/invoice-ledger', permission: 'sales.ar.view' },
+      { id: 'ar-customer-history', title: 'Riwayat Piutang per Pelanggan', description: 'Semua faktur, pembayaran, uang muka, dan retur satu pelanggan dengan saldo berjalan', path: '/sales/ar/customer-ledger', permission: 'sales.ar.view' },
       { id: 'ar-aging', title: 'Umur Piutang', description: 'Analisis umur piutang per pelanggan', path: '/reports/ar-aging' },
       { id: 'ar-outstanding', title: 'Faktur Belum Lunas', description: 'Daftar faktur penjualan yang belum terbayar', path: '/reports/ar-outstanding' },
       { id: 'ar-customer-summary', title: 'Ringkasan Pelanggan', description: 'Saldo piutang dan net exposure per pelanggan', path: '/reports/ar-customer-summary' },

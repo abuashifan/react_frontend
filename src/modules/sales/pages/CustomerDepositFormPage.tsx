@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { DepositAllocationDialog } from '../components/DepositAllocationDialog'
 import { useParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -65,6 +66,9 @@ function CustomerDepositFormPageContent() {
   const [editing, setEditing] = useState(false)
 
   const status = (deposit?.status ?? 'draft') as DocumentStatus
+  // Uang muka yang sudah diposting dan masih bersisa bisa dialokasikan ke faktur pelanggan yang belum lunas.
+  const [allocateOpen, setAllocateOpen] = useState(false)
+  const canAllocate = !isCreate && !!deposit && ['posted', 'partially_allocated'].includes(deposit.status) && Number(deposit.remaining_amount) > 0 && can('sales.deposits.approve')
   const isEditable = isCreate || deposit?.status === 'draft' || editing
 
   useEffect(() => {
@@ -142,6 +146,9 @@ function CustomerDepositFormPageContent() {
   }
 
   const actions: DocumentActionButton[] = []
+  if (canAllocate) {
+    actions.push({ id: 'allocate', label: 'Alokasikan ke Faktur', variant: 'primary', onClick: () => setAllocateOpen(true) })
+  }
   if (!isCreate && deposit && can('sales.deposits.print')) {
     actions.push({ id: 'print', label: 'Cetak', variant: 'neutral', onClick: () => setPrintOpen(true) })
   }
@@ -285,6 +292,14 @@ function CustomerDepositFormPageContent() {
         documentNumber={deposit?.number ?? ''}
         isLoading={voidDep.isPending}
       />
+      {deposit && (
+        <DepositAllocationDialog
+          mode="deposit"
+          open={allocateOpen}
+          onClose={() => setAllocateOpen(false)}
+          deposit={{ id: deposit.id, number: deposit.number, customer_id: deposit.customer_id, remaining_amount: Number(deposit.remaining_amount) }}
+        />
+      )}
       <DocumentPrintDialog open={printOpen} onClose={() => setPrintOpen(false)} data={deposit ? customerDepositPrint(deposit) : null} defaultPaper="half-a4" />
     </>
   )
