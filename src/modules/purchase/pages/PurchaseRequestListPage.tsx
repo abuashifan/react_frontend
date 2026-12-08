@@ -11,7 +11,8 @@ import { PermissionGuard } from '@/components/shared/PermissionGuard'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { formatCurrency, formatDate } from '@/lib/utils'
-import { usePurchaseRequestList } from '../hooks/usePurchaseRequestList'
+import { usePurchaseRequestList, usePurchaseRequestMutations } from '../hooks/usePurchaseRequestList'
+import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { purchaseRequestApi } from '../services/purchaseRequestApi'
 import { fromPurchaseRequestResponse } from '../services/purchaseRequestAdapter'
 import { toExcelDate } from '@/lib/exportXlsx'
@@ -38,6 +39,7 @@ const EXPORT_COLUMNS: ExportColumn<PurchaseRequest>[] = [
 export default function PurchaseRequestListPage() {
   const { openRecordTab } = useRecordTab()
   const [page, setPage] = useState(0)
+  const [selectedRows, setSelectedRows] = useState<string[]>([])
   const [dateRange, setDateRange] = useState({ from: '', to: '' })
   const [search, setSearch] = useState('')
   const [prevFilters, setPrevFilters] = useState('')
@@ -64,6 +66,20 @@ export default function PurchaseRequestListPage() {
     page: page + 1,
     per_page: 25,
     ...listParams,
+  })
+
+  const rows = data?.data ?? []
+  const { remove: removeDocument } = usePurchaseRequestMutations()
+  const bulkDelete = useBulkDelete({
+    rows,
+    getId: (row) => row.id,
+    getNumber: (row) => row.number,
+    getStatus: (row) => row.status,
+    remove: removeDocument,
+    permission: 'purchase.requests.delete',
+    noun: 'permintaan pembelian',
+    lockChangeable: ['draft', 'submitted', 'approved', 'rejected', 'cancelled'],
+    onDone: () => setSelectedRows([]),
   })
 
   const columns: ColumnDef<PurchaseRequest>[] = [
@@ -118,6 +134,7 @@ export default function PurchaseRequestListPage() {
   )
 
   return (
+    <>
     <WorkspaceLayout
       title="Permintaan Pembelian"
       breadcrumb={[{ label: 'Pembelian' }, { label: 'Permintaan Pembelian' }]}
@@ -145,16 +162,24 @@ export default function PurchaseRequestListPage() {
       }
     >
       <DataTable
-        data={data?.data ?? []}
+        data={rows}
         columns={columns}
         totalRows={data?.meta.total ?? 0}
         isLoading={isLoading}
         isFetching={isFetching}
         pagination={{ pageIndex: page, pageSize: 25 }}
-        onPaginationChange={(p) => setPage(p.pageIndex)}
+        onPaginationChange={(p) => {
+          setPage(p.pageIndex)
+          setSelectedRows([])
+        }}
+        selectedRows={selectedRows}
+        onRowSelect={setSelectedRows}
+        bulkActions={[bulkDelete.action]}
         emptyTitle="Belum ada permintaan pembelian"
         emptyDescription="Buat Permintaan Pembelian pertama untuk memulai proses pembelian."
       />
     </WorkspaceLayout>
+      {bulkDelete.dialog}
+    </>
   )
 }

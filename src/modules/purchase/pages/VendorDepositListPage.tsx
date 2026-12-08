@@ -9,6 +9,7 @@ import { PermissionGuard } from '@/components/shared/PermissionGuard'
 import { Button } from '@/components/ui/button'
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
+import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { MultiCheckboxFilter } from '@/components/shared/filter/MultiCheckboxFilter'
 import { DateRangeFilterSection } from '@/components/shared/filter/DateRangeFilterSection'
 import { formatCurrency, formatDate } from '@/lib/utils'
@@ -33,7 +34,7 @@ export default function VendorDepositListPage() {
   const [selectedRows, setSelectedRows] = useState<string[]>([])
   const [bulkVoidIds, setBulkVoidIds] = useState<string[]>([])
   const [isBulkVoidOpen, setBulkVoidOpen] = useState(false)
-  const { void: voidDeposit } = useVendorDepositMutations()
+  const { void: voidDeposit, remove: removeDocument } = useVendorDepositMutations()
 
   // Semua filter kini dikirim ke server, jadi perubahannya harus
   // mengembalikan halaman ke 1 -- kalau tidak, memfilter dari halaman jauh
@@ -63,7 +64,19 @@ export default function VendorDepositListPage() {
     setSelectedRows([])
   }
 
-  const bulkActions: BulkAction[] = [
+  const bulkDelete = useBulkDelete({
+    rows,
+    getId: (row) => row.id,
+    getNumber: (row) => row.number,
+    getStatus: (row) => row.status,
+    remove: removeDocument,
+    permission: 'purchase.deposits.delete',
+    noun: 'uang muka pemasok',
+    hasEffects: (status) => status !== 'draft',
+    onDone: () => setSelectedRows([]),
+  })
+
+  const voidActions: BulkAction[] = [
     {
       id: 'bulk-void',
       label: 'Void Terpilih',
@@ -81,6 +94,7 @@ export default function VendorDepositListPage() {
       },
     },
   ]
+  const bulkActions: BulkAction[] = [...voidActions, bulkDelete.action]
 
   const handleBulkVoid = async (reason: string) => {
     const selectedDeposits = rows.filter((deposit) => bulkVoidIds.includes(String(deposit.id)))
@@ -241,6 +255,7 @@ export default function VendorDepositListPage() {
         }
         isLoading={voidDeposit.isPending}
       />
+      {bulkDelete.dialog}
     </>
   )
 }

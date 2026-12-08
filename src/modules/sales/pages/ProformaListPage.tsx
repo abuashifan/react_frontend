@@ -13,7 +13,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { useRecordTab } from '@/hooks/useRecordTab'
-import { useProformaList } from '../hooks/useProformaList'
+import { useProformaList, useProformaMutations } from '../hooks/useProformaList'
+import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { proformaApi } from '../services/proformaApi'
 import { toExcelDate } from '@/lib/exportXlsx'
 import { kontakApi } from '@/modules/master-data/services/kontakApi'
@@ -40,6 +41,7 @@ const EXPORT_COLUMNS: ExportColumn<ProformaInvoice>[] = [
 export default function ProformaListPage() {
   const { openRecordTab } = useRecordTab()
   const [page, setPage] = useState(0)
+  const [selectedRows, setSelectedRows] = useState<string[]>([])
   const [filterStatus, setFilterStatus] = useState<ProformaStatus | undefined>()
   const [filterCustomer, setFilterCustomer] = useState<number | null>(null)
   const [dateRange, setDateRange] = useState({ from: '', to: '' })
@@ -67,6 +69,20 @@ export default function ProformaListPage() {
     page: page + 1,
     per_page: 25,
     ...listParams,
+  })
+
+  const rows = data?.data ?? []
+  const { remove: removeDocument } = useProformaMutations()
+  const bulkDelete = useBulkDelete({
+    rows,
+    getId: (row) => row.id,
+    getNumber: (row) => row.number,
+    getStatus: (row) => row.status,
+    remove: removeDocument,
+    permission: 'sales.proformas.delete',
+    noun: 'faktur sementara',
+    lockChangeable: ['draft', 'issued', 'accepted', 'cancelled'],
+    onDone: () => setSelectedRows([]),
   })
 
   const activeFilters = [filterStatus, filterCustomer, dateRange.from, dateRange.to].filter(Boolean).length
@@ -136,6 +152,7 @@ export default function ProformaListPage() {
   )
 
   return (
+    <>
     <WorkspaceLayout
       title="Faktur Sementara"
       breadcrumb={[{ label: 'Penjualan' }, { label: 'Faktur Sementara' }]}
@@ -158,16 +175,24 @@ export default function ProformaListPage() {
       }
     >
       <DataTable
-        data={data?.data ?? []}
+        data={rows}
         columns={columns}
         totalRows={data?.meta.total ?? 0}
         isLoading={isLoading}
         isFetching={isFetching}
         pagination={{ pageIndex: page, pageSize: 25 }}
-        onPaginationChange={(p) => setPage(p.pageIndex)}
+        onPaginationChange={(p) => {
+          setPage(p.pageIndex)
+          setSelectedRows([])
+        }}
+        selectedRows={selectedRows}
+        onRowSelect={setSelectedRows}
+        bulkActions={[bulkDelete.action]}
         emptyTitle="Belum ada faktur sementara"
         emptyDescription="Buat faktur sementara dari pesanan penjualan."
       />
     </WorkspaceLayout>
+      {bulkDelete.dialog}
+    </>
   )
 }

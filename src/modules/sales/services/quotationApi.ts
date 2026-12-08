@@ -41,6 +41,10 @@ export const quotationApi = {
   cancel: (id: number) =>
     http.patch<unknown, ApiResponse<SalesQuotation>>(`/sales/quotations/${id}/cancel`),
 
+  /** Hapus permanen (mode lock/open); dokumen turunan yang masih berlaku menghalangi. */
+  remove: (id: number, reason?: string) =>
+    http.delete<unknown, ApiResponse<null>>(`/sales/quotations/${id}`, { data: reason ? { reason } : {} }),
+
   search: async (query: string): Promise<SelectOption<number>[]> => {
     const res = await http.get<unknown, PaginatedResponse<SalesQuotation>>('/sales/quotations', {
       params: { search: query, per_page: 10, status: 'approved' },

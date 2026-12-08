@@ -7,6 +7,7 @@ import { ListExportButton, type ExportColumn } from '@/components/shared/table/L
 import { PermissionGuard } from '@/components/shared/PermissionGuard'
 import { Button } from '@/components/ui/button'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
+import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { ListSearchBar } from '@/components/shared/filter/ListSearchBar'
 import { MultiCheckboxFilter } from '@/components/shared/filter/MultiCheckboxFilter'
 import { DateRangeFilterSection } from '@/components/shared/filter/DateRangeFilterSection'
@@ -52,7 +53,7 @@ export default function CashReceiptListPage() {
   const [selectedRows, setSelectedRows] = useState<string[]>([])
   const [bulkVoidIds, setBulkVoidIds] = useState<string[]>([])
   const [isBulkVoidOpen, setBulkVoidOpen] = useState(false)
-  const { void: voidReceipt } = useCashReceiptMutations()
+  const { void: voidReceipt, remove: removeDocument } = useCashReceiptMutations()
 
   const resetSelection = () => {
     setPage(0)
@@ -92,7 +93,19 @@ export default function CashReceiptListPage() {
 
   const activeFilters = [filterStatuses.length > 0, dateRange.from, dateRange.to].filter(Boolean).length
 
-  const bulkActions: BulkAction[] = [
+  const bulkDelete = useBulkDelete({
+    rows,
+    getId: (row) => row.id,
+    getNumber: (row) => row.number,
+    getStatus: (row) => row.status,
+    remove: removeDocument,
+    permission: 'cash_bank.receipts.delete',
+    noun: 'penerimaan kas',
+    hasEffects: (status) => status === 'posted',
+    onDone: () => setSelectedRows([]),
+  })
+
+  const voidActions: BulkAction[] = [
     {
       id: 'bulk-void',
       label: 'Void Terpilih',
@@ -110,6 +123,7 @@ export default function CashReceiptListPage() {
       },
     },
   ]
+  const bulkActions: BulkAction[] = [...voidActions, bulkDelete.action]
 
   const handleBulkVoid = async (reason: string) => {
     const selectedReceipts = rows.filter((receipt) => bulkVoidIds.includes(String(receipt.id)))
@@ -280,6 +294,7 @@ export default function CashReceiptListPage() {
         }
         isLoading={voidReceipt.isPending}
       />
+      {bulkDelete.dialog}
     </>
   )
 }

@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
+import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { MultiCheckboxFilter } from '@/components/shared/filter/MultiCheckboxFilter'
 import { DateRangeFilterSection } from '@/components/shared/filter/DateRangeFilterSection'
 import { EmptyState } from '@/components/shared/feedback/EmptyState'
@@ -36,7 +37,7 @@ export default function StockAdjustmentListPage() {
   const [selectedRows, setSelectedRows] = useState<string[]>([])
   const [bulkVoidIds, setBulkVoidIds] = useState<string[]>([])
   const [isBulkVoidOpen, setBulkVoidOpen] = useState(false)
-  const { void: voidAdjustment } = useStockAdjustmentMutations()
+  const { void: voidAdjustment, remove: removeDocument } = useStockAdjustmentMutations()
 
   const { data, isLoading, isFetching, isError, refetch } = useStockAdjustmentList({
     page: page + 1,
@@ -57,7 +58,19 @@ export default function StockAdjustmentListPage() {
     setSelectedRows([])
   }
 
-  const bulkActions: BulkAction[] = [
+  const bulkDelete = useBulkDelete({
+    rows,
+    getId: (row) => row.id,
+    getNumber: (row) => row.number,
+    getStatus: (row) => row.status,
+    remove: removeDocument,
+    permission: 'inventory.adjustments.delete',
+    noun: 'penyesuaian stok',
+    hasEffects: (status) => !['draft', 'approved'].includes(status),
+    onDone: () => setSelectedRows([]),
+  })
+
+  const voidActions: BulkAction[] = [
     {
       id: 'bulk-void',
       label: 'Void Terpilih',
@@ -75,6 +88,7 @@ export default function StockAdjustmentListPage() {
       },
     },
   ]
+  const bulkActions: BulkAction[] = [...voidActions, bulkDelete.action]
 
   const handleBulkVoid = async (reason: string) => {
     const selectedAdjustments = rows.filter((adjustment) => bulkVoidIds.includes(String(adjustment.id)))
@@ -258,6 +272,7 @@ export default function StockAdjustmentListPage() {
         }
         isLoading={voidAdjustment.isPending}
       />
+      {bulkDelete.dialog}
     </>
   )
 }

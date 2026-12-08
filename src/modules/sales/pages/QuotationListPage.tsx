@@ -13,7 +13,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { useRecordTab } from '@/hooks/useRecordTab'
-import { useQuotationList } from '../hooks/useQuotationList'
+import { useQuotationList, useQuotationMutations } from '../hooks/useQuotationList'
+import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { quotationApi } from '../services/quotationApi'
 import { toExcelDate } from '@/lib/exportXlsx'
 import { kontakApi } from '@/modules/master-data/services/kontakApi'
@@ -40,6 +41,7 @@ const EXPORT_COLUMNS: ExportColumn<SalesQuotation>[] = [
 export default function QuotationListPage() {
   const { openRecordTab } = useRecordTab()
   const [page, setPage] = useState(0)
+  const [selectedRows, setSelectedRows] = useState<string[]>([])
   const [filterStatus, setFilterStatus] = useState<QuotationStatus | undefined>()
   const [filterCustomer, setFilterCustomer] = useState<number | null>(null)
   const [dateRange, setDateRange] = useState({ from: '', to: '' })
@@ -67,6 +69,20 @@ export default function QuotationListPage() {
     page: page + 1,
     per_page: 25,
     ...listParams,
+  })
+
+  const rows = data?.data ?? []
+  const { remove: removeDocument } = useQuotationMutations()
+  const bulkDelete = useBulkDelete({
+    rows,
+    getId: (row) => row.id,
+    getNumber: (row) => row.number,
+    getStatus: (row) => row.status,
+    remove: removeDocument,
+    permission: 'sales.quotations.delete',
+    noun: 'penawaran penjualan',
+    lockChangeable: ['draft', 'sent', 'approved', 'accepted', 'rejected', 'cancelled'],
+    onDone: () => setSelectedRows([]),
   })
 
   const activeFilters = [filterStatus, filterCustomer, dateRange.from, dateRange.to].filter(Boolean).length
@@ -145,6 +161,7 @@ export default function QuotationListPage() {
   )
 
   return (
+    <>
     <WorkspaceLayout
       title="Penawaran Penjualan"
       breadcrumb={[{ label: 'Penjualan' }, { label: 'Penawaran Penjualan' }]}
@@ -167,16 +184,24 @@ export default function QuotationListPage() {
       }
     >
       <DataTable
-        data={data?.data ?? []}
+        data={rows}
         columns={columns}
         totalRows={data?.meta.total ?? 0}
         isLoading={isLoading}
         isFetching={isFetching}
         pagination={{ pageIndex: page, pageSize: 25 }}
-        onPaginationChange={(p) => setPage(p.pageIndex)}
+        onPaginationChange={(p) => {
+          setPage(p.pageIndex)
+          setSelectedRows([])
+        }}
+        selectedRows={selectedRows}
+        onRowSelect={setSelectedRows}
+        bulkActions={[bulkDelete.action]}
         emptyTitle="Belum ada penawaran"
         emptyDescription="Buat penawaran pertama untuk memulai proses penjualan."
       />
     </WorkspaceLayout>
+      {bulkDelete.dialog}
+    </>
   )
 }

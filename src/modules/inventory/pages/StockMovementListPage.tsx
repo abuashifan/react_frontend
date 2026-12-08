@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
+import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { MultiCheckboxFilter } from '@/components/shared/filter/MultiCheckboxFilter'
 import { DateRangeFilterSection } from '@/components/shared/filter/DateRangeFilterSection'
 import { EmptyState } from '@/components/shared/feedback/EmptyState'
@@ -66,7 +67,7 @@ export default function StockMovementListPage() {
   const [selectedRows, setSelectedRows] = useState<string[]>([])
   const [bulkVoidIds, setBulkVoidIds] = useState<string[]>([])
   const [isBulkVoidOpen, setBulkVoidOpen] = useState(false)
-  const { void: voidMovement } = useStockMovementMutations()
+  const { void: voidMovement, remove: removeDocument } = useStockMovementMutations()
 
   const { data, isLoading, isFetching, isError, refetch } = useStockMovementList({
     page: page + 1,
@@ -88,7 +89,19 @@ export default function StockMovementListPage() {
     setSelectedRows([])
   }
 
-  const bulkActions: BulkAction[] = [
+  const bulkDelete = useBulkDelete({
+    rows,
+    getId: (row) => row.id,
+    getNumber: (row) => row.number,
+    getStatus: (row) => row.status,
+    remove: removeDocument,
+    permission: 'inventory.movements.delete',
+    noun: 'mutasi stok',
+    hasEffects: (status) => status !== 'draft',
+    onDone: () => setSelectedRows([]),
+  })
+
+  const voidActions: BulkAction[] = [
     {
       id: 'bulk-void',
       label: 'Void Terpilih',
@@ -106,6 +119,7 @@ export default function StockMovementListPage() {
       },
     },
   ]
+  const bulkActions: BulkAction[] = [...voidActions, bulkDelete.action]
 
   const handleBulkVoid = async (reason: string) => {
     const selectedMovements = rows.filter((movement) => bulkVoidIds.includes(String(movement.id)))
@@ -307,6 +321,7 @@ export default function StockMovementListPage() {
         }
         isLoading={voidMovement.isPending}
       />
+      {bulkDelete.dialog}
     </>
   )
 }

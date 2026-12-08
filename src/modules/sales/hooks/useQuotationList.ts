@@ -31,5 +31,6 @@ export function useQuotationMutations() {
     accept: useMutation({ mutationFn: (id: number) => quotationApi.accept(id), onSuccess: invalidate }),
     reject: useMutation({ mutationFn: (id: number) => quotationApi.reject(id), onSuccess: invalidate }),
     cancel: useMutation({ mutationFn: (id: number) => quotationApi.cancel(id), onSuccess: invalidate }),
+    remove: useMutation({ mutationFn: ({ id, reason }: { id: number; reason?: string }) => quotationApi.remove(id, reason), onSuccess: invalidate }),
   }
 }

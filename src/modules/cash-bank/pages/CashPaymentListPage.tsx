@@ -8,6 +8,7 @@ import { DocumentStatusBadge } from '@/components/shared/document/DocumentStatus
 import { PermissionGuard } from '@/components/shared/PermissionGuard'
 import { Button } from '@/components/ui/button'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
+import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { ListSearchBar } from '@/components/shared/filter/ListSearchBar'
 import { MultiCheckboxFilter } from '@/components/shared/filter/MultiCheckboxFilter'
 import { DateRangeFilterSection } from '@/components/shared/filter/DateRangeFilterSection'
@@ -51,7 +52,7 @@ export default function CashPaymentListPage() {
   const [selectedRows, setSelectedRows] = useState<string[]>([])
   const [bulkVoidIds, setBulkVoidIds] = useState<string[]>([])
   const [isBulkVoidOpen, setBulkVoidOpen] = useState(false)
-  const { void: voidPayment } = useCashPaymentMutations()
+  const { void: voidPayment, remove: removeDocument } = useCashPaymentMutations()
 
   // Sorting dilakukan server-side; nilai `key` harus cocok dengan allowlist
   // `$listSortable` di CashPaymentService.
@@ -91,7 +92,19 @@ export default function CashPaymentListPage() {
     setSelectedRows([])
   }
 
-  const bulkActions: BulkAction[] = [
+  const bulkDelete = useBulkDelete({
+    rows,
+    getId: (row) => row.id,
+    getNumber: (row) => row.number,
+    getStatus: (row) => row.status,
+    remove: removeDocument,
+    permission: 'cash_bank.payments.delete',
+    noun: 'pengeluaran kas',
+    hasEffects: (status) => status === 'posted',
+    onDone: () => setSelectedRows([]),
+  })
+
+  const voidActions: BulkAction[] = [
     {
       id: 'bulk-void',
       label: 'Void Terpilih',
@@ -109,6 +122,7 @@ export default function CashPaymentListPage() {
       },
     },
   ]
+  const bulkActions: BulkAction[] = [...voidActions, bulkDelete.action]
 
   const handleBulkVoid = async (reason: string) => {
     const selectedPayments = rows.filter((payment) => bulkVoidIds.includes(String(payment.id)))
@@ -281,6 +295,7 @@ export default function CashPaymentListPage() {
         }
         isLoading={voidPayment.isPending}
       />
+      {bulkDelete.dialog}
     </>
   )
 }

@@ -30,5 +30,6 @@ export function useProformaMutations() {
     issue: useMutation({ mutationFn: (id: number) => proformaApi.issue(id), onSuccess: invalidate }),
     accept: useMutation({ mutationFn: (id: number) => proformaApi.accept(id), onSuccess: invalidate }),
     cancel: useMutation({ mutationFn: (id: number) => proformaApi.cancel(id), onSuccess: invalidate }),
+    remove: useMutation({ mutationFn: ({ id, reason }: { id: number; reason?: string }) => proformaApi.remove(id, reason), onSuccess: invalidate }),
   }
 }

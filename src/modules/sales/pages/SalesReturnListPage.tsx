@@ -9,6 +9,7 @@ import { PermissionGuard } from '@/components/shared/PermissionGuard'
 import { Button } from '@/components/ui/button'
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
+import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { MultiCheckboxFilter } from '@/components/shared/filter/MultiCheckboxFilter'
 import { DateRangeFilterSection } from '@/components/shared/filter/DateRangeFilterSection'
 import { formatCurrency, formatDate } from '@/lib/utils'
@@ -41,7 +42,7 @@ export default function SalesReturnListPage() {
     setPrevFilters(filterKey)
     setPage(0)
   }
-  const { void: voidReturn } = useSalesReturnMutations()
+  const { void: voidReturn, remove: removeDocument } = useSalesReturnMutations()
 
   const { data, isLoading, isFetching } = useSalesReturnList({
     page: page + 1,
@@ -62,7 +63,19 @@ export default function SalesReturnListPage() {
     setSelectedRows([])
   }
 
-  const bulkActions: BulkAction[] = [
+  const bulkDelete = useBulkDelete({
+    rows,
+    getId: (row) => row.id,
+    getNumber: (row) => row.number,
+    getStatus: (row) => row.status,
+    remove: removeDocument,
+    permission: 'sales.returns.delete',
+    noun: 'retur penjualan',
+    hasEffects: (status) => !['draft', 'approved'].includes(status),
+    onDone: () => setSelectedRows([]),
+  })
+
+  const voidActions: BulkAction[] = [
     {
       id: 'bulk-void',
       label: 'Void Terpilih',
@@ -80,6 +93,7 @@ export default function SalesReturnListPage() {
       },
     },
   ]
+  const bulkActions: BulkAction[] = [...voidActions, bulkDelete.action]
 
   const handleBulkVoid = async (reason: string) => {
     const selectedReturns = rows.filter((salesReturn) => bulkVoidIds.includes(String(salesReturn.id)))
@@ -244,6 +258,7 @@ export default function SalesReturnListPage() {
         }
         isLoading={voidReturn.isPending}
       />
+      {bulkDelete.dialog}
     </>
   )
 }

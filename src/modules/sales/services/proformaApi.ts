@@ -37,4 +37,8 @@ export const proformaApi = {
 
   cancel: (id: number) =>
     http.patch<unknown, ApiResponse<ProformaInvoice>>(`/sales/proformas/${id}/cancel`),
+
+  /** Hapus permanen (mode lock/open); dokumen turunan yang masih berlaku menghalangi. */
+  remove: (id: number, reason?: string) =>
+    http.delete<unknown, ApiResponse<null>>(`/sales/proformas/${id}`, { data: reason ? { reason } : {} }),
 }

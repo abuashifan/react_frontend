@@ -12,7 +12,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { formatDate } from '@/lib/utils'
 import { useRecordTab } from '@/hooks/useRecordTab'
-import { useDeliveryOrderList } from '../hooks/useDeliveryOrderList'
+import { useDeliveryOrderList, useDeliveryOrderMutations } from '../hooks/useDeliveryOrderList'
+import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { kontakApi } from '@/modules/master-data/services/kontakApi'
 import type { ColumnDef } from '@/components/shared/table/DataTable'
 import type { DeliveryOrder, DeliveryOrderStatus } from '../types/deliveryOrder.types'
@@ -22,6 +23,7 @@ const STATUSES: DeliveryOrderStatus[] = ['draft', 'ready', 'shipped', 'delivered
 export default function DeliveryOrderListPage() {
   const { openRecordTab } = useRecordTab()
   const [page, setPage] = useState(0)
+  const [selectedRows, setSelectedRows] = useState<string[]>([])
   const [filterStatus, setFilterStatus] = useState<DeliveryOrderStatus | undefined>()
   const [filterCustomer, setFilterCustomer] = useState<number | null>(null)
   const [dateRange, setDateRange] = useState({ from: '', to: '' })
@@ -43,6 +45,21 @@ export default function DeliveryOrderListPage() {
     customer_id: filterCustomer ?? undefined,
     date_from: dateRange.from || undefined,
     date_to: dateRange.to || undefined,
+  })
+
+  const rows = data?.data ?? []
+  const { remove: removeDocument } = useDeliveryOrderMutations()
+  const bulkDelete = useBulkDelete({
+    rows,
+    getId: (row) => row.id,
+    getNumber: (row) => row.number,
+    getStatus: (row) => row.status,
+    remove: removeDocument,
+    permission: 'sales.delivery_orders.delete',
+    noun: 'pengiriman barang',
+    lockChangeable: ['draft', 'ready'],
+    hasEffects: (status) => !['draft', 'ready', 'shipped', 'cancelled'].includes(status),
+    onDone: () => setSelectedRows([]),
   })
 
   const activeFilters = [filterStatus, filterCustomer, dateRange.from, dateRange.to].filter(Boolean).length
@@ -107,6 +124,7 @@ export default function DeliveryOrderListPage() {
   )
 
   return (
+    <>
     <WorkspaceLayout
       title="Pengiriman Barang"
       breadcrumb={[{ label: 'Penjualan' }, { label: 'Pengiriman Barang' }]}
@@ -120,16 +138,24 @@ export default function DeliveryOrderListPage() {
       }
     >
       <DataTable
-        data={data?.data ?? []}
+        data={rows}
         columns={columns}
         totalRows={data?.meta.total ?? 0}
         isLoading={isLoading}
         isFetching={isFetching}
         pagination={{ pageIndex: page, pageSize: 25 }}
-        onPaginationChange={(p) => setPage(p.pageIndex)}
+        onPaginationChange={(p) => {
+          setPage(p.pageIndex)
+          setSelectedRows([])
+        }}
+        selectedRows={selectedRows}
+        onRowSelect={setSelectedRows}
+        bulkActions={[bulkDelete.action]}
         emptyTitle="Belum ada pengiriman barang"
         emptyDescription="Buat pengiriman barang dari pesanan penjualan."
       />
     </WorkspaceLayout>
+      {bulkDelete.dialog}
+    </>
   )
 }

@@ -9,6 +9,7 @@ import { DateRangeFilterSection } from '@/components/shared/filter/DateRangeFilt
 import { DataTable } from '@/components/shared/table/DataTable'
 import { ListExportButton, type ExportColumn } from '@/components/shared/table/ListExportButton'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
+import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { PermissionGuard } from '@/components/shared/PermissionGuard'
 import { Button } from '@/components/ui/button'
 import { formatCurrency, formatDate } from '@/lib/utils'
@@ -80,7 +81,7 @@ export default function JournalListPage() {
   // `$listSortable` di JournalEntryService.
   const { sort, toggleSort, setSort, sortParams } = useListSort({ key: 'journal_date', direction: 'desc' })
 
-  const { void: voidJournal } = useJournalEntryMutations()
+  const { void: voidJournal, remove: removeDocument } = useJournalEntryMutations()
 
   const resetSelection = () => {
     setPage(0)
@@ -127,7 +128,19 @@ export default function JournalListPage() {
     onFinished: () => setSelectedRows([]),
   })
 
-  const bulkActions: BulkAction[] = [
+  const bulkDelete = useBulkDelete({
+    rows,
+    getId: (row) => row.id,
+    getNumber: (row) => row.journal_number,
+    getStatus: (row) => row.status,
+    remove: removeDocument,
+    permission: 'accounting.journals.delete',
+    noun: 'jurnal',
+    hasEffects: (status) => status === 'posted',
+    onDone: () => setSelectedRows([]),
+  })
+
+  const voidActions: BulkAction[] = [
     {
       id: 'bulk-void',
       label: 'Void Terpilih',
@@ -137,6 +150,7 @@ export default function JournalListPage() {
       onClick: requestBulkVoid,
     },
   ]
+  const bulkActions: BulkAction[] = [...voidActions, bulkDelete.action]
 
   // Urutan kolom ditetapkan pemilik produk:
   // checkbox | Tanggal | Nomor Jurnal | Deskripsi | Nilai Jurnal | Dibuat Oleh.
@@ -312,6 +326,7 @@ export default function JournalListPage() {
       </WorkspaceLayout>
 
       <VoidConfirmDialog {...dialogProps} />
+      {bulkDelete.dialog}
     </>
   )
 }

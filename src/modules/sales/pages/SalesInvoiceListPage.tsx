@@ -10,6 +10,7 @@ import { PermissionGuard } from '@/components/shared/PermissionGuard'
 import { Button } from '@/components/ui/button'
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
+import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { MultiCheckboxFilter } from '@/components/shared/filter/MultiCheckboxFilter'
 import { DateRangeFilterSection } from '@/components/shared/filter/DateRangeFilterSection'
 import { formatCurrency, formatDate, cn } from '@/lib/utils'
@@ -70,7 +71,7 @@ export default function SalesInvoiceListPage() {
     setPrevFilters(filterKey)
     setPage(0)
   }
-  const { void: voidInvoice } = useSalesInvoiceMutations()
+  const { void: voidInvoice, remove: removeDocument } = useSalesInvoiceMutations()
 
   // Dipisah dari page/per_page supaya tombol ekspor memakai filter yang PERSIS
   // sama dengan tabel.
@@ -97,7 +98,19 @@ export default function SalesInvoiceListPage() {
     setSelectedRows([])
   }
 
-  const bulkActions: BulkAction[] = [
+  const bulkDelete = useBulkDelete({
+    rows,
+    getId: (row) => row.id,
+    getNumber: (row) => row.number,
+    getStatus: (row) => row.status,
+    remove: removeDocument,
+    permission: 'sales.invoices.delete',
+    noun: 'faktur penjualan',
+    hasEffects: (status) => !['draft', 'approved'].includes(status),
+    onDone: () => setSelectedRows([]),
+  })
+
+  const voidActions: BulkAction[] = [
     {
       id: 'bulk-void',
       label: 'Void Terpilih',
@@ -115,6 +128,7 @@ export default function SalesInvoiceListPage() {
       },
     },
   ]
+  const bulkActions: BulkAction[] = [...voidActions, bulkDelete.action]
 
   const handleBulkVoid = async (reason: string) => {
     const selectedInvoices = rows.filter((invoice) => bulkVoidIds.includes(String(invoice.id)))
@@ -319,6 +333,7 @@ export default function SalesInvoiceListPage() {
         }
         isLoading={voidInvoice.isPending}
       />
+      {bulkDelete.dialog}
     </>
   )
 }
