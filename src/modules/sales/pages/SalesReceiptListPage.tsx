@@ -10,6 +10,7 @@ import { PermissionGuard } from '@/components/shared/PermissionGuard'
 import { Button } from '@/components/ui/button'
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
+import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { MultiCheckboxFilter } from '@/components/shared/filter/MultiCheckboxFilter'
 import { DateRangeFilterSection } from '@/components/shared/filter/DateRangeFilterSection'
 import { formatCurrency, formatDate } from '@/lib/utils'
@@ -59,7 +60,7 @@ export default function SalesReceiptListPage() {
     setPrevFilters(filterKey)
     setPage(0)
   }
-  const { void: voidReceipt } = useSalesReceiptMutations()
+  const { void: voidReceipt, remove: removeDocument } = useSalesReceiptMutations()
 
   // Dipisah dari page/per_page supaya tombol ekspor memakai filter yang PERSIS
   // sama dengan tabel.
@@ -86,7 +87,19 @@ export default function SalesReceiptListPage() {
     setSelectedRows([])
   }
 
-  const bulkActions: BulkAction[] = [
+  const bulkDelete = useBulkDelete({
+    rows,
+    getId: (row) => row.id,
+    getNumber: (row) => row.number,
+    getStatus: (row) => row.status,
+    remove: removeDocument,
+    permission: 'sales.receipts.delete',
+    noun: 'penerimaan pembayaran',
+    hasEffects: (status) => status === 'posted',
+    onDone: () => setSelectedRows([]),
+  })
+
+  const voidActions: BulkAction[] = [
     {
       id: 'bulk-void',
       label: 'Void Terpilih',
@@ -104,6 +117,7 @@ export default function SalesReceiptListPage() {
       },
     },
   ]
+  const bulkActions: BulkAction[] = [...voidActions, bulkDelete.action]
 
   const handleBulkVoid = async (reason: string) => {
     const selectedReceipts = rows.filter((receipt) => bulkVoidIds.includes(String(receipt.id)))
@@ -274,6 +288,7 @@ export default function SalesReceiptListPage() {
         }
         isLoading={voidReceipt.isPending}
       />
+      {bulkDelete.dialog}
     </>
   )
 }

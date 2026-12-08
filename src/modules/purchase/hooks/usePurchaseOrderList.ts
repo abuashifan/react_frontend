@@ -36,6 +36,7 @@ export function usePurchaseOrderMutations() {
     approve: useMutation({ mutationFn: (id: number) => purchaseOrderApi.approve(id), onSuccess: invalidate }),
     confirm: useMutation({ mutationFn: (id: number) => purchaseOrderApi.confirm(id), onSuccess: invalidate }),
     cancel: useMutation({ mutationFn: (id: number) => purchaseOrderApi.cancel(id), onSuccess: invalidate }),
+    remove: useMutation({ mutationFn: ({ id, reason }: { id: number; reason?: string }) => purchaseOrderApi.remove(id, reason), onSuccess: invalidate }),
     close: useMutation({ mutationFn: (id: number) => purchaseOrderApi.close(id), onSuccess: invalidate }),
   }
 }

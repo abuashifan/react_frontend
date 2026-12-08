@@ -12,7 +12,8 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { formatCurrency, formatDate } from '@/lib/utils'
-import { usePurchaseOrderList } from '../hooks/usePurchaseOrderList'
+import { usePurchaseOrderList, usePurchaseOrderMutations } from '../hooks/usePurchaseOrderList'
+import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { purchaseOrderApi } from '../services/purchaseOrderApi'
 import { fromPurchaseOrderResponse } from '../services/purchaseOrderAdapter'
 import { toExcelDate } from '@/lib/exportXlsx'
@@ -41,6 +42,7 @@ const EXPORT_COLUMNS: ExportColumn<PurchaseOrder>[] = [
 export default function PurchaseOrderListPage() {
   const { openRecordTab } = useRecordTab()
   const [page, setPage] = useState(0)
+  const [selectedRows, setSelectedRows] = useState<string[]>([])
   const [dateRange, setDateRange] = useState({ from: '', to: '' })
   const [search, setSearch] = useState('')
   const [prevFilters, setPrevFilters] = useState('')
@@ -69,6 +71,20 @@ export default function PurchaseOrderListPage() {
     page: page + 1,
     per_page: 25,
     ...listParams,
+  })
+
+  const rows = data?.data ?? []
+  const { remove: removeDocument } = usePurchaseOrderMutations()
+  const bulkDelete = useBulkDelete({
+    rows,
+    getId: (row) => row.id,
+    getNumber: (row) => row.number,
+    getStatus: (row) => row.status,
+    remove: removeDocument,
+    permission: 'purchase.orders.delete',
+    noun: 'pesanan pembelian',
+    lockChangeable: ['draft', 'approved', 'cancelled'],
+    onDone: () => setSelectedRows([]),
   })
 
   const activeFilters = [filterStatus, filterVendor, dateRange.from, dateRange.to].filter(Boolean).length
@@ -133,6 +149,7 @@ export default function PurchaseOrderListPage() {
   )
 
   return (
+    <>
     <WorkspaceLayout
       title="Pesanan Pembelian"
       breadcrumb={[{ label: 'Pembelian' }, { label: 'Pesanan Pembelian' }]}
@@ -160,16 +177,24 @@ export default function PurchaseOrderListPage() {
       }
     >
       <DataTable
-        data={data?.data ?? []}
+        data={rows}
         columns={columns}
         totalRows={data?.meta.total ?? 0}
         isLoading={isLoading}
         isFetching={isFetching}
         pagination={{ pageIndex: page, pageSize: 25 }}
-        onPaginationChange={(p) => setPage(p.pageIndex)}
+        onPaginationChange={(p) => {
+          setPage(p.pageIndex)
+          setSelectedRows([])
+        }}
+        selectedRows={selectedRows}
+        onRowSelect={setSelectedRows}
+        bulkActions={[bulkDelete.action]}
         emptyTitle="Belum ada pesanan pembelian"
         emptyDescription="Buat Pesanan Pembelian baru atau konversi dari Permintaan Pembelian."
       />
     </WorkspaceLayout>
+      {bulkDelete.dialog}
+    </>
   )
 }

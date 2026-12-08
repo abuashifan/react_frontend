@@ -11,7 +11,8 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { formatCurrency, formatDate } from '@/lib/utils'
-import { usePurchaseReturnList } from '../hooks/usePurchaseReturnList'
+import { usePurchaseReturnList, usePurchaseReturnMutations } from '../hooks/usePurchaseReturnList'
+import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { kontakApi } from '@/modules/master-data/services/kontakApi'
 import type { ColumnDef } from '@/components/shared/table/DataTable'
 import type { PurchaseReturn, PurchaseReturnStatus } from '../types/purchaseReturn.types'
@@ -22,6 +23,7 @@ const STATUSES: PurchaseReturnStatus[] = ['draft', 'approved', 'posted', 'void']
 export default function PurchaseReturnListPage() {
   const { openRecordTab } = useRecordTab()
   const [page, setPage] = useState(0)
+  const [selectedRows, setSelectedRows] = useState<string[]>([])
   const [dateRange, setDateRange] = useState({ from: '', to: '' })
   const [search, setSearch] = useState('')
   const [prevFilters, setPrevFilters] = useState('')
@@ -44,6 +46,20 @@ export default function PurchaseReturnListPage() {
     vendor_id: filterVendor ?? undefined,
     date_from: dateRange.from || undefined,
     date_to: dateRange.to || undefined,
+  })
+
+  const rows = data?.data ?? []
+  const { remove: removeDocument } = usePurchaseReturnMutations()
+  const bulkDelete = useBulkDelete({
+    rows,
+    getId: (row) => row.id,
+    getNumber: (row) => row.number,
+    getStatus: (row) => row.status,
+    remove: removeDocument,
+    permission: 'purchase.returns.delete',
+    noun: 'retur pembelian',
+    hasEffects: (status) => !['draft', 'approved'].includes(status),
+    onDone: () => setSelectedRows([]),
   })
 
   const activeFilters = [filterStatus, filterVendor, dateRange.from, dateRange.to].filter(Boolean).length
@@ -113,6 +129,7 @@ export default function PurchaseReturnListPage() {
   )
 
   return (
+    <>
     <WorkspaceLayout
       title="Retur Pembelian"
       breadcrumb={[{ label: 'Pembelian' }, { label: 'Retur' }]}
@@ -126,16 +143,24 @@ export default function PurchaseReturnListPage() {
       }
     >
       <DataTable
-        data={data?.data ?? []}
+        data={rows}
         columns={columns}
         totalRows={data?.meta.total ?? 0}
         isLoading={isLoading}
         isFetching={isFetching}
         pagination={{ pageIndex: page, pageSize: 25 }}
-        onPaginationChange={(p) => setPage(p.pageIndex)}
+        onPaginationChange={(p) => {
+          setPage(p.pageIndex)
+          setSelectedRows([])
+        }}
+        selectedRows={selectedRows}
+        onRowSelect={setSelectedRows}
+        bulkActions={[bulkDelete.action]}
         emptyTitle="Belum ada retur pembelian"
         emptyDescription="Buat retur dari faktur pembelian atau penerimaan barang."
       />
     </WorkspaceLayout>
+      {bulkDelete.dialog}
+    </>
   )
 }

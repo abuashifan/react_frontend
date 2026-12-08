@@ -7,6 +7,7 @@ import { DocumentStatusBadge } from '@/components/shared/document/DocumentStatus
 import { PermissionGuard } from '@/components/shared/PermissionGuard'
 import { Button } from '@/components/ui/button'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
+import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { ListSearchBar } from '@/components/shared/filter/ListSearchBar'
 import { MultiCheckboxFilter } from '@/components/shared/filter/MultiCheckboxFilter'
 import { DateRangeFilterSection } from '@/components/shared/filter/DateRangeFilterSection'
@@ -31,7 +32,7 @@ export default function BankTransferListPage() {
   const [selectedRows, setSelectedRows] = useState<string[]>([])
   const [bulkVoidIds, setBulkVoidIds] = useState<string[]>([])
   const [isBulkVoidOpen, setBulkVoidOpen] = useState(false)
-  const { void: voidTransfer } = useBankTransferMutations()
+  const { void: voidTransfer, remove: removeDocument } = useBankTransferMutations()
 
   // Sorting dilakukan server-side; nilai `key` harus cocok dengan allowlist
   // `$listSortable` di BankTransferService.
@@ -65,7 +66,19 @@ export default function BankTransferListPage() {
     setSelectedRows([])
   }
 
-  const bulkActions: BulkAction[] = [
+  const bulkDelete = useBulkDelete({
+    rows,
+    getId: (row) => row.id,
+    getNumber: (row) => row.number,
+    getStatus: (row) => row.status,
+    remove: removeDocument,
+    permission: 'cash_bank.transfers.delete',
+    noun: 'transfer bank',
+    hasEffects: (status) => status !== 'draft',
+    onDone: () => setSelectedRows([]),
+  })
+
+  const voidActions: BulkAction[] = [
     {
       id: 'bulk-void',
       label: 'Void Terpilih',
@@ -83,6 +96,7 @@ export default function BankTransferListPage() {
       },
     },
   ]
+  const bulkActions: BulkAction[] = [...voidActions, bulkDelete.action]
 
   const handleBulkVoid = async (reason: string) => {
     const selectedTransfers = rows.filter((transfer) => bulkVoidIds.includes(String(transfer.id)))
@@ -245,6 +259,7 @@ export default function BankTransferListPage() {
         }
         isLoading={voidTransfer.isPending}
       />
+      {bulkDelete.dialog}
     </>
   )
 }

@@ -10,6 +10,7 @@ import { PermissionGuard } from '@/components/shared/PermissionGuard'
 import { Button } from '@/components/ui/button'
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
+import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { MultiCheckboxFilter } from '@/components/shared/filter/MultiCheckboxFilter'
 import { DateRangeFilterSection } from '@/components/shared/filter/DateRangeFilterSection'
 import { formatDate } from '@/lib/utils'
@@ -52,7 +53,7 @@ export default function GoodsReceiptListPage() {
   const [selectedRows, setSelectedRows] = useState<string[]>([])
   const [bulkVoidIds, setBulkVoidIds] = useState<string[]>([])
   const [isBulkVoidOpen, setBulkVoidOpen] = useState(false)
-  const { void: voidGoodsReceipt } = useGoodsReceiptMutations()
+  const { void: voidGoodsReceipt, remove: removeDocument } = useGoodsReceiptMutations()
 
   // Semua filter kini dikirim ke server, jadi perubahannya harus
   // mengembalikan halaman ke 1 -- kalau tidak, memfilter dari halaman jauh
@@ -88,7 +89,19 @@ export default function GoodsReceiptListPage() {
     setSelectedRows([])
   }
 
-  const bulkActions: BulkAction[] = [
+  const bulkDelete = useBulkDelete({
+    rows,
+    getId: (row) => row.id,
+    getNumber: (row) => row.number,
+    getStatus: (row) => row.status,
+    remove: removeDocument,
+    permission: 'purchase.goods_receipts.delete',
+    noun: 'penerimaan barang',
+    hasEffects: (status) => !['draft', 'cancelled'].includes(status),
+    onDone: () => setSelectedRows([]),
+  })
+
+  const voidActions: BulkAction[] = [
     {
       id: 'bulk-void',
       label: 'Void Terpilih',
@@ -106,6 +119,7 @@ export default function GoodsReceiptListPage() {
       },
     },
   ]
+  const bulkActions: BulkAction[] = [...voidActions, bulkDelete.action]
 
   const handleBulkVoid = async (reason: string) => {
     const selectedGoodsReceipts = rows.filter((goodsReceipt) => bulkVoidIds.includes(String(goodsReceipt.id)))
@@ -268,6 +282,7 @@ export default function GoodsReceiptListPage() {
         }
         isLoading={voidGoodsReceipt.isPending}
       />
+      {bulkDelete.dialog}
     </>
   )
 }

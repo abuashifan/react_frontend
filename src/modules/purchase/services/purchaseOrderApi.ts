@@ -39,6 +39,10 @@ export const purchaseOrderApi = {
   cancel: (id: number) =>
     http.patch<unknown, ApiResponse<PurchaseOrder>>(`/purchase/orders/${id}/cancel`),
 
+  /** Hapus permanen (mode lock/open); dokumen turunan yang masih berlaku menghalangi. */
+  remove: (id: number, reason?: string) =>
+    http.delete<unknown, ApiResponse<null>>(`/purchase/orders/${id}`, { data: reason ? { reason } : {} }),
+
   close: (id: number) =>
     http.patch<unknown, ApiResponse<PurchaseOrder>>(`/purchase/orders/${id}/close`),
 }

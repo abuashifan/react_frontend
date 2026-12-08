@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
+import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { MultiCheckboxFilter } from '@/components/shared/filter/MultiCheckboxFilter'
 import { DateRangeFilterSection } from '@/components/shared/filter/DateRangeFilterSection'
 import { EmptyState } from '@/components/shared/feedback/EmptyState'
@@ -36,7 +37,7 @@ export default function StockOpnameListPage() {
   const [selectedRows, setSelectedRows] = useState<string[]>([])
   const [bulkVoidIds, setBulkVoidIds] = useState<string[]>([])
   const [isBulkVoidOpen, setBulkVoidOpen] = useState(false)
-  const { void: voidOpname } = useStockOpnameMutations()
+  const { void: voidOpname, remove: removeDocument } = useStockOpnameMutations()
 
   const { data, isLoading, isFetching, isError, refetch } = useStockOpnameList({
     page: page + 1,
@@ -57,7 +58,20 @@ export default function StockOpnameListPage() {
     setSelectedRows([])
   }
 
-  const bulkActions: BulkAction[] = [
+  const bulkDelete = useBulkDelete({
+    rows,
+    getId: (row) => row.id,
+    getNumber: (row) => row.number,
+    getStatus: (row) => row.status,
+    remove: removeDocument,
+    permission: 'inventory.opname.delete',
+    noun: 'stok opname',
+    lockChangeable: ['draft', 'counted'],
+    hasEffects: (status) => !['draft', 'counted'].includes(status),
+    onDone: () => setSelectedRows([]),
+  })
+
+  const voidActions: BulkAction[] = [
     {
       id: 'bulk-void',
       label: 'Void Terpilih',
@@ -75,6 +89,7 @@ export default function StockOpnameListPage() {
       },
     },
   ]
+  const bulkActions: BulkAction[] = [...voidActions, bulkDelete.action]
 
   const handleBulkVoid = async (reason: string) => {
     const selectedOpnames = rows.filter((opname) => bulkVoidIds.includes(String(opname.id)))
@@ -263,6 +278,7 @@ export default function StockOpnameListPage() {
         }
         isLoading={voidOpname.isPending}
       />
+      {bulkDelete.dialog}
     </>
   )
 }
