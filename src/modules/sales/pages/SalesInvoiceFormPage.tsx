@@ -94,7 +94,7 @@ function SalesInvoiceFormPageContent() {
   const paymentTermId = useWatch({ control, name: 'payment_term_id' })
 
   const [lines, setLines] = useState<EditableLine[]>([DEFAULT_LINE])
-  const sourceDocs = useSourceDocuments({ enabled: isCreate, sources: salesInvoiceSources, targetLabel: 'Faktur Penjualan', createPath: `${location.pathname}${location.search}`, targetPath: (newId) => `/sales/invoices/${newId}` })
+  const sourceDocs = useSourceDocuments({ enabled: isCreate, sources: salesInvoiceSources, targetLabel: 'Faktur Penjualan', partyId: customerId ?? null, partyLabel: 'pelanggan', createPath: `${location.pathname}${location.search}`, targetPath: (newId) => `/sales/invoices/${newId}` })
 
   // Error per baris dari backend (mis. lines.0.quantity) supaya baris yang
 
