@@ -64,8 +64,10 @@ function pickerSource(targetType: string, sourceType: string) {
 /** Dokumen dari daftar biasa yang disaring status; pratinjau dari detailnya. */
 function listSource(endpoint: string, numberField: string, statuses: string[], consumedField?: string) {
   return {
-    search: async (query: string): Promise<SelectOption<number>[]> => {
-      const res = await http.get<unknown, PaginatedResponse<RawDocument>>(endpoint, { params: { search: query || undefined, per_page: 50, page: 1 } })
+    search: async (query: string, partnerId: number | null): Promise<SelectOption<number>[]> => {
+      const res = await http.get<unknown, PaginatedResponse<RawDocument>>(endpoint, {
+        params: { search: query || undefined, vendor_id: partnerId ?? undefined, per_page: 50, page: 1 },
+      })
       return res.data
         .filter((doc) => statuses.includes(doc.status))
         .map((doc) => ({ value: doc.id, label: String(doc[numberField] ?? `#${doc.id}`), sublabel: doc.vendor?.name ?? undefined }))
@@ -125,7 +127,7 @@ export const purchaseReturnSources: SourceConvertOption[] = [
 
 /** Pratinjau sisa qty yang belum ditagih dari PO/Penerimaan Barang. */
 const billSource = (type: BillSourceType) => ({
-  search: (query: string) => vendorBillSourceApi.search(type, query),
+  search: (query: string, vendorId: number | null) => vendorBillSourceApi.search(type, query, vendorId),
   preview: async (id: number): Promise<SourcePreviewLine[]> =>
     (await vendorBillSourceApi.preview(type, id)).lines.map((line) => ({ id: line.id, label: line.label, quantity: line.remaining, unitPrice: line.unitPrice })),
 })

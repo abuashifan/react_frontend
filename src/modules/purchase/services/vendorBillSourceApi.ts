@@ -66,9 +66,9 @@ function sourceNumber(item: { order_number?: string; receipt_number?: string }):
 }
 
 export const vendorBillSourceApi = {
-  search: async (type: BillSourceType, query: string): Promise<SelectOption<number>[]> => {
+  search: async (type: BillSourceType, query: string, vendorId: number | null = null): Promise<SelectOption<number>[]> => {
     const res = await http.get<unknown, PaginatedResponse<RawSourceListItem>>(ENDPOINT[type], {
-      params: { search: query, per_page: 50, page: 1 },
+      params: { search: query, vendor_id: vendorId ?? undefined, per_page: 50, page: 1 },
     })
     return res.data
       .filter((item) => ELIGIBLE[type].includes(item.status))

@@ -15,6 +15,7 @@ import type { SourceConvertOption } from './sourceConvert'
 export function SourceNotification({
   summary,
   targetLabel,
+  partyLabel,
   note,
   inline = false,
   onAccept,
@@ -22,6 +23,8 @@ export function SourceNotification({
 }: {
   summary: string
   targetLabel: string
+  /** Sebutan pelanggan/pemasok bila dokumen disaring per pihak, mis. "pelanggan". */
+  partyLabel?: string
   note?: string
   /** Layar HP: banner di dalam halaman, bukan kartu melayang yang bisa tertutup bilah browser. */
   inline?: boolean
@@ -46,7 +49,7 @@ export function SourceNotification({
         <div className="min-w-0">
           <p className="text-[13px] font-semibold text-[#24323a]">Ada dokumen sebelumnya yang bisa dipakai</p>
           <p className="mt-0.5 text-[12px] text-[#64748b]">
-            {summary}. Buat {targetLabel} berdasarkan data tersebut?
+            {summary}{partyLabel ? ` untuk ${partyLabel} ini` : ''}. Buat {targetLabel} berdasarkan data tersebut?
           </p>
           {note && <p className="mt-1 text-[11px] text-[#94a3b8]">{note}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
@@ -70,6 +73,7 @@ export function SourceDocumentDialog({
   createPath,
   targetPath,
   initial,
+  partyId = null,
   inline = false,
   onClose,
 }: {
@@ -79,6 +83,8 @@ export function SourceDocumentDialog({
   createPath: string
   targetPath: (id: number) => string
   initial: { key: string; id: number } | null
+  /** Pelanggan/pemasok yang sudah dipilih di form; daftar dokumen disaring per pihak ini. */
+  partyId?: number | null
   /** Layar HP: panel di dalam halaman (tanpa lapisan melayang), digulir ke tampilan saat dibuka. */
   inline?: boolean
   onClose: () => void
@@ -101,7 +107,7 @@ export function SourceDocumentDialog({
   const [converting, setConverting] = useState(false)
 
   const source = sources.find((item) => item.key === modeKey) ?? sources[0]
-  const partnerFilter = source.partner?.filterBy ? partnerId : null
+  const partnerFilter = source.partner?.filterBy ? partnerId : partyId
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSearch(searchInput.trim()), 300)

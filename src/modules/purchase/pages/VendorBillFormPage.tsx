@@ -100,7 +100,7 @@ function VendorBillFormPageContent() {
   const appliedVendorDepositAmount = useWatch({ control, name: 'applied_vendor_deposit_amount' })
 
   const [lines, setLines] = useState<EditableLine[]>([DEFAULT_LINE])
-  const sourceDocs = useSourceDocuments({ enabled: isCreate, sources: vendorBillSources, targetLabel: 'Faktur Pembelian', createPath: '/purchase/bills/create', targetPath: (newId) => `/purchase/bills/${newId}` })
+  const sourceDocs = useSourceDocuments({ enabled: isCreate, sources: vendorBillSources, targetLabel: 'Faktur Pembelian', partyId: vendorId ?? null, partyLabel: 'pemasok', createPath: '/purchase/bills/create', targetPath: (newId) => `/purchase/bills/${newId}` })
   const productPicker = useProductLinePicker<EditableLine>({ defaultLine: DEFAULT_LINE, setLines, applyProduct: (product, line) => ({ ...line, unit_price: product.purchase_price ?? 0 }) })
   const [lineErrors, setLineErrors] = useState<VendorBillLineErrors>({})
   // Terpisah dari `lineErrors` di atas: yang itu hasil validasi sisi klien dan

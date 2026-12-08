@@ -61,8 +61,10 @@ function pickerSource(targetType: string, sourceType: string) {
 
 function listSource(endpoint: string, numberField: string, statuses: string[], consumedField?: string) {
   return {
-    search: async (query: string): Promise<SelectOption<number>[]> => {
-      const res = await http.get<unknown, PaginatedResponse<RawDocument>>(endpoint, { params: { search: query || undefined, per_page: 50, page: 1 } })
+    search: async (query: string, partnerId: number | null): Promise<SelectOption<number>[]> => {
+      const res = await http.get<unknown, PaginatedResponse<RawDocument>>(endpoint, {
+        params: { search: query || undefined, customer_id: partnerId ?? undefined, per_page: 50, page: 1 },
+      })
       return res.data
         .filter((doc) => statuses.includes(doc.status))
         .map((doc) => ({ value: doc.id, label: String(doc[numberField] ?? `#${doc.id}`), sublabel: doc.customer?.name ?? undefined }))
