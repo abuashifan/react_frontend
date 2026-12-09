@@ -27,7 +27,11 @@ export function useGoodsReceipt(id?: number) {
 
 export function useGoodsReceiptMutations() {
   const qc = useQueryClient()
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['purchase', 'goods-receipts'] })
+  // Dokumen saling bergantung (mis. hapus pengiriman mengubah status pesanan): segarkan seluruh modul.
+  const invalidate = () => Promise.all([
+    qc.invalidateQueries({ queryKey: ['purchase'] }),
+    qc.invalidateQueries({ queryKey: ['inventory'] }),
+  ])
 
   return {
     create: useMutation({ mutationFn: (p: CreateGoodsReceiptPayload) => goodsReceiptApi.create(p), onSuccess: invalidate }),

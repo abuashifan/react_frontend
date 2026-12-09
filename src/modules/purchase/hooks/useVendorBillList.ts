@@ -27,7 +27,11 @@ export function useVendorBill(id?: number) {
 
 export function useVendorBillMutations() {
   const qc = useQueryClient()
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['purchase', 'bills'] })
+  // Dokumen saling bergantung (mis. hapus pengiriman mengubah status pesanan): segarkan seluruh modul.
+  const invalidate = () => Promise.all([
+    qc.invalidateQueries({ queryKey: ['purchase'] }),
+    qc.invalidateQueries({ queryKey: ['inventory'] }),
+  ])
 
   return {
     create: useMutation({ mutationFn: (p: CreateVendorBillPayload) => vendorBillApi.create(p), onSuccess: invalidate }),

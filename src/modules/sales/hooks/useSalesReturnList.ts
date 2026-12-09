@@ -21,7 +21,11 @@ export function useSalesReturn(id?: number) {
 
 export function useSalesReturnMutations() {
   const qc = useQueryClient()
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['sales', 'returns'] })
+  // Dokumen saling bergantung (mis. hapus pengiriman mengubah status pesanan): segarkan seluruh modul.
+  const invalidate = () => Promise.all([
+    qc.invalidateQueries({ queryKey: ['sales'] }),
+    qc.invalidateQueries({ queryKey: ['inventory'] }),
+  ])
 
   return {
     create: useMutation({ mutationFn: (p: CreateSalesReturnPayload) => salesReturnApi.create(p), onSuccess: invalidate }),
