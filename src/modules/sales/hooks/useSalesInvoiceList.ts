@@ -21,7 +21,11 @@ export function useSalesInvoice(id?: number) {
 
 export function useSalesInvoiceMutations() {
   const qc = useQueryClient()
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['sales', 'invoices'] })
+  // Dokumen saling bergantung (mis. hapus pengiriman mengubah status pesanan): segarkan seluruh modul.
+  const invalidate = () => Promise.all([
+    qc.invalidateQueries({ queryKey: ['sales'] }),
+    qc.invalidateQueries({ queryKey: ['inventory'] }),
+  ])
 
   return {
     create: useMutation({ mutationFn: (p: CreateSalesInvoicePayload) => salesInvoiceApi.create(p), onSuccess: invalidate }),

@@ -21,7 +21,10 @@ export function useQuotation(id?: number) {
 
 export function useQuotationMutations() {
   const qc = useQueryClient()
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['sales', 'quotations'] })
+  // Dokumen saling bergantung (mis. hapus pengiriman mengubah status pesanan): segarkan seluruh modul.
+  const invalidate = () => Promise.all([
+    qc.invalidateQueries({ queryKey: ['sales'] }),
+  ])
 
   return {
     create: useMutation({ mutationFn: (p: CreateQuotationPayload) => quotationApi.create(p), onSuccess: invalidate }),

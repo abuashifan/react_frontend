@@ -21,7 +21,10 @@ export function useSalesOrder(id?: number) {
 
 export function useSalesOrderMutations() {
   const qc = useQueryClient()
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['sales', 'orders'] })
+  // Dokumen saling bergantung (mis. hapus pengiriman mengubah status pesanan): segarkan seluruh modul.
+  const invalidate = () => Promise.all([
+    qc.invalidateQueries({ queryKey: ['sales'] }),
+  ])
 
   return {
     create: useMutation({ mutationFn: (p: CreateSalesOrderPayload) => salesOrderApi.create(p), onSuccess: invalidate }),

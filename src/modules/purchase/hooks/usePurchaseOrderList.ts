@@ -27,7 +27,10 @@ export function usePurchaseOrder(id?: number) {
 
 export function usePurchaseOrderMutations() {
   const qc = useQueryClient()
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['purchase', 'orders'] })
+  // Dokumen saling bergantung (mis. hapus pengiriman mengubah status pesanan): segarkan seluruh modul.
+  const invalidate = () => Promise.all([
+    qc.invalidateQueries({ queryKey: ['purchase'] }),
+  ])
 
   return {
     create: useMutation({ mutationFn: (p: CreatePurchaseOrderPayload) => purchaseOrderApi.create(p), onSuccess: invalidate }),

@@ -23,7 +23,11 @@ export function usePurchaseReturn(id?: number) {
 
 export function usePurchaseReturnMutations() {
   const qc = useQueryClient()
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['purchase', 'returns'] })
+  // Dokumen saling bergantung (mis. hapus pengiriman mengubah status pesanan): segarkan seluruh modul.
+  const invalidate = () => Promise.all([
+    qc.invalidateQueries({ queryKey: ['purchase'] }),
+    qc.invalidateQueries({ queryKey: ['inventory'] }),
+  ])
 
   return {
     create: useMutation({ mutationFn: (p: CreatePurchaseReturnPayload) => purchaseReturnApi.create(p), onSuccess: invalidate }),

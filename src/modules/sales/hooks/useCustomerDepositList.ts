@@ -21,7 +21,10 @@ export function useCustomerDeposit(id?: number) {
 
 export function useCustomerDepositMutations() {
   const qc = useQueryClient()
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['sales', 'customer-deposits'] })
+  // Dokumen saling bergantung (mis. hapus pengiriman mengubah status pesanan): segarkan seluruh modul.
+  const invalidate = () => Promise.all([
+    qc.invalidateQueries({ queryKey: ['sales'] }),
+  ])
 
   return {
     create: useMutation({ mutationFn: (p: CreateCustomerDepositPayload) => customerDepositApi.create(p), onSuccess: invalidate }),

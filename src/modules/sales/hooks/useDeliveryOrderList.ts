@@ -21,7 +21,11 @@ export function useDeliveryOrder(id?: number) {
 
 export function useDeliveryOrderMutations() {
   const qc = useQueryClient()
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['sales', 'delivery-orders'] })
+  // Dokumen saling bergantung (mis. hapus pengiriman mengubah status pesanan): segarkan seluruh modul.
+  const invalidate = () => Promise.all([
+    qc.invalidateQueries({ queryKey: ['sales'] }),
+    qc.invalidateQueries({ queryKey: ['inventory'] }),
+  ])
 
   return {
     create: useMutation({ mutationFn: (p: CreateDeliveryOrderPayload) => deliveryOrderApi.create(p), onSuccess: invalidate }),
