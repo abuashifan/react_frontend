@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSourceDocuments } from '@/components/shared/document/useSourceDocuments'
+import { ReturnSourceStart } from '@/components/shared/document/ReturnSourceStart'
+import { ReturnRefundSection } from '@/components/shared/document/ReturnRefundSection'
 import { purchaseReturnSources } from '../services/purchaseSourceApi'
 import { useParams, useLocation } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
@@ -17,19 +19,15 @@ import { useRecordTab } from '@/hooks/useRecordTab'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { FieldError } from '@/components/shared/form/FieldError'
 import { useToast } from '@/hooks/useToast'
 import { usePermission } from '@/hooks/usePermission'
 import { applyApiValidationErrors, getApiErrorMessage, getApiLineErrors, type LineItemErrorMap } from '@/lib/apiError'
-import { cn, fieldErrorClass, todayInputValue } from '@/lib/utils'
+import { cn, fieldErrorClass, formatCurrency, todayInputValue } from '@/lib/utils'
 import { usePurchaseReturn, usePurchaseReturnMutations } from '../hooks/usePurchaseReturnList'
 import { toPurchaseReturnPayload } from '../services/purchaseReturnAdapter'
-import { kontakApi } from '@/modules/master-data/services/kontakApi'
-import { ProductPickerDialog } from '@/modules/master-data/components/ProductPickerDialog'
-import { ProductPickCell } from '@/modules/master-data/components/ProductLinePicker'
-import { useProductLinePicker } from '@/modules/master-data/components/useProductLinePicker'
 import { purchaseReturnSchema, type PurchaseReturnFormValues } from '../schemas/purchaseReturnSchema'
+import type { PurchaseReturnLine } from '../types/purchaseReturn.types'
 import { purchaseReturnApi } from '../services/purchaseReturnApi'
 import { RecordNavButtons } from '@/components/shared/form/RecordNavButtons'
 import { useRecordFormNavigation } from '@/hooks/useRecordFormNavigation'
@@ -39,18 +37,43 @@ import { DocumentHistoryButton } from '@/modules/accounting/components/DocumentH
 import { DocumentPrintDialog } from '@/components/shared/print/DocumentPrintDialog'
 import { purchaseReturnPrint } from '../print/purchasePrint'
 
+/**
+ * Baris retur. Produk, deskripsi, dan harga berasal dari tagihan dan hanya ditampilkan; yang bisa diubah
+ * hanya `quantity`. Nilai per unit dihitung dari baris yang tersimpan supaya total di layar mengikuti
+ * jumlah yang diubah, sama seperti hitungan backend.
+ */
 interface EditableLine {
-  product_id: number | null
+  vendor_bill_line_id: number | null
+  goods_receipt_line_id: number | null
   product?: { id: number; code: string; name: string } | null
   description: string
   quantity: number
   unit_price: number
+  unit_total: number
+  unit_discount: number
+  unit_tax: number
 }
 
-const DEFAULT_LINE: EditableLine = { product_id: null, product: null, description: '', quantity: 1, unit_price: 0 }
+function lineTotal(l: EditableLine) {
+  return l.quantity * l.unit_total
+}
 
-function lineSubtotal(l: EditableLine) {
-  return l.quantity * l.unit_price
+function toEditableLines(source: PurchaseReturnLine[]): EditableLine[] {
+  return source.map((l) => {
+    const perUnit = (value: number) => (l.quantity > 0 ? value / l.quantity : 0)
+
+    return {
+      vendor_bill_line_id: l.vendor_bill_line_id ?? null,
+      goods_receipt_line_id: l.goods_receipt_line_id ?? null,
+      product: l.product ?? null,
+      description: l.description,
+      quantity: l.quantity,
+      unit_price: l.unit_price,
+      unit_total: perUnit(l.subtotal),
+      unit_discount: perUnit(l.discount_amount),
+      unit_tax: perUnit(l.tax_amount),
+    }
+  })
 }
 
 export default function PurchaseReturnFormPage() {
@@ -77,18 +100,17 @@ function PurchaseReturnFormPageContent() {
 
   const { data, isLoading } = usePurchaseReturn(id ? Number(id) : undefined)
   const ret = data?.data
-  const { create, approve, post, void: voidRet, remove, update } = usePurchaseReturnMutations()
+  const { approve, post, void: voidRet, remove, update, refund, voidRefund } = usePurchaseReturnMutations()
   const { canChange } = useTransactionEditMode()
   const { closeRecordTab } = useRecordTab()
 
-  const { register, handleSubmit, control, getValues, setValue, setError, watch, reset, formState: { errors, isSubmitting } } = useForm<PurchaseReturnFormValues>({
+  const { register, handleSubmit, control, getValues, setError, reset, formState: { errors, isSubmitting } } = useForm<PurchaseReturnFormValues>({
     resolver: zodResolver(purchaseReturnSchema),
     defaultValues: { date: todayInputValue() },
   })
 
-  const [lines, setLines] = useState<EditableLine[]>([DEFAULT_LINE])
+  const [lines, setLines] = useState<EditableLine[]>([])
   const sourceDocs = useSourceDocuments({ enabled: isCreate, sources: purchaseReturnSources, targetLabel: 'Retur Pembelian', createPath: `${location.pathname}${location.search}`, targetPath: (newId) => `/purchase/returns/${newId}` })
-  const productPicker = useProductLinePicker<EditableLine>({ defaultLine: DEFAULT_LINE, setLines, applyProduct: (product, line) => ({ ...line, unit_price: product.purchase_price ?? 0 }) })
 
   // Error per baris dari backend (mis. lines.0.quantity) supaya baris yang
 
@@ -98,12 +120,18 @@ function PurchaseReturnFormPageContent() {
 
   const status = (ret?.status ?? 'draft') as DocumentStatus
   const isEditable = isCreate || ret?.status === 'draft' || editing
-  const subtotal = lines.reduce((s, l) => s + lineSubtotal(l), 0)
+  const grandTotal = lines.reduce((s, l) => s + lineTotal(l), 0)
+  const discountTotal = lines.reduce((s, l) => s + l.quantity * l.unit_discount, 0)
+  const taxTotal = lines.reduce((s, l) => s + l.quantity * l.unit_tax, 0)
+  // Subtotal = harga x jumlah sebelum diskon; pajak sudah termasuk di Grand Total.
+  const subtotal = lines.reduce((s, l) => s + l.quantity * l.unit_price, 0)
 
   useEffect(() => {
     if (ret) {
-      reset({ vendor_id: ret.vendor_id, date: ret.date, notes: ret.notes ?? '' })
-      setLines(ret.lines.map((l) => ({ product_id: l.product_id, product: l.product ?? null, description: l.description, quantity: l.quantity, unit_price: l.unit_price })))
+      reset({ date: ret.date, notes: ret.notes ?? '' })
+      // Detail yang dimuat adalah sumber kebenaran untuk baris yang bisa diedit.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setLines(toEditableLines(ret.lines))
     }
   }, [ret, reset])
 
@@ -118,7 +146,7 @@ function PurchaseReturnFormPageContent() {
     getValues,
     reset,
     extra: lines,
-    onRestoreExtra: (draftLines) => setLines(draftLines.length > 0 ? draftLines : [DEFAULT_LINE]),
+    onRestoreExtra: (draftLines) => setLines(draftLines),
   })
 
   const { saveAndClose, navProps } = useRecordFormNavigation<PurchaseReturnFormValues>({
@@ -129,16 +157,17 @@ function PurchaseReturnFormPageContent() {
     fetchAdjacent: async (recordId) => (await purchaseReturnApi.adjacent(recordId)).data,
     handleSubmit,
     save: async (values, creating) => {
-      const payload = toPurchaseReturnPayload(values, lines.map(({ product, ...line }) => line))
-      if (creating) await create.mutateAsync(payload)
-      else await update.mutateAsync({ id: Number(id), payload })
+      // Retur baru selalu dibuat lewat pemilih dokumen sumber, jadi simpan hanya untuk retur yang sudah ada.
+      if (creating) return
+      const payload = toPurchaseReturnPayload(values, lines.map((l) => ({ vendor_bill_line_id: l.vendor_bill_line_id, goods_receipt_line_id: l.goods_receipt_line_id, quantity: l.quantity })))
+      await update.mutateAsync({ id: Number(id), payload })
     },
     onSaved: () => {
       setEditing(false)
       formDraft.clearDraft()
       setLineErrors({})
     },
-    successMessage: () => 'Retur pembelian berhasil dibuat.',
+    successMessage: () => 'Retur pembelian berhasil diperbarui.',
     onError: (saveError) => {
       // Backend memakai nama kolom DB (`return_date`), form memakai `date`.
       setLineErrors(getApiLineErrors(saveError))
@@ -167,7 +196,6 @@ function PurchaseReturnFormPageContent() {
   }
 
   const actions: DocumentActionButton[] = []
-  if (isCreate && sourceDocs.available) actions.push({ id: 'from_source', label: 'Ambil dari Dokumen', variant: 'neutral', onClick: sourceDocs.open })
   if (!isCreate && ret && can('purchase.returns.print')) {
     actions.push({ id: 'print', label: 'Cetak', variant: 'neutral', onClick: () => setPrintOpen(true) })
   }
@@ -180,7 +208,7 @@ function PurchaseReturnFormPageContent() {
   if (editing) {
     actions.push({ id: 'cancel_edit', label: 'Batal Edit', variant: 'neutral', onClick: () => setEditing(false) })
   }
-  if (isEditable && can(isCreate ? 'purchase.returns.create' : 'purchase.returns.edit')) {
+  if (!isCreate && isEditable && can('purchase.returns.edit')) {
     actions.push({ id: 'save', label: 'Simpan & Tutup', variant: 'secondary', onClick: saveAndClose, isLoading: isSubmitting })
   }
   if (!isCreate) {
@@ -196,10 +224,31 @@ function PurchaseReturnFormPageContent() {
   }
 
   const columns: LineItemColumn<EditableLine>[] = [
-    { id: 'product', header: 'Produk', width: 200, render: ({ item, index, isReadOnly }) => <ProductPickCell product={item.product} disabled={isReadOnly} onClick={() => productPicker.openAt(index)} /> },
-    { id: 'description', header: 'Deskripsi', width: 200, render: ({ item, isReadOnly, onUpdate }) => <Input value={item.description} onChange={(e) => onUpdate('description', e.target.value)} disabled={isReadOnly} placeholder="Deskripsi..." className={cn('h-8 text-[12px]', FLUSH_INPUT_CLASS)} /> },
-    { id: 'quantity', header: 'Qty', width: 80, align: 'right', render: ({ item, isReadOnly, onUpdate }) => <AmountInput value={item.quantity} onChange={(v) => onUpdate('quantity', v)} disabled={isReadOnly} decimals={2} ariaLabel="quantity" className={cn(FLUSH_INPUT_CLASS, 'text-right')} /> },
-    { id: 'unit_price', header: 'Harga', width: 120, align: 'right', render: ({ item, isReadOnly, onUpdate }) => <AmountInput value={item.unit_price} onChange={(v) => onUpdate('unit_price', v)} disabled={isReadOnly} decimals={2} ariaLabel="unit_price" className={cn(FLUSH_INPUT_CLASS, 'text-right')} /> },
+    {
+      id: 'product',
+      header: 'Produk',
+      width: 220,
+      render: ({ item }) => (
+        <div className="px-2 py-1 text-[12px] text-[#24323a]">
+          {item.product?.name ?? item.description}
+          {item.product && item.description !== item.product.name && <span className="block text-[11px] text-[#64748b]">{item.description}</span>}
+        </div>
+      ),
+    },
+    {
+      id: 'quantity',
+      header: 'Qty Retur',
+      width: 110,
+      align: 'right',
+      render: ({ item, isReadOnly, onUpdate }) => <AmountInput value={item.quantity} onChange={(v) => onUpdate('quantity', v)} disabled={isReadOnly} decimals={2} ariaLabel="quantity" className={cn(FLUSH_INPUT_CLASS, 'text-right')} />,
+    },
+    {
+      id: 'unit_price',
+      header: 'Harga Tagihan',
+      width: 120,
+      align: 'right',
+      render: ({ item }) => <div className="px-2 py-1 text-right text-[12px] tabular-nums text-[#475569]">{formatCurrency(item.unit_price)}</div>,
+    },
   ]
 
   if (!isCreate && isLoading) {
@@ -210,10 +259,22 @@ function PurchaseReturnFormPageContent() {
     )
   }
 
+  if (isCreate) {
+    return (
+      <FormLayout title="Buat Retur Pembelian" breadcrumb={[{ label: 'Pembelian' }, { label: 'Retur', path: '/purchase/returns' }, { label: 'Buat Retur' }]}>
+        <ReturnSourceStart
+          sourceName="tagihan pembelian"
+          sourceDocs={sourceDocs}
+          emptyHint="Belum ada tagihan pembelian yang sudah diposting dan masih punya barang yang bisa diretur. Posting tagihannya dulu."
+        />
+      </FormLayout>
+    )
+  }
+
   return (
     <>
       <FormLayout
-        title={isCreate ? 'Buat Retur Pembelian' : 'Retur Pembelian'}
+        title="Retur Pembelian"
         documentNumber={ret?.number}
         status={status}
         breadcrumb={[{ label: 'Pembelian' }, { label: 'Retur', path: '/purchase/returns' }, { label: isCreate ? 'Buat Retur' : (ret?.number ?? '') }]}
@@ -229,8 +290,8 @@ function PurchaseReturnFormPageContent() {
           {sourceDocs.inline}
           <FormSection title="Header">
             <div className="flex flex-col gap-1">
-              <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Pemasok <span className="text-red-500">*</span></Label>
-              <SearchableSelect cacheKey="contact" value={watch('vendor_id') ?? null} onChange={(v) => setValue('vendor_id', v as number)} onSearch={(q) => kontakApi.search(q, 'supplier')} placeholder="Pilih pemasok..." disabled={!isEditable} error={errors.vendor_id?.message} selectedOptions={ret?.vendor ? [{ value: ret.vendor.id, label: ret.vendor.name }] : []} />
+              <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Pemasok</Label>
+              <p className="text-[13px] font-medium text-[#24323a]">{ret?.vendor?.name ?? '-'}</p>
             </div>
             <div className="flex flex-col gap-1">
               <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Tanggal <span className="text-red-500">*</span></Label>
@@ -252,12 +313,23 @@ function PurchaseReturnFormPageContent() {
           <div>
             <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Item</p>
             <LineItemsTable
-          errors={lineErrors} items={lines} columns={columns} onAdd={productPicker.openAppend} onRemove={(i) => setLines((prev) => prev.filter((_, idx) => idx !== i))} onUpdate={(i, field, value) => setLines((prev) => prev.map((l, idx) => idx === i ? { ...l, [field]: value } : l))} getSubtotal={lineSubtotal} isReadOnly={!isEditable} addLabel="Tambah Item" bordered
+          errors={lineErrors} items={lines} columns={columns} onRemove={(i) => setLines((prev) => prev.filter((_, idx) => idx !== i))} onUpdate={(i, field, value) => setLines((prev) => prev.map((l, idx) => idx === i ? { ...l, [field]: value } : l))} getSubtotal={lineTotal} isReadOnly={!isEditable} bordered
           />
-            <FormSummary subtotal={subtotal} grandTotal={subtotal} />
+            <FormSummary subtotal={subtotal} discountAmount={discountTotal} taxAmount={taxTotal} grandTotal={grandTotal} />
           </div>
+          {ret?.status === 'posted' && (
+            <ReturnRefundSection
+              direction="in"
+              refundable={ret.refundable_amount}
+              refunded={ret.refunded_amount}
+              refunds={ret.refunds}
+              canRecord={can('purchase.returns.approve')}
+              canVoid={can('purchase.returns.delete')}
+              onRecord={async (input) => { await refund.mutateAsync({ id: Number(id), payload: input }) }}
+              onVoid={async (refundId, reason) => { await voidRefund.mutateAsync({ id: Number(id), refundId, reason }) }}
+            />
+          )}
         </div>
-      <ProductPickerDialog {...productPicker.dialogProps} />
       </FormLayout>
       <DeleteDocumentDialog isOpen={isDeleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={(reason) => void handleDelete(reason)} documentNumber={ret?.number ?? ''} hasEffects={!['draft', 'approved'].includes(ret?.status ?? 'draft')} isLoading={remove.isPending} />
       <VoidConfirmDialog isOpen={isVoidOpen} onClose={() => setVoidOpen(false)} onConfirm={(reason) => void handleVoid(reason)} documentNumber={ret?.number ?? ''} isLoading={voidRet.isPending} />

@@ -1,4 +1,4 @@
-export type VendorBillStatus = 'draft' | 'approved' | 'posted' | 'partially_paid' | 'paid' | 'void'
+export type VendorBillStatus = 'draft' | 'approved' | 'posted' | 'partially_paid' | 'paid' | 'returned' | 'void'
 
 export type VendorBillLineClassification = 'inventory' | 'fixed_asset'
 

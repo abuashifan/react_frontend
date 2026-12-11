@@ -273,7 +273,7 @@ function VendorBillFormPageContent() {
   }
   const actions: DocumentActionButton[] = []
   if (isCreate && sourceDocs.available) actions.push({ id: 'from_source', label: 'Ambil dari Dokumen', variant: 'neutral', onClick: sourceDocs.open })
-  if (!isCreate && (bill?.status === 'posted' || bill?.status === 'partially_paid') && can('purchase.returns.create')) {
+  if (!isCreate && ['posted', 'partially_paid', 'paid'].includes(bill?.status ?? '') && can('purchase.returns.create')) {
     actions.push({ id: 'create_return', label: 'Buat Retur', variant: 'secondary', onClick: () => void handleCreateReturn() })
   }
   if (!isCreate && bill && can('purchase.bills.print')) {

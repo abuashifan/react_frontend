@@ -38,6 +38,7 @@ export const STATUS_LABELS = {
   partially_allocated: 'Sebagian Dialokasi',
   fully_allocated: 'Dialokasi Penuh',
   refunded: 'Direfund',
+  returned: 'Diretur',
   void: 'Void',
   cancelled: 'Dibatalkan',
   rejected: 'Ditolak',

@@ -1,4 +1,4 @@
-export type SalesInvoiceStatus = 'draft' | 'approved' | 'posted' | 'partially_paid' | 'paid' | 'void'
+export type SalesInvoiceStatus = 'draft' | 'approved' | 'posted' | 'partially_paid' | 'paid' | 'returned' | 'void'
 
 export interface SalesInvoiceLine {
   id: number

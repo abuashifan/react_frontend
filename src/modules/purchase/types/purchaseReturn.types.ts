@@ -8,6 +8,28 @@ export interface PurchaseReturnLine {
   quantity: number
   unit_price: number
   subtotal: number
+  /** Per jumlah yang diretur, dihitung backend dari baris tagihan. */
+  discount_amount: number
+  tax_amount: number
+  vendor_bill_line_id?: number | null
+  goods_receipt_line_id?: number | null
+}
+
+export interface PurchaseReturnRefund {
+  id: number
+  refund_date: string
+  amount: number | string
+  status: 'posted' | 'void'
+  notes?: string | null
+  void_reason?: string | null
+  cash_bank_account?: { account_code?: string; account_name?: string } | null
+}
+
+export interface RefundPurchaseReturnPayload {
+  refund_date: string
+  amount: number
+  cash_bank_account_id: number
+  notes?: string | null
 }
 
 export interface PurchaseReturn {
@@ -19,6 +41,10 @@ export interface PurchaseReturn {
   notes?: string | null
   status: PurchaseReturnStatus
   total: number
+  /** Uang yang masih harus diterima kembali dari pemasok (kelebihan bayar akibat retur); dihitung backend. */
+  refundable_amount: number
+  refunded_amount: number
+  refunds: PurchaseReturnRefund[]
   lines: PurchaseReturnLine[]
   vendor_bill_id?: number | null
   vendor_bill_number?: string | null
@@ -39,6 +65,8 @@ export interface RawPurchaseReturnLine {
   unit_price: number | string
   subtotal?: number | string
   line_total?: number | string
+  discount_amount?: number | string | null
+  tax_amount?: number | string | null
 }
 
 export interface RawPurchaseReturn {
@@ -50,6 +78,9 @@ export interface RawPurchaseReturn {
   notes?: string | null
   status: PurchaseReturnStatus
   grand_total: number | string
+  refundable_amount?: number | string
+  refunded_amount?: number | string
+  refunds?: PurchaseReturnRefund[]
   lines: RawPurchaseReturnLine[]
   vendor_bill_id?: number | null
   vendor_bill?: { id: number; bill_number: string } | null
@@ -72,16 +103,18 @@ export interface PurchaseReturnListParams {
   date_to?: string
 }
 
+/**
+ * Retur selalu berasal dari dokumen sumber, jadi yang dikirim hanya baris sumber dan jumlahnya.
+ * Harga, diskon, dan pajak diambil backend dari tagihan.
+ */
 export interface PurchaseReturnLinePayload {
-  product_id?: number | null
-  description: string
+  vendor_bill_line_id?: number | null
+  goods_receipt_line_id?: number | null
   quantity: number
-  unit_price: number
 }
 
-export interface CreatePurchaseReturnPayload {
-  vendor_id: number
-  return_date: string
+export interface UpdatePurchaseReturnPayload {
+  return_date?: string
   notes?: string | null
-  lines: PurchaseReturnLinePayload[]
+  lines?: PurchaseReturnLinePayload[]
 }

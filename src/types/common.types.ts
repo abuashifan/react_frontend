@@ -14,6 +14,7 @@ export type DocumentStatus =
   | 'partially_allocated'
   | 'fully_allocated'
   | 'refunded'
+  | 'returned'
   | 'void'
   | 'cancelled'
   | 'rejected'

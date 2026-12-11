@@ -4,8 +4,8 @@ import type { AdjacentRecords } from '@/types/common.types'
 import type {
   SalesReturn,
   SalesReturnListParams,
-  CreateSalesReturnPayload,
   UpdateSalesReturnPayload,
+  RefundSalesReturnPayload,
 } from '../types/salesReturn.types'
 
 
@@ -24,9 +24,7 @@ export const salesReturnApi = {
   get: (id: number) =>
     http.get<unknown, ApiResponse<SalesReturn>>(`/sales/returns/${id}`),
 
-  create: (payload: CreateSalesReturnPayload) =>
-    http.post<unknown, ApiResponse<SalesReturn>>('/sales/returns', toPayload(payload)),
-
+  /** Retur dibuat dari dokumen sumbernya; tidak ada pembuatan manual. */
   createFromInvoice: (invoiceId: number) =>
     http.post<unknown, ApiResponse<SalesReturn>>(`/sales/returns/from-invoice/${invoiceId}`),
 
@@ -35,6 +33,13 @@ export const salesReturnApi = {
 
   update: (id: number, payload: UpdateSalesReturnPayload) =>
     http.patch<unknown, ApiResponse<SalesReturn>>(`/sales/returns/${id}`, toPayload(payload)),
+
+  /** Catat uang yang dikembalikan ke pelanggan atas retur dari faktur yang sudah dibayar. */
+  refund: (id: number, payload: RefundSalesReturnPayload) =>
+    http.post<unknown, ApiResponse<SalesReturn>>(`/sales/returns/${id}/refunds`, payload),
+
+  voidRefund: (id: number, refundId: number, reason: string) =>
+    http.patch<unknown, ApiResponse<SalesReturn>>(`/sales/returns/${id}/refunds/${refundId}/void`, { reason }),
 
   approve: (id: number) =>
     http.patch<unknown, ApiResponse<SalesReturn>>(`/sales/returns/${id}/approve`),

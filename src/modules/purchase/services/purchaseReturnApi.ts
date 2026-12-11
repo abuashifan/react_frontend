@@ -5,7 +5,8 @@ import type {
   PurchaseReturn,
   RawPurchaseReturn,
   PurchaseReturnListParams,
-  CreatePurchaseReturnPayload,
+  UpdatePurchaseReturnPayload,
+  RefundPurchaseReturnPayload,
 } from '../types/purchaseReturn.types'
 
 export const purchaseReturnApi = {
@@ -19,14 +20,19 @@ export const purchaseReturnApi = {
   get: (id: number) =>
     http.get<unknown, ApiResponse<RawPurchaseReturn>>(`/purchase/returns/${id}`),
 
-  create: (payload: CreatePurchaseReturnPayload) =>
-    http.post<unknown, ApiResponse<PurchaseReturn>>('/purchase/returns', payload),
-
+  /** Retur dibuat dari dokumen sumbernya; tidak ada pembuatan manual. */
   createFromBill: (billId: number) =>
     http.post<unknown, ApiResponse<PurchaseReturn>>(`/purchase/returns/from-bill/${billId}`),
 
   createFromGoodsReceipt: (goodsReceiptId: number) =>
     http.post<unknown, ApiResponse<PurchaseReturn>>(`/purchase/returns/from-goods-receipt/${goodsReceiptId}`),
+
+  /** Catat uang yang diterima kembali dari pemasok atas retur dari tagihan yang sudah dibayar. */
+  refund: (id: number, payload: RefundPurchaseReturnPayload) =>
+    http.post<unknown, ApiResponse<RawPurchaseReturn>>(`/purchase/returns/${id}/refunds`, payload),
+
+  voidRefund: (id: number, refundId: number, reason: string) =>
+    http.patch<unknown, ApiResponse<RawPurchaseReturn>>(`/purchase/returns/${id}/refunds/${refundId}/void`, { reason }),
 
   approve: (id: number) =>
     http.patch<unknown, ApiResponse<PurchaseReturn>>(`/purchase/returns/${id}/approve`),
@@ -35,7 +41,7 @@ export const purchaseReturnApi = {
     http.patch<unknown, ApiResponse<PurchaseReturn>>(`/purchase/returns/${id}/post`),
 
   /** Edit draft / (mode open) yang sudah diposting -- backend memposting ulang. */
-  update: (id: number, payload: CreatePurchaseReturnPayload) =>
+  update: (id: number, payload: UpdatePurchaseReturnPayload) =>
     http.patch<unknown, ApiResponse<PurchaseReturn>>(`/purchase/returns/${id}`, payload),
 
   void: (id: number, reason: string) =>

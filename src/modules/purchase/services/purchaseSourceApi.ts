@@ -113,7 +113,7 @@ export const purchaseReturnSources: SourceConvertOption[] = [
     key: 'vendor_bill',
     label: 'Dari Faktur Pembelian',
     placeholder: 'Pilih faktur pembelian...',
-    ...listSource('/purchase/bills', 'bill_number', ['posted', 'partially_paid']),
+    ...listSource('/purchase/bills', 'bill_number', ['posted', 'partially_paid', 'paid']),
     convert: async (id) => created((await purchaseReturnApi.createFromBill(id)).data),
   },
   {

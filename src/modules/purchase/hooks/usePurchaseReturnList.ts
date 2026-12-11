@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { purchaseReturnApi } from '../services/purchaseReturnApi'
 import { fromPurchaseReturnResponse } from '../services/purchaseReturnAdapter'
-import type { PurchaseReturnListParams, CreatePurchaseReturnPayload } from '../types/purchaseReturn.types'
+import type { PurchaseReturnListParams, RefundPurchaseReturnPayload, UpdatePurchaseReturnPayload } from '../types/purchaseReturn.types'
 
 const QK = {
   list: (p: PurchaseReturnListParams) => ['purchase', 'returns', p] as const,
@@ -30,11 +30,12 @@ export function usePurchaseReturnMutations() {
   ])
 
   return {
-    create: useMutation({ mutationFn: (p: CreatePurchaseReturnPayload) => purchaseReturnApi.create(p), onSuccess: invalidate }),
+    refund: useMutation({ mutationFn: ({ id, payload }: { id: number; payload: RefundPurchaseReturnPayload }) => purchaseReturnApi.refund(id, payload), onSuccess: invalidate }),
+    voidRefund: useMutation({ mutationFn: ({ id, refundId, reason }: { id: number; refundId: number; reason: string }) => purchaseReturnApi.voidRefund(id, refundId, reason), onSuccess: invalidate }),
     approve: useMutation({ mutationFn: (id: number) => purchaseReturnApi.approve(id), onSuccess: invalidate }),
     post: useMutation({ mutationFn: (id: number) => purchaseReturnApi.post(id), onSuccess: invalidate }),
     void: useMutation({ mutationFn: ({ id, reason }: { id: number; reason: string }) => purchaseReturnApi.void(id, reason), onSuccess: invalidate }),
-    update: useMutation({ mutationFn: ({ id, payload }: { id: number; payload: CreatePurchaseReturnPayload }) => purchaseReturnApi.update(id, payload), onSuccess: invalidate }),
+    update: useMutation({ mutationFn: ({ id, payload }: { id: number; payload: UpdatePurchaseReturnPayload }) => purchaseReturnApi.update(id, payload), onSuccess: invalidate }),
     remove: useMutation({ mutationFn: ({ id, reason }: { id: number; reason?: string }) => purchaseReturnApi.remove(id, reason), onSuccess: invalidate }),
   }
 }
