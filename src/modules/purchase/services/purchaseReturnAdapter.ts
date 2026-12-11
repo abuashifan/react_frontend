@@ -1,4 +1,4 @@
-import type { CreatePurchaseReturnPayload, PurchaseReturn, RawPurchaseReturn } from '../types/purchaseReturn.types'
+import type { PurchaseReturn, PurchaseReturnLinePayload, RawPurchaseReturn, UpdatePurchaseReturnPayload } from '../types/purchaseReturn.types'
 
 function num(value: unknown): number {
   const parsed = typeof value === 'string' ? Number(value) : (value as number)
@@ -23,6 +23,10 @@ export function fromPurchaseReturnResponse(raw: RawPurchaseReturn): PurchaseRetu
       quantity: num(line.quantity),
       unit_price: num(line.unit_price),
       subtotal: num(line.line_total ?? line.subtotal),
+      discount_amount: num(line.discount_amount),
+      tax_amount: num(line.tax_amount),
+      vendor_bill_line_id: line.vendor_bill_line_id ?? null,
+      goods_receipt_line_id: line.goods_receipt_line_id ?? null,
     })),
     vendor_bill_id: raw.vendor_bill_id ?? null,
     vendor_bill_number: raw.vendor_bill_number ?? raw.vendor_bill?.bill_number ?? null,
@@ -33,9 +37,8 @@ export function fromPurchaseReturnResponse(raw: RawPurchaseReturn): PurchaseRetu
   }
 }
 
-export function toPurchaseReturnPayload(values: { vendor_id: number; date: string; notes?: string | null }, lines: Array<{ product_id: number | null; description: string; quantity: number; unit_price: number }>): CreatePurchaseReturnPayload {
+export function toPurchaseReturnPayload(values: { date: string; notes?: string | null }, lines: PurchaseReturnLinePayload[]): UpdatePurchaseReturnPayload {
   return {
-    vendor_id: values.vendor_id,
     return_date: values.date,
     notes: values.notes || null,
     lines,

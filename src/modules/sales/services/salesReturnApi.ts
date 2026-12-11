@@ -4,7 +4,6 @@ import type { AdjacentRecords } from '@/types/common.types'
 import type {
   SalesReturn,
   SalesReturnListParams,
-  CreateSalesReturnPayload,
   UpdateSalesReturnPayload,
 } from '../types/salesReturn.types'
 
@@ -24,9 +23,7 @@ export const salesReturnApi = {
   get: (id: number) =>
     http.get<unknown, ApiResponse<SalesReturn>>(`/sales/returns/${id}`),
 
-  create: (payload: CreateSalesReturnPayload) =>
-    http.post<unknown, ApiResponse<SalesReturn>>('/sales/returns', toPayload(payload)),
-
+  /** Retur dibuat dari dokumen sumbernya; tidak ada pembuatan manual. */
   createFromInvoice: (invoiceId: number) =>
     http.post<unknown, ApiResponse<SalesReturn>>(`/sales/returns/from-invoice/${invoiceId}`),
 

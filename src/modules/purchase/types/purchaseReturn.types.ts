@@ -8,6 +8,11 @@ export interface PurchaseReturnLine {
   quantity: number
   unit_price: number
   subtotal: number
+  /** Per jumlah yang diretur, dihitung backend dari baris tagihan. */
+  discount_amount: number
+  tax_amount: number
+  vendor_bill_line_id?: number | null
+  goods_receipt_line_id?: number | null
 }
 
 export interface PurchaseReturn {
@@ -39,6 +44,8 @@ export interface RawPurchaseReturnLine {
   unit_price: number | string
   subtotal?: number | string
   line_total?: number | string
+  discount_amount?: number | string | null
+  tax_amount?: number | string | null
 }
 
 export interface RawPurchaseReturn {
@@ -72,16 +79,18 @@ export interface PurchaseReturnListParams {
   date_to?: string
 }
 
+/**
+ * Retur selalu berasal dari dokumen sumber, jadi yang dikirim hanya baris sumber dan jumlahnya.
+ * Harga, diskon, dan pajak diambil backend dari tagihan.
+ */
 export interface PurchaseReturnLinePayload {
-  product_id?: number | null
-  description: string
+  vendor_bill_line_id?: number | null
+  goods_receipt_line_id?: number | null
   quantity: number
-  unit_price: number
 }
 
-export interface CreatePurchaseReturnPayload {
-  vendor_id: number
-  return_date: string
+export interface UpdatePurchaseReturnPayload {
+  return_date?: string
   notes?: string | null
-  lines: PurchaseReturnLinePayload[]
+  lines?: PurchaseReturnLinePayload[]
 }

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
+/** Pelanggan dan dokumen sumber ditentukan oleh dokumen asal retur, bukan diisi di form. */
 export const salesReturnSchema = z.object({
-  customer_id: z.number({ message: 'Pelanggan wajib dipilih' }),
   date: z.string().min(1, 'Tanggal wajib diisi'),
   notes: z.string().nullable().optional(),
 })

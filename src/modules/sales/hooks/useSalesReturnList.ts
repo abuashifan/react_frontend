@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { salesReturnApi } from '../services/salesReturnApi'
-import type { SalesReturnListParams, CreateSalesReturnPayload, UpdateSalesReturnPayload } from '../types/salesReturn.types'
+import type { SalesReturnListParams, UpdateSalesReturnPayload } from '../types/salesReturn.types'
 
 const QK = {
   list: (p: SalesReturnListParams) => ['sales', 'returns', p] as const,
@@ -28,7 +28,6 @@ export function useSalesReturnMutations() {
   ])
 
   return {
-    create: useMutation({ mutationFn: (p: CreateSalesReturnPayload) => salesReturnApi.create(p), onSuccess: invalidate }),
     createFromInvoice: useMutation({ mutationFn: (invoiceId: number) => salesReturnApi.createFromInvoice(invoiceId), onSuccess: invalidate }),
     update: useMutation({ mutationFn: ({ id, payload }: { id: number; payload: UpdateSalesReturnPayload }) => salesReturnApi.update(id, payload), onSuccess: invalidate }),
     approve: useMutation({ mutationFn: (id: number) => salesReturnApi.approve(id), onSuccess: invalidate }),

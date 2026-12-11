@@ -5,7 +5,7 @@ import type {
   PurchaseReturn,
   RawPurchaseReturn,
   PurchaseReturnListParams,
-  CreatePurchaseReturnPayload,
+  UpdatePurchaseReturnPayload,
 } from '../types/purchaseReturn.types'
 
 export const purchaseReturnApi = {
@@ -19,9 +19,7 @@ export const purchaseReturnApi = {
   get: (id: number) =>
     http.get<unknown, ApiResponse<RawPurchaseReturn>>(`/purchase/returns/${id}`),
 
-  create: (payload: CreatePurchaseReturnPayload) =>
-    http.post<unknown, ApiResponse<PurchaseReturn>>('/purchase/returns', payload),
-
+  /** Retur dibuat dari dokumen sumbernya; tidak ada pembuatan manual. */
   createFromBill: (billId: number) =>
     http.post<unknown, ApiResponse<PurchaseReturn>>(`/purchase/returns/from-bill/${billId}`),
 
@@ -35,7 +33,7 @@ export const purchaseReturnApi = {
     http.patch<unknown, ApiResponse<PurchaseReturn>>(`/purchase/returns/${id}/post`),
 
   /** Edit draft / (mode open) yang sudah diposting -- backend memposting ulang. */
-  update: (id: number, payload: CreatePurchaseReturnPayload) =>
+  update: (id: number, payload: UpdatePurchaseReturnPayload) =>
     http.patch<unknown, ApiResponse<PurchaseReturn>>(`/purchase/returns/${id}`, payload),
 
   void: (id: number, reason: string) =>
