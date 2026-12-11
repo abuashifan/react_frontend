@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSourceDocuments } from '@/components/shared/document/useSourceDocuments'
 import { ReturnSourceStart } from '@/components/shared/document/ReturnSourceStart'
+import { ReturnRefundSection } from '@/components/shared/document/ReturnRefundSection'
 import { salesReturnSources } from '../services/salesSourceApi'
 import { useParams, useLocation } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
@@ -100,7 +101,7 @@ function SalesReturnFormPageContent() {
 
   const { data, isLoading } = useSalesReturn(id ? Number(id) : undefined)
   const ret = data?.data
-  const { update, approve, post, void: voidRet, remove } = useSalesReturnMutations()
+  const { update, approve, post, void: voidRet, remove, refund, voidRefund } = useSalesReturnMutations()
   const { canChange } = useTransactionEditMode()
   const { closeRecordTab } = useRecordTab()
 
@@ -364,6 +365,18 @@ function SalesReturnFormPageContent() {
             />
             <FormSummary subtotal={subtotal} discountAmount={discountTotal} taxAmount={taxTotal} grandTotal={grandTotal} />
           </div>
+          {ret?.status === 'posted' && (
+            <ReturnRefundSection
+              direction="out"
+              refundable={Number(ret.refundable_amount ?? 0)}
+              refunded={Number(ret.refunded_amount ?? 0)}
+              refunds={ret.refunds ?? []}
+              canRecord={can('sales.returns.approve')}
+              canVoid={can('sales.returns.delete')}
+              onRecord={async (input) => { await refund.mutateAsync({ id: Number(id), payload: input }) }}
+              onVoid={async (refundId, reason) => { await voidRefund.mutateAsync({ id: Number(id), refundId, reason }) }}
+            />
+          )}
         </div>
       </FormLayout>
 

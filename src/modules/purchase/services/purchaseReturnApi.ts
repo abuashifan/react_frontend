@@ -6,6 +6,7 @@ import type {
   RawPurchaseReturn,
   PurchaseReturnListParams,
   UpdatePurchaseReturnPayload,
+  RefundPurchaseReturnPayload,
 } from '../types/purchaseReturn.types'
 
 export const purchaseReturnApi = {
@@ -25,6 +26,13 @@ export const purchaseReturnApi = {
 
   createFromGoodsReceipt: (goodsReceiptId: number) =>
     http.post<unknown, ApiResponse<PurchaseReturn>>(`/purchase/returns/from-goods-receipt/${goodsReceiptId}`),
+
+  /** Catat uang yang diterima kembali dari pemasok atas retur dari tagihan yang sudah dibayar. */
+  refund: (id: number, payload: RefundPurchaseReturnPayload) =>
+    http.post<unknown, ApiResponse<RawPurchaseReturn>>(`/purchase/returns/${id}/refunds`, payload),
+
+  voidRefund: (id: number, refundId: number, reason: string) =>
+    http.patch<unknown, ApiResponse<RawPurchaseReturn>>(`/purchase/returns/${id}/refunds/${refundId}/void`, { reason }),
 
   approve: (id: number) =>
     http.patch<unknown, ApiResponse<PurchaseReturn>>(`/purchase/returns/${id}/approve`),

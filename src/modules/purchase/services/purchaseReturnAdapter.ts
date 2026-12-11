@@ -15,6 +15,9 @@ export function fromPurchaseReturnResponse(raw: RawPurchaseReturn): PurchaseRetu
     notes: raw.notes ?? null,
     status: raw.status,
     total: num(raw.grand_total),
+    refundable_amount: num(raw.refundable_amount),
+    refunded_amount: num(raw.refunded_amount),
+    refunds: raw.refunds ?? [],
     lines: (raw.lines ?? []).map((line) => ({
       id: line.id,
       product_id: line.product_id,

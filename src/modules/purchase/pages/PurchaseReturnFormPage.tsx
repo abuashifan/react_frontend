@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSourceDocuments } from '@/components/shared/document/useSourceDocuments'
 import { ReturnSourceStart } from '@/components/shared/document/ReturnSourceStart'
+import { ReturnRefundSection } from '@/components/shared/document/ReturnRefundSection'
 import { purchaseReturnSources } from '../services/purchaseSourceApi'
 import { useParams, useLocation } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
@@ -99,7 +100,7 @@ function PurchaseReturnFormPageContent() {
 
   const { data, isLoading } = usePurchaseReturn(id ? Number(id) : undefined)
   const ret = data?.data
-  const { approve, post, void: voidRet, remove, update } = usePurchaseReturnMutations()
+  const { approve, post, void: voidRet, remove, update, refund, voidRefund } = usePurchaseReturnMutations()
   const { canChange } = useTransactionEditMode()
   const { closeRecordTab } = useRecordTab()
 
@@ -316,6 +317,18 @@ function PurchaseReturnFormPageContent() {
           />
             <FormSummary subtotal={subtotal} discountAmount={discountTotal} taxAmount={taxTotal} grandTotal={grandTotal} />
           </div>
+          {ret?.status === 'posted' && (
+            <ReturnRefundSection
+              direction="in"
+              refundable={ret.refundable_amount}
+              refunded={ret.refunded_amount}
+              refunds={ret.refunds}
+              canRecord={can('purchase.returns.approve')}
+              canVoid={can('purchase.returns.delete')}
+              onRecord={async (input) => { await refund.mutateAsync({ id: Number(id), payload: input }) }}
+              onVoid={async (refundId, reason) => { await voidRefund.mutateAsync({ id: Number(id), refundId, reason }) }}
+            />
+          )}
         </div>
       </FormLayout>
       <DeleteDocumentDialog isOpen={isDeleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={(reason) => void handleDelete(reason)} documentNumber={ret?.number ?? ''} hasEffects={!['draft', 'approved'].includes(ret?.status ?? 'draft')} isLoading={remove.isPending} />

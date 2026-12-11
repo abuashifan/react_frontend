@@ -16,6 +16,23 @@ export interface SalesReturnLine {
   delivery_order_line_id?: number | null
 }
 
+export interface SalesReturnRefund {
+  id: number
+  refund_date: string
+  amount: number | string
+  status: 'posted' | 'void'
+  notes?: string | null
+  void_reason?: string | null
+  cash_bank_account?: { account_code?: string; account_name?: string } | null
+}
+
+export interface RefundSalesReturnPayload {
+  refund_date: string
+  amount: number
+  cash_bank_account_id: number
+  notes?: string | null
+}
+
 export interface SalesReturn {
   id: number
   number: string
@@ -31,6 +48,10 @@ export interface SalesReturn {
   subtotal: number
   tax_amount: number
   grand_total: number
+  /** Uang yang masih harus dikembalikan ke pelanggan (kelebihan bayar akibat retur); dihitung backend. */
+  refundable_amount?: number | string
+  refunded_amount?: number | string
+  refunds?: SalesReturnRefund[]
   lines: SalesReturnLine[]
   created_at: string
   updated_at: string

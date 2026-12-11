@@ -23,6 +23,7 @@ const STATUS_CLASSES: Record<DocumentStatus, string> = {
   partially_allocated: 'status-partially-paid',
   fully_allocated: 'status-paid',
   refunded: 'status-void',
+  returned: 'status-converted',
   void: 'status-void',
   cancelled: 'status-cancelled',
   rejected: 'status-rejected',

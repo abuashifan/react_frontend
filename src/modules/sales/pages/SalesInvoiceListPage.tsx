@@ -24,7 +24,7 @@ import { kontakApi } from '@/modules/master-data/services/kontakApi'
 import type { BulkAction, ColumnDef } from '@/components/shared/table/DataTable'
 import type { SalesInvoice, SalesInvoiceStatus } from '../types/salesInvoice.types'
 
-const STATUSES: SalesInvoiceStatus[] = ['draft', 'approved', 'posted', 'partially_paid', 'paid', 'void']
+const STATUSES: SalesInvoiceStatus[] = ['draft', 'approved', 'posted', 'partially_paid', 'paid', 'returned', 'void']
 function isOverdue(invoice: SalesInvoice): boolean {
   if (!invoice.due_date) return false
   if (invoice.balance_due <= 0) return false

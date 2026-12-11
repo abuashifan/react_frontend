@@ -26,7 +26,7 @@ import type { BulkAction, ColumnDef } from '@/components/shared/table/DataTable'
 import type { VendorBill, VendorBillStatus } from '../types/vendorBill.types'
 import { useRecordTab } from '@/hooks/useRecordTab'
 
-const STATUSES: VendorBillStatus[] = ['draft', 'approved', 'posted', 'partially_paid', 'paid', 'void']
+const STATUSES: VendorBillStatus[] = ['draft', 'approved', 'posted', 'partially_paid', 'paid', 'returned', 'void']
 
 /**
  * Kolom file ekspor: sama dengan kolom tabel, ditambah `ID` di depan.

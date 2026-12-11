@@ -5,6 +5,7 @@ import type {
   SalesReturn,
   SalesReturnListParams,
   UpdateSalesReturnPayload,
+  RefundSalesReturnPayload,
 } from '../types/salesReturn.types'
 
 
@@ -32,6 +33,13 @@ export const salesReturnApi = {
 
   update: (id: number, payload: UpdateSalesReturnPayload) =>
     http.patch<unknown, ApiResponse<SalesReturn>>(`/sales/returns/${id}`, toPayload(payload)),
+
+  /** Catat uang yang dikembalikan ke pelanggan atas retur dari faktur yang sudah dibayar. */
+  refund: (id: number, payload: RefundSalesReturnPayload) =>
+    http.post<unknown, ApiResponse<SalesReturn>>(`/sales/returns/${id}/refunds`, payload),
+
+  voidRefund: (id: number, refundId: number, reason: string) =>
+    http.patch<unknown, ApiResponse<SalesReturn>>(`/sales/returns/${id}/refunds/${refundId}/void`, { reason }),
 
   approve: (id: number) =>
     http.patch<unknown, ApiResponse<SalesReturn>>(`/sales/returns/${id}/approve`),
