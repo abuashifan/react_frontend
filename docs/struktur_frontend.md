@@ -785,6 +785,8 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | | | |____BalanceSheetPage.tsx
 | | | | |____CashFlowPage.tsx
 | | | | |____CashFlowDirectReportPage.tsx
+| | | | |____CashFlowDepartmentReportPage.tsx
+| | | | |____CashByInvoicePeriodReportPage.tsx
 | | | | |____RetainedEarningsReportPage.tsx
 | | | | |____EquityChangesReportPage.tsx
 | | | | |____ProfitLossMultiPeriodPage.tsx

@@ -24,6 +24,8 @@ export const REPORT_DOMAINS: ReportDomain[] = [
       { id: 'profit-loss', title: 'Laba Rugi', description: 'Pendapatan, beban, dan laba bersih per periode', path: '/reports/profit-loss' },
       { id: 'cash-flow', title: 'Arus Kas', description: 'Arus masuk dan keluar kas per periode', path: '/reports/cash-flow' },
       { id: 'cash-flow-direct', title: 'Arus Kas (Langsung)', description: 'Penerimaan & pembayaran kas aktual dirinci per akun lawan', path: '/reports/cash-flow-direct' },
+      { id: 'cash-flow-department', title: 'Arus Kas per Departemen', description: 'Kas masuk dan keluar aktual dipisah per departemen', path: '/reports/cash-flow-department' },
+      { id: 'cash-flow-invoice-period', title: 'Uang Masuk per Periode Faktur', description: 'Uang masuk/keluar dipecah: faktur bulan ini, piutang bulan lalu, bayar di muka, uang muka', path: '/reports/cash-flow-invoice-period' },
       { id: 'retained-earnings', title: 'Laba Ditahan', description: 'Laba ditahan awal + laba/rugi berjalan = laba ditahan akhir', path: '/reports/retained-earnings' },
       { id: 'equity-changes', title: 'Perubahan Ekuitas', description: 'Saldo awal, pergerakan, dan saldo akhir per komponen ekuitas', path: '/reports/equity-changes' },
       { id: 'balance-sheet-multi', title: 'Neraca Multi-Periode', description: 'Neraca perbandingan beberapa periode side-by-side', path: '/reports/balance-sheet-multi' },

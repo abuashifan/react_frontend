@@ -10,6 +10,8 @@ const ProfitLossPage = lazy(() => import('./pages/ProfitLossPage'))
 const BalanceSheetPage = lazy(() => import('./pages/BalanceSheetPage'))
 const CashFlowPage = lazy(() => import('./pages/CashFlowPage'))
 const CashFlowDirectReportPage = lazy(() => import('./pages/CashFlowDirectReportPage'))
+const CashFlowDepartmentReportPage = lazy(() => import('./pages/CashFlowDepartmentReportPage'))
+const CashByInvoicePeriodReportPage = lazy(() => import('./pages/CashByInvoicePeriodReportPage'))
 const RetainedEarningsReportPage = lazy(() => import('./pages/RetainedEarningsReportPage'))
 const EquityChangesReportPage = lazy(() => import('./pages/EquityChangesReportPage'))
 const ProfitLossMultiPeriodPage = lazy(() => import('./pages/ProfitLossMultiPeriodPage'))
@@ -59,6 +61,8 @@ export const reportsRoutes: RouteObject[] = [
   { path: '/reports/balance-sheet', element: wrap(<BalanceSheetPage />, `reports.${reportCategoryForPath('/reports/balance-sheet')}.view`) },
   { path: '/reports/cash-flow', element: wrap(<CashFlowPage />, `reports.${reportCategoryForPath('/reports/cash-flow')}.view`) },
   { path: '/reports/cash-flow-direct', element: wrap(<CashFlowDirectReportPage />, `reports.${reportCategoryForPath('/reports/cash-flow-direct')}.view`) },
+  { path: '/reports/cash-flow-department', element: wrap(<CashFlowDepartmentReportPage />, `reports.${reportCategoryForPath('/reports/cash-flow-department')}.view`) },
+  { path: '/reports/cash-flow-invoice-period', element: wrap(<CashByInvoicePeriodReportPage />, `reports.${reportCategoryForPath('/reports/cash-flow-invoice-period')}.view`) },
   { path: '/reports/retained-earnings', element: wrap(<RetainedEarningsReportPage />, `reports.${reportCategoryForPath('/reports/retained-earnings')}.view`) },
   { path: '/reports/equity-changes', element: wrap(<EquityChangesReportPage />, `reports.${reportCategoryForPath('/reports/equity-changes')}.view`) },
   { path: '/reports/profit-loss-multi', element: wrap(<ProfitLossMultiPeriodPage />, `reports.${reportCategoryForPath('/reports/profit-loss-multi')}.view`) },

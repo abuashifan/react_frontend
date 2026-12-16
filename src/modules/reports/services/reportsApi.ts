@@ -34,6 +34,12 @@ import type {
   CashFlowDirectReport,
   CashFlowDirectSection,
   CashFlowDirectLine,
+  CashFlowAmounts,
+  CashFlowDepartmentReport,
+  CashByInvoicePeriodReport,
+  InvoicePeriodType,
+  InvoicePeriodTiming,
+  InvoicePeriodKind,
   MultiPeriodInput,
   MultiPeriodSection,
   MultiPeriodRow,
@@ -670,6 +676,100 @@ function adaptEquityChanges(raw: Raw): EquityChangesReport {
   }
 }
 
+function adaptAmounts(raw: Raw): CashFlowAmounts {
+  return { cash_in: num(raw.cash_in), cash_out: num(raw.cash_out), net: num(raw.net) }
+}
+
+function adaptAmountMap(value: unknown): Record<string, CashFlowAmounts> {
+  const out: Record<string, CashFlowAmounts> = {}
+  for (const [key, v] of Object.entries(asRecord(value))) out[key] = adaptAmounts(asRecord(v))
+  return out
+}
+
+// Arus Kas Langsung per Departemen.
+function adaptCashFlowDepartment(raw: Raw): CashFlowDepartmentReport {
+  const summary = asRecord(raw.summary)
+  const notes = asRecord(raw.notes)
+  return {
+    summary: {
+      opening_cash_balance: num(summary.opening_cash_balance),
+      cash_in: num(summary.cash_in),
+      cash_out: num(summary.cash_out),
+      net_cash_flow: num(summary.net_cash_flow),
+      ending_cash_balance: num(summary.ending_cash_balance),
+      by_department: adaptAmountMap(summary.by_department),
+    },
+    departments: asArray(raw.departments).map((d) => ({
+      key: str(d.key),
+      id: d.id == null ? null : num(d.id),
+      code: d.code == null ? null : str(d.code),
+      name: str(d.name),
+    })),
+    sections: asArray(raw.sections).map((s) => ({
+      key: str(s.key),
+      label: str(s.label),
+      subtotal_net: num(s.subtotal_net),
+      subtotal_by_department: adaptAmountMap(s.subtotal_by_department),
+      lines: asArray(s.lines).map((l) => ({
+        account_id: l.account_id == null ? null : num(l.account_id),
+        account_code: l.account_code == null ? null : str(l.account_code),
+        account_name: str(l.account_name),
+        cash_in: num(l.cash_in),
+        cash_out: num(l.cash_out),
+        net: num(l.net),
+        by_department: adaptAmountMap(l.by_department),
+      })),
+    })),
+    no_cash_accounts: Boolean(notes.no_cash_accounts),
+  }
+}
+
+// Uang masuk/keluar menurut periode faktur.
+function adaptTiming(value: unknown): InvoicePeriodTiming | null {
+  return value === 'same_month' || value === 'earlier' || value === 'later' ? value : null
+}
+
+function adaptCashByInvoicePeriod(raw: Raw): CashByInvoicePeriodReport {
+  const summaryOf = (r: Raw) => ({
+    total: num(r.total),
+    invoice_same_month: num(r.invoice_same_month),
+    invoice_earlier: num(r.invoice_earlier),
+    invoice_later: num(r.invoice_later),
+    deposit_allocated: num(r.deposit_allocated),
+    deposit_unallocated: num(r.deposit_unallocated),
+    deposit_refunded: num(r.deposit_refunded),
+  })
+  return {
+    summary: summaryOf(asRecord(raw.summary)),
+    months: asArray(raw.months).map((m) => ({
+      month: str(m.month),
+      ...summaryOf(m),
+      by_invoice_month: asArray(m.by_invoice_month).map((b) => ({
+        invoice_month: str(b.invoice_month),
+        timing: adaptTiming(b.timing),
+        invoice_amount: num(b.invoice_amount),
+        deposit_amount: num(b.deposit_amount),
+      })),
+    })),
+    rows: asArray(raw.rows).map((r) => ({
+      kind: str(r.kind) as InvoicePeriodKind,
+      document_type: r.document_type === 'deposit' ? 'deposit' : 'payment',
+      document_id: num(r.document_id),
+      document_number: str(r.document_number),
+      payment_date: str(r.payment_date),
+      payment_month: str(r.payment_month),
+      party_id: num(r.party_id),
+      party_name: str(r.party_name),
+      invoice_id: r.invoice_id == null ? null : num(r.invoice_id),
+      invoice_number: r.invoice_number == null ? null : str(r.invoice_number),
+      invoice_date: r.invoice_date == null ? null : str(r.invoice_date),
+      invoice_month: r.invoice_month == null ? null : str(r.invoice_month),
+      timing: adaptTiming(r.timing),
+      amount: num(r.amount),
+    })),
+  }
+}
+
 // Arus Kas Metode Langsung (Fase 9 T9.3).
 function adaptCashFlowDirect(raw: Raw): CashFlowDirectReport {
   const summary = asRecord(raw.summary)
@@ -909,6 +1009,16 @@ export const reportsApi = {
     http
       .get<unknown, ApiResponse<unknown>>('/reports/cash-flow', { params })
       .then((res) => adaptResponse(res, adaptCashFlow)),
+
+  // Arus kas per departemen dan uang masuk menurut periode faktur.
+  cashFlowDepartment: (params: ReportParams) =>
+    http
+      .get<unknown, ApiResponse<unknown>>('/reports/cash-flow-department', { params })
+      .then((res) => adaptResponse(res, adaptCashFlowDepartment)),
+  cashByInvoicePeriod: (type: InvoicePeriodType, params: ReportParams) =>
+    http
+      .get<unknown, ApiResponse<unknown>>('/reports/cash-flow-invoice-period', { params: { type, start_date: params.start_date, end_date: params.end_date } })
+      .then((res) => adaptResponse(res, adaptCashByInvoicePeriod)),
 
   // Arus Kas Metode Langsung (Fase 9 T9.3).
   cashFlowDirect: (params: ReportParams) =>

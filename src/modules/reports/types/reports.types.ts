@@ -524,6 +524,90 @@ export interface CashFlowDirectReport {
   no_cash_accounts: boolean
 }
 
+// Arus Kas Langsung per Departemen — /reports/cash-flow-department.
+export interface CashFlowAmounts {
+  cash_in: number
+  cash_out: number
+  net: number
+}
+
+export interface CashFlowDepartmentColumn {
+  /** id departemen sebagai teks, atau 'none' untuk "Tanpa departemen". */
+  key: string
+  id: number | null
+  code: string | null
+  name: string
+}
+
+export interface CashFlowDepartmentLine extends CashFlowDirectLine {
+  by_department: Record<string, CashFlowAmounts>
+}
+
+export interface CashFlowDepartmentSection {
+  key: string
+  label: string
+  lines: CashFlowDepartmentLine[]
+  subtotal_net: number
+  subtotal_by_department: Record<string, CashFlowAmounts>
+}
+
+export interface CashFlowDepartmentReport {
+  summary: CashFlowSummary & { by_department: Record<string, CashFlowAmounts> }
+  departments: CashFlowDepartmentColumn[]
+  sections: CashFlowDepartmentSection[]
+  no_cash_accounts: boolean
+}
+
+// Uang masuk/keluar menurut periode faktur — /reports/cash-flow-invoice-period.
+export type InvoicePeriodType = 'sales' | 'purchase'
+export type InvoicePeriodTiming = 'same_month' | 'earlier' | 'later'
+export type InvoicePeriodKind = 'invoice' | 'deposit_allocated' | 'deposit_unallocated' | 'deposit_refunded'
+
+export interface InvoicePeriodSummary {
+  total: number
+  invoice_same_month: number
+  invoice_earlier: number
+  invoice_later: number
+  deposit_allocated: number
+  deposit_unallocated: number
+  deposit_refunded: number
+}
+
+export interface InvoicePeriodInvoiceMonth {
+  invoice_month: string
+  timing: InvoicePeriodTiming | null
+  invoice_amount: number
+  deposit_amount: number
+}
+
+export interface InvoicePeriodMonth extends InvoicePeriodSummary {
+  month: string
+  by_invoice_month: InvoicePeriodInvoiceMonth[]
+}
+
+export interface InvoicePeriodRow {
+  kind: InvoicePeriodKind
+  document_type: 'payment' | 'deposit'
+  document_id: number
+  document_number: string
+  payment_date: string
+  payment_month: string
+  party_id: number
+  party_name: string
+  invoice_id: number | null
+  invoice_number: string | null
+  invoice_date: string | null
+  invoice_month: string | null
+  timing: InvoicePeriodTiming | null
+  amount: number
+}
+
+export interface CashByInvoicePeriodReport {
+  summary: InvoicePeriodSummary
+  months: InvoicePeriodMonth[]
+  rows: InvoicePeriodRow[]
+}
+
 // Financial Summary — backend: { profit_loss, balance_sheet, cash_flow }
 export interface FinancialSummaryReport {
   profit_loss: {
