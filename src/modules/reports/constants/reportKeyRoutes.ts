@@ -12,6 +12,8 @@ export const REPORT_KEY_META: Record<string, { path: string; label: string }> = 
   'cash-flow-direct': { path: '/reports/cash-flow-direct', label: 'Arus Kas (Langsung)' },
   'cash-flow-department': { path: '/reports/cash-flow-department', label: 'Arus Kas per Departemen' },
   'cash-flow-invoice-period': { path: '/reports/cash-flow-invoice-period', label: 'Uang Masuk per Periode Faktur' },
+  'cash-basis-income': { path: '/reports/cash-basis-income', label: 'Pendapatan Basis Kas' },
+  'accrual-cash-bridge': { path: '/reports/accrual-cash-bridge', label: 'Jembatan Akrual ke Kas' },
   'retained-earnings': { path: '/reports/retained-earnings', label: 'Laba Ditahan' },
   'equity-changes': { path: '/reports/equity-changes', label: 'Perubahan Ekuitas' },
   'financial-summary': { path: '/reports/financial-summary', label: 'Ringkasan Keuangan' },

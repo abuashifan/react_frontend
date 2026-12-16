@@ -12,6 +12,8 @@ const CashFlowPage = lazy(() => import('./pages/CashFlowPage'))
 const CashFlowDirectReportPage = lazy(() => import('./pages/CashFlowDirectReportPage'))
 const CashFlowDepartmentReportPage = lazy(() => import('./pages/CashFlowDepartmentReportPage'))
 const CashByInvoicePeriodReportPage = lazy(() => import('./pages/CashByInvoicePeriodReportPage'))
+const CashBasisIncomeReportPage = lazy(() => import('./pages/CashBasisIncomeReportPage'))
+const AccrualCashBridgePage = lazy(() => import('./pages/AccrualCashBridgePage'))
 const RetainedEarningsReportPage = lazy(() => import('./pages/RetainedEarningsReportPage'))
 const EquityChangesReportPage = lazy(() => import('./pages/EquityChangesReportPage'))
 const ProfitLossMultiPeriodPage = lazy(() => import('./pages/ProfitLossMultiPeriodPage'))
@@ -63,6 +65,8 @@ export const reportsRoutes: RouteObject[] = [
   { path: '/reports/cash-flow-direct', element: wrap(<CashFlowDirectReportPage />, `reports.${reportCategoryForPath('/reports/cash-flow-direct')}.view`) },
   { path: '/reports/cash-flow-department', element: wrap(<CashFlowDepartmentReportPage />, `reports.${reportCategoryForPath('/reports/cash-flow-department')}.view`) },
   { path: '/reports/cash-flow-invoice-period', element: wrap(<CashByInvoicePeriodReportPage />, `reports.${reportCategoryForPath('/reports/cash-flow-invoice-period')}.view`) },
+  { path: '/reports/cash-basis-income', element: wrap(<CashBasisIncomeReportPage />, `reports.${reportCategoryForPath('/reports/cash-basis-income')}.view`) },
+  { path: '/reports/accrual-cash-bridge', element: wrap(<AccrualCashBridgePage />, `reports.${reportCategoryForPath('/reports/accrual-cash-bridge')}.view`) },
   { path: '/reports/retained-earnings', element: wrap(<RetainedEarningsReportPage />, `reports.${reportCategoryForPath('/reports/retained-earnings')}.view`) },
   { path: '/reports/equity-changes', element: wrap(<EquityChangesReportPage />, `reports.${reportCategoryForPath('/reports/equity-changes')}.view`) },
   { path: '/reports/profit-loss-multi', element: wrap(<ProfitLossMultiPeriodPage />, `reports.${reportCategoryForPath('/reports/profit-loss-multi')}.view`) },

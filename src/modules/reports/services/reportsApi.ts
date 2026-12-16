@@ -37,6 +37,9 @@ import type {
   CashFlowAmounts,
   CashFlowDepartmentReport,
   CashByInvoicePeriodReport,
+  CashBasisRow,
+  CashBasisIncomeReport,
+  AccrualCashBridgeReport,
   InvoicePeriodType,
   InvoicePeriodTiming,
   InvoicePeriodKind,
@@ -724,6 +727,66 @@ function adaptCashFlowDepartment(raw: Raw): CashFlowDepartmentReport {
   }
 }
 
+function adaptNumberMap(value: unknown): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const [key, v] of Object.entries(asRecord(value))) out[key] = num(v)
+  return out
+}
+
+function adaptCashBasisRow(raw: Raw): CashBasisRow {
+  return {
+    key: str(raw.key),
+    label: str(raw.label),
+    total: num(raw.total),
+    by_month: adaptNumberMap(raw.by_month),
+    by_department: adaptNumberMap(raw.by_department),
+  }
+}
+
+// Pendapatan Basis Kas.
+function adaptCashBasisIncome(raw: Raw): CashBasisIncomeReport {
+  const notes = asRecord(raw.notes)
+  return {
+    months: Array.isArray(raw.months) ? raw.months.map(str) : [],
+    departments: asArray(raw.departments).map((d) => ({
+      key: str(d.key),
+      id: d.id == null ? null : num(d.id),
+      code: d.code == null ? null : str(d.code),
+      name: str(d.name),
+    })),
+    rows: asArray(raw.rows).map(adaptCashBasisRow),
+    income_without_advance: adaptCashBasisRow(asRecord(raw.income_without_advance)),
+    income_with_advance: adaptCashBasisRow(asRecord(raw.income_with_advance)),
+    no_cash_accounts: Boolean(notes.no_cash_accounts),
+  }
+}
+
+// Jembatan Akrual ke Kas.
+function adaptAccrualCashBridge(raw: Raw): AccrualCashBridgeReport {
+  const receivable = asRecord(raw.receivable)
+  const check = asRecord(raw.check)
+  const notes = asRecord(raw.notes)
+  return {
+    lines: asArray(raw.lines).map((l) => ({
+      key: str(l.key),
+      label: str(l.label),
+      amount: num(l.amount),
+      type: l.type === 'subtotal' || l.type === 'total' ? l.type : 'item',
+    })),
+    receivable: {
+      opening_balance: num(receivable.opening_balance),
+      closing_balance: num(receivable.closing_balance),
+      change: num(receivable.change),
+    },
+    check: {
+      cash_per_ledger: num(check.cash_per_ledger),
+      difference: num(check.difference),
+      balanced: Boolean(check.balanced),
+    },
+    no_cash_accounts: Boolean(notes.no_cash_accounts),
+  }
+}
+
 // Uang masuk/keluar menurut periode faktur.
 function adaptTiming(value: unknown): InvoicePeriodTiming | null {
   return value === 'same_month' || value === 'earlier' || value === 'later' ? value : null
@@ -1015,6 +1078,14 @@ export const reportsApi = {
     http
       .get<unknown, ApiResponse<unknown>>('/reports/cash-flow-department', { params })
       .then((res) => adaptResponse(res, adaptCashFlowDepartment)),
+  cashBasisIncome: (params: ReportParams) =>
+    http
+      .get<unknown, ApiResponse<unknown>>('/reports/cash-basis-income', { params: { start_date: params.start_date, end_date: params.end_date } })
+      .then((res) => adaptResponse(res, adaptCashBasisIncome)),
+  accrualCashBridge: (params: ReportParams) =>
+    http
+      .get<unknown, ApiResponse<unknown>>('/reports/accrual-cash-bridge', { params: { start_date: params.start_date, end_date: params.end_date } })
+      .then((res) => adaptResponse(res, adaptAccrualCashBridge)),
   cashByInvoicePeriod: (type: InvoicePeriodType, params: ReportParams) =>
     http
       .get<unknown, ApiResponse<unknown>>('/reports/cash-flow-invoice-period', { params: { type, start_date: params.start_date, end_date: params.end_date } })

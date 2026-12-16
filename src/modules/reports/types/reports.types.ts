@@ -608,6 +608,42 @@ export interface CashByInvoicePeriodReport {
   rows: InvoicePeriodRow[]
 }
 
+// Pendapatan Basis Kas — /reports/cash-basis-income.
+export interface CashBasisSeries {
+  total: number
+  by_month: Record<string, number>
+  by_department: Record<string, number>
+}
+
+export interface CashBasisRow extends CashBasisSeries {
+  key: string
+  label: string
+}
+
+export interface CashBasisIncomeReport {
+  months: string[]
+  departments: CashFlowDepartmentColumn[]
+  rows: CashBasisRow[]
+  income_without_advance: CashBasisRow
+  income_with_advance: CashBasisRow
+  no_cash_accounts: boolean
+}
+
+// Jembatan Akrual ke Kas — /reports/accrual-cash-bridge.
+export interface AccrualBridgeLine {
+  key: string
+  label: string
+  amount: number
+  type: 'item' | 'subtotal' | 'total'
+}
+
+export interface AccrualCashBridgeReport {
+  lines: AccrualBridgeLine[]
+  receivable: { opening_balance: number; closing_balance: number; change: number }
+  check: { cash_per_ledger: number; difference: number; balanced: boolean }
+  no_cash_accounts: boolean
+}
+
 // Financial Summary — backend: { profit_loss, balance_sheet, cash_flow }
 export interface FinancialSummaryReport {
   profit_loss: {
