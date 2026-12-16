@@ -36,8 +36,8 @@ function UserAvatar({ name }: { name: string }) {
     .toUpperCase()
 
   return (
-    <div className="w-8 h-8 rounded-full bg-[#5c9ead] flex items-center justify-center flex-shrink-0">
-      <span className="text-white text-[11px] font-semibold leading-none">{initials}</span>
+    <div className="w-8 h-8 2xl:w-9 2xl:h-9 rounded-full bg-[#5c9ead] flex items-center justify-center flex-shrink-0">
+      <span className="text-white text-[11px] 2xl:text-[12px] font-semibold leading-none">{initials}</span>
     </div>
   )
 }
@@ -89,10 +89,10 @@ export function Topbar() {
     <header className="fixed top-0 left-0 right-0 h-[52px] bg-[#326273] z-50 flex items-center px-4 gap-2">
       {/* Logo mark + product name */}
       <div className="flex items-center gap-2 mr-1 md:mr-3 flex-shrink-0">
-        <div className="w-6 h-6 rounded-[6px] bg-[#5c9ead] flex items-center justify-center flex-shrink-0">
-          <div className="w-[9px] h-[9px] rounded-[2px] bg-white/92" />
+        <div className="w-6 h-6 2xl:w-7 2xl:h-7 rounded-[6px] bg-[#5c9ead] flex items-center justify-center flex-shrink-0">
+          <div className="w-[9px] h-[9px] 2xl:w-[10px] 2xl:h-[10px] rounded-[2px] bg-white/92" />
         </div>
-        <span className="text-white font-semibold text-[14px] hidden md:block whitespace-nowrap">
+        <span className="text-white font-semibold text-[14px] xl:text-[15px] 2xl:text-[17px] hidden md:block whitespace-nowrap">
           {APP_NAME}
         </span>
       </div>
@@ -130,7 +130,7 @@ export function Topbar() {
                       handleModuleClick(mod.id)
                     }}
                     className={cn(
-                      'flex-shrink-0 w-10 h-[52px] flex items-end justify-center pb-[10px]',
+                      'flex-shrink-0 w-10 xl:w-12 2xl:w-14 h-[52px] flex items-end justify-center pb-[10px] 2xl:pb-[9px]',
                       'transition-colors border-b-2 focus-visible:outline-none',
                       'focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-inset',
                       isActive
@@ -138,13 +138,13 @@ export function Topbar() {
                         : 'text-white/70 border-transparent hover:text-white hover:bg-white/[0.08]',
                     )}
                   >
-                    {Icon && <Icon className="w-[18px] h-[18px]" strokeWidth={isActive ? 2.5 : 1.75} />}
+                    {Icon && <Icon className="w-[18px] h-[18px] xl:w-[21px] xl:h-[21px] 2xl:w-6 2xl:h-6" strokeWidth={isActive ? 2.5 : 1.75} />}
                   </button>
                 </TooltipTrigger>
                 <TooltipContent
                   side="bottom"
                   sideOffset={4}
-                  className="text-[12px] px-2 py-1 bg-[#1e3a44] text-white border-none shadow-md"
+                  className="text-[12px] 2xl:text-[13px] px-2 py-1 bg-[#1e3a44] text-white border-none shadow-md"
                 >
                   {mod.label}
                 </TooltipContent>
@@ -158,7 +158,7 @@ export function Topbar() {
       <div className="flex items-center gap-2 md:gap-3 md:ml-2 flex-shrink-0">
         <SubscriptionWarningBadge />
         {activeCompany && (
-          <span className="text-white/70 text-[13px] hidden md:block max-w-[140px] truncate">
+          <span className="text-white/70 text-[13px] 2xl:text-[14px] hidden md:block max-w-[140px] 2xl:max-w-[200px] truncate">
             {activeCompany.name}
           </span>
         )}

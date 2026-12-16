@@ -21,7 +21,7 @@ function RibbonItemButton({
       type="button"
       onClick={onClick}
       className={cn(
-        'flex flex-col items-center justify-center gap-1 px-2.5 h-full min-w-[60px] max-w-[84px]',
+        'flex flex-col items-center justify-center gap-1 px-2.5 h-full min-w-[60px] max-w-[84px] xl:min-w-[68px] xl:max-w-[96px] 2xl:min-w-[76px] 2xl:max-w-[112px]',
         'transition-colors duration-100 border-b-2 flex-shrink-0',
         isActive
           ? 'bg-[#EFF9FB] border-[#5c9ead]'
@@ -30,13 +30,13 @@ function RibbonItemButton({
     >
       <Icon
         className={cn(
-          'w-[18px] h-[18px] flex-shrink-0',
+          'w-[18px] h-[18px] xl:w-5 xl:h-5 2xl:w-6 2xl:h-6 flex-shrink-0',
           isActive ? 'text-[#5c9ead]' : 'text-[#64748b]',
         )}
       />
       <span
         className={cn(
-          'text-[10px] font-medium text-center w-full leading-[11px] line-clamp-2 break-words',
+          'text-[10px] xl:text-[11px] 2xl:text-[12px] font-medium text-center w-full leading-[11px] xl:leading-[12px] 2xl:leading-[13px] line-clamp-2 break-words',
           isActive ? 'text-[#326273] font-semibold' : 'text-[#64748b]',
         )}
       >
