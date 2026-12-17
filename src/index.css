@@ -349,3 +349,33 @@
 @media print {
   .report-zoom-fit { zoom: 1 !important; width: auto !important; }
 }
+
+/*
+ * Mode malam: seluruh halaman dibalik terangnya (warna tetap sewarna), lalu gambar
+ * dan elemen bertanda data-keep-colors dibalik lagi supaya tampil normal.
+ * Pewarnaan tema sungguhan menyusul; ini cara yang berlaku untuk semua halaman sekaligus.
+ */
+html.night {
+  filter: invert(1) hue-rotate(180deg);
+  background: #fff;
+}
+html.night img,
+html.night video,
+html.night canvas,
+html.night [data-keep-colors] {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+/* Cetak dan PDF selalu memakai ukuran dan warna normal. */
+@media print {
+  :root {
+    --font-scale: 1 !important;
+  }
+  html.night,
+  html.night img,
+  html.night video,
+  html.night canvas,
+  html.night [data-keep-colors] {
+    filter: none;
+  }
+}
