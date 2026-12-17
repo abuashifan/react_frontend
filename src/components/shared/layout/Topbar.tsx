@@ -1,4 +1,5 @@
-import { DatabaseBackup, LogOut, User } from 'lucide-react'
+import { useState } from 'react'
+import { DatabaseBackup, LogOut, SlidersHorizontal, User } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,6 +24,7 @@ import { useOpenPrimaryTab } from '@/hooks/useOpenPrimaryTab'
 import { useCompanySession } from '@/hooks/useCompanySession'
 import { UnsavedFormsDialog } from '@/components/shared/feedback/UnsavedFormsDialog'
 import { SubscriptionWarningBadge } from './SubscriptionWarningBadge'
+import { AppearanceDialog } from './AppearanceDialog'
 import { cn } from '@/lib/utils'
 import { APP_NAME } from '@/lib/constants'
 import { useHiddenModules } from '@/modules/settings/hooks/useCompanySettings'
@@ -43,6 +45,7 @@ function UserAvatar({ name }: { name: string }) {
 }
 
 export function Topbar() {
+  const [appearanceOpen, setAppearanceOpen] = useState(false)
   const { user } = useAuthStore()
   const { activeCompany } = useCompanyStore()
   const { activeModule, isRibbonOpen, setActiveModule, openRibbon, closeRibbon, primaryTabs, activePrimaryTabId } = useTabStore()
@@ -186,6 +189,13 @@ export function Topbar() {
               <User className="w-4 h-4" />
               Profil Saya
             </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => setAppearanceOpen(true)}
+              className="text-[14px] gap-2 py-[7px] px-3 hover:bg-[#f8fbfc]"
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+              Tampilan
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             {/*
               Ganti perusahaan berjalan lewat sini: database yang sedang dibuka
@@ -219,6 +229,7 @@ export function Topbar() {
         onClose={dismissBlocked}
         onGoToForm={goToForm}
       />
+      <AppearanceDialog open={appearanceOpen} onOpenChange={setAppearanceOpen} />
     </header>
   )
 }

@@ -298,6 +298,7 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | | | |____SecondaryTabs.tsx
 | | | | |____SubscriptionWarningBadge.tsx
 | | | | |____Topbar.tsx
+| | | | |____AppearanceDialog.tsx
 | | | | |____WorkspaceLayout.tsx
 | | | |____table/
 | | | | |____BulkActionBar.tsx
@@ -354,6 +355,7 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | |____lib/
 | | |____apiError.ts
 | | |____companyScope.ts
+| | |____appearance.ts
 | | |____companySession.ts
 | | |____constants.ts
 | | |____exportXlsx.ts
@@ -939,6 +941,7 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | |____stores/
 | | |____useAdminAuthStore.ts
 | | |____useAuthStore.ts
+| | |____useAppearanceStore.ts
 | | |____useCompanyStore.ts
 | | |____useTabStore.ts
 | | |____useUnsavedFormsStore.ts

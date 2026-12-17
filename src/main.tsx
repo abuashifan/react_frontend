@@ -6,6 +6,7 @@ import { Toaster } from '@/components/ui/toaster'
 import { router } from '@/router'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { installCompanyScopeReset } from '@/lib/companyScope'
+import { installAppearance } from '@/lib/appearance'
 import './index.css'
 
 /**
@@ -52,6 +53,7 @@ const queryClient = new QueryClient({
 // menampilkan data perusahaan sebelumnya. Dipasang setelah `logout()` di atas
 // supaya muat-ulang halaman tidak dianggap sebagai pergantian perusahaan.
 installCompanyScopeReset(queryClient)
+installAppearance()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
