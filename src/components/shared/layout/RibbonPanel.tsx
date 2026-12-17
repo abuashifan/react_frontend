@@ -87,7 +87,8 @@ export function RibbonPanel() {
   return (
     <div
       className={cn(
-        'no-print fixed left-0 right-0 top-[52px] z-[60] h-[64px] overflow-hidden bg-white border-b border-[#d9e2e5]',
+        // [--font-scale:1]: bilah menu sudah punya ukuran sendiri per lebar layar, jangan ikut pengaturan Tampilan.
+        'no-print fixed left-0 right-0 top-[52px] z-[60] h-[64px] overflow-hidden bg-white border-b border-[#d9e2e5] [--font-scale:1]',
         'transition-all duration-150 ease-out',
         isRibbonOpen
           ? 'translate-y-0 opacity-100 pointer-events-auto'

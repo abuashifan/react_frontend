@@ -89,7 +89,7 @@ export function Topbar() {
   }
 
   return (
-    <header className="fixed top-0 left-0 right-0 h-[52px] bg-[#326273] z-50 flex items-center px-4 gap-2">
+    <header className="fixed top-0 left-0 right-0 h-[52px] bg-[#326273] z-50 flex items-center px-4 gap-2 [--font-scale:1]">
       {/* Logo mark + product name */}
       <div className="flex items-center gap-2 mr-1 md:mr-3 flex-shrink-0">
         <div className="w-6 h-6 2xl:w-7 2xl:h-7 rounded-[6px] bg-[#5c9ead] flex items-center justify-center flex-shrink-0">
