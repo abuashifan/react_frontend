@@ -83,7 +83,8 @@ function PurchaseRequestFormPageContent() {
   const [lineErrors, setLineErrors] = useState<LineItemErrorMap>({})
 
   const status = (pr?.status ?? 'draft') as DocumentStatus
-  const isEditable = isCreate || pr?.status === 'draft'
+  // Disetujui ikut bisa diubah bila backend menandainya (mode Sederhana: permintaan langsung disetujui).
+  const isEditable = isCreate || pr?.status === 'draft' || (pr?.status === 'approved' && pr.is_editable === true)
   const subtotal = lines.reduce((s, l) => s + lineSubtotal(l), 0)
 
   useEffect(() => {
@@ -175,7 +176,7 @@ function PurchaseRequestFormPageContent() {
       actions.push({ id: 'approve', label: 'Approve', variant: 'primary', onClick: () => void handleApprovePR(), isLoading: approve.isPending })
       actions.push({ id: 'reject', label: 'Tolak', variant: 'destructive', onClick: () => void handleReject(), isLoading: reject.isPending })
     }
-    if (['draft', 'submitted'].includes(pr?.status ?? '') && can('purchase.requests.delete')) {
+    if ((['draft', 'submitted'].includes(pr?.status ?? '') || (pr?.status === 'approved' && pr.is_editable === true)) && can('purchase.requests.delete')) {
       actions.push({ id: 'cancel', label: 'Batalkan', variant: 'destructive', onClick: () => void handleCancel(), isLoading: cancel.isPending })
     }
   }
