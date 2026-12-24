@@ -25,7 +25,8 @@ export const goodsReceiptApi = {
   /** PO yang masih bisa diterima barangnya -- untuk pilihan "Dari Purchase Order" di form GR. */
   searchReceivableOrders: async (query: string): Promise<SelectOption<number>[]> => {
     const res = await http.get<unknown, PaginatedResponse<{ id: number; order_number?: string; status: string; vendor?: { name?: string } | null }>>('/purchase/orders', {
-      params: { search: query, per_page: 50, page: 1 },
+      // `receivable`: backend hanya mengirim PO yang masih punya sisa barang untuk diterima.
+      params: { search: query, per_page: 50, page: 1, receivable: 1 },
     })
     return res.data
       .filter((po) => ['confirmed', 'partially_received', 'partially_billed', 'billed'].includes(po.status))
