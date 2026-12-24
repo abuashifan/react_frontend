@@ -36,6 +36,7 @@ export function fromPurchaseRequestResponse(raw: RawPurchaseRequest): PurchaseRe
     requester_id: raw.requester_id ?? null,
     notes: raw.notes ?? null,
     status: raw.status,
+    is_editable: raw.is_editable,
     total_estimated: num(raw.estimated_total),
     lines: (raw.lines ?? []).map(fromLine),
     created_at: raw.created_at,

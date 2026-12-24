@@ -21,6 +21,8 @@ export interface PurchaseRequest {
   requester_id?: number | null
   notes?: string | null
   status: PurchaseRequestStatus
+  /** Dari backend: Draft, atau Disetujui di mode Sederhana tanpa approval, masih boleh diubah. */
+  is_editable?: boolean
   total_estimated: number
   lines: PurchaseRequestLine[]
   created_at: string
@@ -50,6 +52,7 @@ export interface RawPurchaseRequest {
   requester?: { id: number; name: string } | null
   notes?: string | null
   status: PurchaseRequestStatus
+  is_editable?: boolean
   estimated_total: number | string
   lines: RawPurchaseRequestLine[]
   created_at: string
