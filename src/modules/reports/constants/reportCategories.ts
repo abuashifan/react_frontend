@@ -116,6 +116,7 @@ export const REPORT_DOMAINS: ReportDomain[] = [
       { id: 'ar-aging', title: 'Umur Piutang', description: 'Analisis umur piutang per pelanggan', path: '/reports/ar-aging' },
       { id: 'ar-outstanding', title: 'Faktur Belum Lunas', description: 'Daftar faktur penjualan yang belum terbayar', path: '/reports/ar-outstanding' },
       { id: 'ar-customer-summary', title: 'Ringkasan Pelanggan', description: 'Saldo piutang dan net exposure per pelanggan', path: '/reports/ar-customer-summary' },
+      { id: 'ar-settlement-summary', title: 'Rekap Faktur dan Pelunasan', description: 'Per pelanggan: total faktur, dibayar tunai, uang muka, diskon pelunasan, retur, dan sisa', path: '/reports/ar-settlement-summary' },
     ],
   },
   {
@@ -128,6 +129,7 @@ export const REPORT_DOMAINS: ReportDomain[] = [
       { id: 'ap-aging', title: 'Umur Utang', description: 'Analisis umur utang per pemasok', path: '/reports/ap-aging' },
       { id: 'ap-outstanding', title: 'Utang Belum Lunas', description: 'Daftar faktur pembelian yang belum terbayar', path: '/reports/ap-outstanding' },
       { id: 'ap-vendor-summary', title: 'Ringkasan Pemasok', description: 'Saldo utang dan net exposure per pemasok', path: '/reports/ap-vendor-summary' },
+      { id: 'ap-settlement-summary', title: 'Rekap Tagihan dan Pembayaran', description: 'Per pemasok: total tagihan, dibayar tunai, uang muka, diskon pelunasan, retur, dan sisa', path: '/reports/ap-settlement-summary' },
     ],
   },
   {

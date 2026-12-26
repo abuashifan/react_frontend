@@ -14,6 +14,7 @@ const CashFlowDepartmentReportPage = lazy(() => import('./pages/CashFlowDepartme
 const CashByInvoicePeriodReportPage = lazy(() => import('./pages/CashByInvoicePeriodReportPage'))
 const CashBasisIncomeReportPage = lazy(() => import('./pages/CashBasisIncomeReportPage'))
 const AccrualCashBridgePage = lazy(() => import('./pages/AccrualCashBridgePage'))
+const InvoiceSettlementReportPage = lazy(() => import('./pages/InvoiceSettlementReportPage'))
 const RetainedEarningsReportPage = lazy(() => import('./pages/RetainedEarningsReportPage'))
 const EquityChangesReportPage = lazy(() => import('./pages/EquityChangesReportPage'))
 const ProfitLossMultiPeriodPage = lazy(() => import('./pages/ProfitLossMultiPeriodPage'))
@@ -104,5 +105,7 @@ export const reportsRoutes: RouteObject[] = [
   { path: '/reports/ap-outstanding', element: wrap(<ApOutstandingReportPage />, `reports.${reportCategoryForPath('/reports/ap-outstanding')}.view`) },
   { path: '/reports/ar-customer-summary', element: wrap(<ArCustomerSummaryPage />, `reports.${reportCategoryForPath('/reports/ar-customer-summary')}.view`) },
   { path: '/reports/ap-vendor-summary', element: wrap(<ApVendorSummaryPage />, `reports.${reportCategoryForPath('/reports/ap-vendor-summary')}.view`) },
+  { path: '/reports/ar-settlement-summary', element: wrap(<InvoiceSettlementReportPage type="sales" />, `reports.${reportCategoryForPath('/reports/ar-settlement-summary')}.view`) },
+  { path: '/reports/ap-settlement-summary', element: wrap(<InvoiceSettlementReportPage type="purchase" />, `reports.${reportCategoryForPath('/reports/ap-settlement-summary')}.view`) },
   { path: '/reports/:categoryPath', element: wrap(<ReportCategoryPage />, REPORT_VIEW_PERMISSIONS) },
 ]

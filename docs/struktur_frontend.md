@@ -791,6 +791,7 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | | | |____CashByInvoicePeriodReportPage.tsx
 | | | | |____CashBasisIncomeReportPage.tsx
 | | | | |____AccrualCashBridgePage.tsx
+| | | | |____InvoiceSettlementReportPage.tsx
 | | | | |____RetainedEarningsReportPage.tsx
 | | | | |____EquityChangesReportPage.tsx
 | | | | |____ProfitLossMultiPeriodPage.tsx

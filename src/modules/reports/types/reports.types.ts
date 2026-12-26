@@ -644,6 +644,50 @@ export interface AccrualCashBridgeReport {
   no_cash_accounts: boolean
 }
 
+// Rekap Faktur dan Pelunasan — /sales/ar/settlement-summary dan /purchase/ap/settlement-summary.
+export interface SettlementDocument {
+  document_id: number
+  number: string
+  date: string
+  due_date: string | null
+  grand_total: number
+  cash_paid: number
+  deposit_used: number
+  settlement_discount: number
+  returned: number
+  refunded: number
+  outstanding: number
+  overdue: number
+  last_payment_date: string | null
+  days_to_pay: number | null
+}
+
+export interface SettlementTotals {
+  document_count: number
+  settled_count: number
+  grand_total: number
+  cash_paid: number
+  deposit_used: number
+  settlement_discount: number
+  returned: number
+  refunded: number
+  outstanding: number
+  overdue: number
+  average_days_to_pay: number | null
+}
+
+export interface SettlementParty extends SettlementTotals {
+  party_id: number
+  party_name: string
+  documents: SettlementDocument[]
+}
+
+export interface InvoiceSettlementReport {
+  as_of: string
+  totals: SettlementTotals
+  parties: SettlementParty[]
+}
+
 // Financial Summary — backend: { profit_loss, balance_sheet, cash_flow }
 export interface FinancialSummaryReport {
   profit_loss: {
