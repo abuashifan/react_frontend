@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -22,6 +23,7 @@ import { kontakApi } from '@/modules/master-data/services/kontakApi'
 import { coaApi } from '@/modules/master-data/services/coaApi'
 import { salesReceiptSchema, type SalesReceiptFormValues } from '../schemas/salesReceiptSchema'
 import { salesReceiptApi } from '../services/salesReceiptApi'
+import { customerDepositApi } from '../services/customerDepositApi'
 import { RecordNavButtons } from '@/components/shared/form/RecordNavButtons'
 import { DeleteDocumentDialog } from '@/components/shared/document/DeleteDocumentDialog'
 import { useTransactionEditMode } from '@/modules/settings/hooks/useTransactionEditMode'
@@ -63,7 +65,7 @@ function SalesReceiptFormPageContent() {
   const receipt = data?.data
   const { create, update, post, void: voidRec, remove } = useSalesReceiptMutations()
   const { canChange } = useTransactionEditMode()
-  const { closeRecordTab } = useRecordTab()
+  const { closeRecordTab, openRecordTab } = useRecordTab()
 
   const { register, handleSubmit, control, getValues, setValue, setError, watch, reset, formState: { errors, isSubmitting } } = useForm<SalesReceiptFormValues>({
     resolver: zodResolver(salesReceiptSchema),
@@ -84,6 +86,13 @@ function SalesReceiptFormPageContent() {
 
   const customerId = watch('customer_id')
   const { data: openInvoicesData } = useCustomerOpenInvoices(customerId && isEditable ? customerId : undefined)
+  // Uang muka pelanggan yang belum dipakai: kalau faktur dilunasi lewat form ini, kasnya tercatat dua kali.
+  const { data: availableDeposits } = useQuery({
+    queryKey: ['sales', 'customer-deposits', 'available', customerId],
+    queryFn: () => customerDepositApi.listAvailable(customerId as number),
+    enabled: !!customerId && isEditable,
+  })
+  const unusedDeposit = Number(availableDeposits?.data.unapplied_total ?? 0)
   const totalAmount = Number(lines.reduce((sum, line) => sum + line.amount, 0).toFixed(2))
   const totalDiscount = Number(lines.reduce((sum, line) => sum + (line.settlement_discount_amount ?? 0), 0).toFixed(2))
   const totalSettled = Number((totalAmount + totalDiscount).toFixed(2))
@@ -373,6 +382,29 @@ function SalesReceiptFormPageContent() {
           </FormSection>
 
           <div>
+            {isEditable && unusedDeposit > 0 && (
+              <div role="alert" className="mb-3 rounded-lg border border-[#e8c77a] bg-[#fef9e7] p-3 text-[12px] text-[#7a5a00]">
+                <p className="font-semibold">Pelanggan ini punya uang muka {formatCurrency(unusedDeposit)} yang belum dipakai.</p>
+                <p className="mt-0.5">
+                  Kalau fakturnya mau dilunasi dengan uang muka itu, jangan lewat form ini: kasnya sudah tercatat saat uang muka diterima, jadi akan tercatat dua kali.
+                  Buka fakturnya lalu klik <b>Pakai Uang Muka</b>. Form ini hanya untuk uang baru yang diterima.
+                </p>
+                {lines.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {lines.map((line) => (
+                      <button
+                        key={line.sales_invoice_id}
+                        type="button"
+                        onClick={() => openRecordTab({ label: line.invoice_number, path: `/sales/invoices/${line.sales_invoice_id}` })}
+                        className="rounded border border-[#e8c77a] bg-white px-2 py-1 text-[12px] font-medium text-[#7a5a00] hover:bg-[#fffdf5]"
+                      >
+                        Buka {line.invoice_number}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
             <div className="mb-2 flex items-center justify-between">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Faktur Penjualan yang Dibayar</p>
             </div>

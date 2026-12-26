@@ -40,6 +40,9 @@ import type {
   CashBasisRow,
   CashBasisIncomeReport,
   AccrualCashBridgeReport,
+  InvoiceSettlementReport,
+  SettlementTotals,
+  SettlementDocument,
   InvoicePeriodType,
   InvoicePeriodTiming,
   InvoicePeriodKind,
@@ -787,6 +790,52 @@ function adaptAccrualCashBridge(raw: Raw): AccrualCashBridgeReport {
   }
 }
 
+function adaptSettlementTotals(raw: Raw): SettlementTotals {
+  return {
+    document_count: num(raw.document_count),
+    settled_count: num(raw.settled_count),
+    grand_total: num(raw.grand_total),
+    cash_paid: num(raw.cash_paid),
+    deposit_used: num(raw.deposit_used),
+    settlement_discount: num(raw.settlement_discount),
+    returned: num(raw.returned),
+    refunded: num(raw.refunded),
+    outstanding: num(raw.outstanding),
+    overdue: num(raw.overdue),
+    average_days_to_pay: raw.average_days_to_pay == null ? null : num(raw.average_days_to_pay),
+  }
+}
+
+// Rekap Faktur dan Pelunasan per pelanggan/pemasok.
+function adaptInvoiceSettlement(raw: Raw): InvoiceSettlementReport {
+  const filter = asRecord(raw.filter)
+  return {
+    as_of: str(filter.as_of),
+    totals: adaptSettlementTotals(asRecord(raw.totals)),
+    parties: asArray(raw.parties).map((p) => ({
+      party_id: num(p.party_id),
+      party_name: str(p.party_name),
+      ...adaptSettlementTotals(p),
+      documents: asArray(p.documents).map((d): SettlementDocument => ({
+        document_id: num(d.document_id),
+        number: str(d.number),
+        date: str(d.date),
+        due_date: d.due_date == null ? null : str(d.due_date),
+        grand_total: num(d.grand_total),
+        cash_paid: num(d.cash_paid),
+        deposit_used: num(d.deposit_used),
+        settlement_discount: num(d.settlement_discount),
+        returned: num(d.returned),
+        refunded: num(d.refunded),
+        outstanding: num(d.outstanding),
+        overdue: num(d.overdue),
+        last_payment_date: d.last_payment_date == null ? null : str(d.last_payment_date),
+        days_to_pay: d.days_to_pay == null ? null : num(d.days_to_pay),
+      })),
+    })),
+  }
+}
+
 // Uang masuk/keluar menurut periode faktur.
 function adaptTiming(value: unknown): InvoicePeriodTiming | null {
   return value === 'same_month' || value === 'earlier' || value === 'later' ? value : null
@@ -1078,6 +1127,10 @@ export const reportsApi = {
     http
       .get<unknown, ApiResponse<unknown>>('/reports/cash-flow-department', { params })
       .then((res) => adaptResponse(res, adaptCashFlowDepartment)),
+  invoiceSettlement: (type: 'sales' | 'purchase', params: ReportParams) =>
+    http
+      .get<unknown, ApiResponse<unknown>>(type === 'sales' ? '/sales/ar/settlement-summary' : '/purchase/ap/settlement-summary', { params: { start_date: params.start_date, end_date: params.end_date } })
+      .then((res) => adaptResponse(res, adaptInvoiceSettlement)),
   cashBasisIncome: (params: ReportParams) =>
     http
       .get<unknown, ApiResponse<unknown>>('/reports/cash-basis-income', { params: { start_date: params.start_date, end_date: params.end_date } })

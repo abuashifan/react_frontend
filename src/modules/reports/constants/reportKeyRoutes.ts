@@ -44,6 +44,8 @@ export const REPORT_KEY_META: Record<string, { path: string; label: string }> = 
   'ap-outstanding': { path: '/reports/ap-outstanding', label: 'Utang Belum Lunas' },
   'ar-customer-summary': { path: '/reports/ar-customer-summary', label: 'Ringkasan Pelanggan' },
   'ap-vendor-summary': { path: '/reports/ap-vendor-summary', label: 'Ringkasan Pemasok' },
+  'ap-settlement-summary': { path: '/reports/ap-settlement-summary', label: 'Rekap Tagihan dan Pembayaran' },
+  'ar-settlement-summary': { path: '/reports/ar-settlement-summary', label: 'Rekap Faktur dan Pelunasan' },
   stock: { path: '/reports/stock', label: 'Laporan Stok' },
   'inventory-analysis': { path: '/reports/inventory-analysis', label: 'Analisis Inventori' },
   'inventory-aging': { path: '/reports/inventory-aging', label: 'Umur Persediaan' },
