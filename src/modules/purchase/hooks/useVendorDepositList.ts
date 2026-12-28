@@ -35,5 +35,9 @@ export function useVendorDepositMutations() {
     update: useMutation({ mutationFn: ({ id, payload }: { id: number; payload: CreateVendorDepositPayload }) => vendorDepositApi.update(id, payload), onSuccess: invalidate }),
     remove: useMutation({ mutationFn: ({ id, reason }: { id: number; reason?: string }) => vendorDepositApi.remove(id, reason), onSuccess: invalidate }),
     refund: useMutation({ mutationFn: (id: number) => vendorDepositApi.refund(id), onSuccess: invalidate }),
+    allocate: useMutation({
+      mutationFn: ({ depositId, billId, payload }: { depositId: number; billId: number; payload: { amount: number; allocation_date?: string } }) => vendorDepositApi.allocateToBill(depositId, billId, payload),
+      onSuccess: invalidate,
+    }),
   }
 }
