@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import type { FieldValues, UseFormHandleSubmit } from 'react-hook-form'
+import { useEditLock } from '@/hooks/useEditLock'
 import { useRecordTab } from '@/hooks/useRecordTab'
 import { useToast } from '@/hooks/useToast'
 import { useRecordSequence, type AdjacentRecord, type AdjacentRecords } from '@/hooks/useRecordSequence'
@@ -74,10 +75,12 @@ export function useRecordFormNavigation<TValues extends FieldValues>({
   onSaved,
   successMessage,
   onError,
-  canSave = true,
+  canSave: isSaveable = true,
 }: UseRecordFormNavigationOptions<TValues>): RecordFormNavigation {
   const { replaceRecordTab, closeRecordTab } = useRecordTab()
   const { toast } = useToast()
+  const { lockedBy } = useEditLock()
+  const canSave = isSaveable && !lockedBy
 
   const isCreate = !id
   const currentPath = id ? `${basePath}/${id}` : `${basePath}/create`

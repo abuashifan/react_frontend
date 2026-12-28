@@ -3,6 +3,7 @@ import { Check, ChevronsUpDown, Loader2, X } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { useEditLock } from '@/hooks/useEditLock'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { cn } from '@/lib/utils'
 import { recallSelectLabel, rememberSelectLabel } from '@/lib/selectLabelCache'
@@ -80,7 +81,7 @@ export function SearchableSelect({
   onChange,
   onSearch,
   placeholder = 'Ketik untuk mencari...',
-  disabled,
+  disabled: isDisabled,
   error,
   label,
   triggerId,
@@ -90,6 +91,9 @@ export function SearchableSelect({
   flush = false,
   cacheKey,
 }: SearchableSelectProps) {
+  // Tombol hapus pilihan bukan elemen form, jadi tidak ikut mati oleh `fieldset` di FormLayout.
+  const { lockedBy } = useEditLock()
+  const disabled = isDisabled || !!lockedBy
   const companyId = useAuthStore((state) => state.activeCompanyId)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')

@@ -11,6 +11,7 @@ import { SecondaryTabs } from './SecondaryTabs'
 import { MobileNav } from './MobileNav'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { useViewMode } from '@/hooks/useViewMode'
+import { EditLockGate } from '@/components/shared/document/EditLockGate'
 
 interface AppShellProps {
   children: React.ReactNode
@@ -79,7 +80,7 @@ export function AppShell({ children }: AppShellProps) {
         className="fixed left-0 right-0 min-h-0 overflow-hidden"
         style={{ top: contentTop, bottom: showMobileNav ? 'calc(56px + env(safe-area-inset-bottom, 0px))' : 0 }}
       >
-        {children}
+        <EditLockGate>{children}</EditLockGate>
       </main>
 
       {showMobileNav && <MobileNav />}

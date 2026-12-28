@@ -105,6 +105,7 @@ export function vendorBillPrint(b: VendorBill): TransactionPrintData {
     status: b.status,
     party: contactParty('Pemasok', b.vendor),
     meta: [
+      ...(b.vendor_invoice_number ? [{ label: 'No. Faktur Pemasok', value: b.vendor_invoice_number }] : []),
       { label: 'Tanggal', value: printDate(b.date) },
       { label: 'Jatuh tempo', value: printDate(b.due_date) },
       ...(b.purchase_order_number ? [{ label: 'No. Pesanan', value: b.purchase_order_number }] : []),

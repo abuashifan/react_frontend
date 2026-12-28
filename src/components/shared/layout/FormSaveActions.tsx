@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button'
+import { useEditLock } from '@/hooks/useEditLock'
 
 interface FormSaveActionsProps {
   onCancel: () => void
@@ -25,13 +26,15 @@ export function FormSaveActions({
   hideSave,
   children,
 }: FormSaveActionsProps) {
+  const { lockedBy } = useEditLock()
+
   return (
     <>
-      {children}
+      {!lockedBy && children}
       <Button variant="outline" className="h-8 text-[13px]" onClick={onCancel}>
         {cancelLabel}
       </Button>
-      {!hideSave && (
+      {!hideSave && !lockedBy && (
         <Button
           className="bg-[#e39774] hover:bg-[#d4845e] h-8 text-[13px]"
           onClick={onSave}

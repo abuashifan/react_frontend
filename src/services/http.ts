@@ -2,6 +2,7 @@ import axios from 'axios'
 import type { AxiosInstance } from 'axios'
 import type { ApiError } from '@/types/api.types'
 import { useAuthStore } from '@/stores/useAuthStore'
+import { editLockTokenForUrl } from '@/lib/editLocks'
 import { notifyFeatureNotInPlan } from '@/lib/upgradeToast'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -206,6 +207,10 @@ http.interceptors.request.use((config) => {
   if (token) config.headers['Authorization'] = `Bearer ${token}`
   if (activeCompanyId) config.headers['X-Company-ID'] = String(activeCompanyId)
 
+  // Bukti bahwa formulir dokumen ini memang sedang dipegang browser ini.
+  const editLockToken = (config.method ?? 'get').toLowerCase() === 'get' ? null : editLockTokenForUrl(config.url)
+  if (editLockToken) config.headers['X-Edit-Lock'] = editLockToken
+
   return config
 })
 
@@ -267,7 +272,10 @@ http.interceptors.response.use(
     }
 
     // Maintenance mode — redirect globally (affects all users)
-    if (status === 503 || headers?.['x-maintenance-mode'] === 'true') {
+    // Pemeriksaan kunci formulir berjalan di latar belakang; jangan sampai ia yang
+    // memindahkan pengguna dari form yang sedang diisi.
+    const isBackgroundCheck = error.config?.url === '/edit-locks'
+    if (!isBackgroundCheck && (status === 503 || headers?.['x-maintenance-mode'] === 'true')) {
       window.location.href = '/maintenance'
       return Promise.reject(responseError)
     }

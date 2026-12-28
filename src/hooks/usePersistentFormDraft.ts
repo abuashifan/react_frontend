@@ -9,11 +9,14 @@ import {
 import { useLocation } from 'react-router-dom'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { forgetFormDraftPath, rememberFormDraftPath } from '@/lib/formDraftStorage'
+import { useEditLock } from '@/hooks/useEditLock'
 import { useUnsavedFormTracker } from '@/hooks/useUnsavedFormTracker'
 
 interface StoredFormDraft<TFormValues extends FieldValues, TExtra> {
   version: number
   savedAt: string
+  /** `updated_at` dokumen di server saat draft ditulis; kosong untuk form baru. */
+  documentVersion?: string | null
   values: TFormValues
   extra?: TExtra
 }
@@ -72,12 +75,14 @@ export function usePersistentFormDraft<TFormValues extends FieldValues, TExtra =
   reset,
   extra,
   onRestoreExtra,
-  enabled = true,
+  enabled: isFormEditable = true,
   autoRestore = true,
   debounceMs = 600,
   version = 1,
 }: UsePersistentFormDraftOptions<TFormValues, TExtra>): PersistentFormDraftControls {
   const activeCompanyId = useAuthStore((state) => state.activeCompanyId)
+  const { lockedBy, isChecking, documentVersion } = useEditLock()
+  const enabled = isFormEditable && !lockedBy && !isChecking
   const { pathname } = useLocation()
   const watchedValues = useWatch({ control }) as TFormValues
   const isRestoringRef = useRef(false)
@@ -121,6 +126,13 @@ export function usePersistentFormDraft<TFormValues extends FieldValues, TExtra =
       return false
     }
 
+    // Dokumennya sudah diubah (mis. oleh pengguna lain) sejak draft ini ditulis:
+    // memulihkannya akan menimpa perubahan itu dengan isi lama.
+    if (draft.documentVersion && documentVersion && draft.documentVersion !== documentVersion) {
+      clearDraft()
+      return false
+    }
+
     isRestoringRef.current = true
     reset(draft.values)
     if (draft.extra !== undefined) {
@@ -133,7 +145,7 @@ export function usePersistentFormDraft<TFormValues extends FieldValues, TExtra =
       isRestoringRef.current = false
     }, 0)
     return true
-  }, [enabled, onRestoreExtra, reset, storageKey, version])
+  }, [clearDraft, documentVersion, enabled, onRestoreExtra, reset, storageKey, version])
 
   const discardDraft = useCallback(() => {
     clearDraft()
@@ -141,8 +153,14 @@ export function usePersistentFormDraft<TFormValues extends FieldValues, TExtra =
 
   useEffect(() => {
     if (!enabled || !autoRestore || restoredKeyRef.current === storageKey) return
-    restoredKeyRef.current = storageKey
-    restoreDraft()
+    // Halaman mengisi baris dokumen dari server lewat timer 0 ms miliknya. Draft
+    // harus dipulihkan SESUDAH itu; kalau tidak, perubahan baris yang diketik
+    // sebelum berpindah tab tertimpa isi server.
+    const timer = window.setTimeout(() => {
+      restoredKeyRef.current = storageKey
+      restoreDraft()
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [autoRestore, enabled, restoreDraft, storageKey])
 
   useEffect(() => {
@@ -152,6 +170,7 @@ export function usePersistentFormDraft<TFormValues extends FieldValues, TExtra =
       const draft: StoredFormDraft<TFormValues, TExtra> = {
         version,
         savedAt: new Date().toISOString(),
+        documentVersion,
         values: getValues(),
       }
 
@@ -170,7 +189,7 @@ export function usePersistentFormDraft<TFormValues extends FieldValues, TExtra =
     }, debounceMs)
 
     return () => window.clearTimeout(timer)
-  }, [debounceMs, enabled, extra, getValues, pathname, storageKey, version, watchedValues])
+  }, [debounceMs, documentVersion, enabled, extra, getValues, pathname, storageKey, version, watchedValues])
 
   return {
     hasDraft,

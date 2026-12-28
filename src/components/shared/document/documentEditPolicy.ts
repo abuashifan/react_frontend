@@ -30,3 +30,10 @@ export function documentReadOnlyReason(status?: DocumentStatus): string {
   if (!status) return DEFAULT_REASON
   return READ_ONLY_REASONS[status] ?? DEFAULT_REASON
 }
+
+/** Alasan read-only saat formulir sedang dibuka di tempat lain. */
+export function editLockReason(holder: { name: string; is_self: boolean }): string {
+  return holder.is_self
+    ? 'Formulir ini sedang Anda buka di perangkat atau tab browser lain, jadi di sini hanya bisa dibaca. Untuk mengedit di sini, tutup formulir ini lalu buka lagi.'
+    : `Sedang dibuka oleh ${holder.name}, jadi hanya bisa dibaca. Begitu formulirnya ditutup, Anda bisa mengedit di sini.`
+}

@@ -135,6 +135,7 @@ function VendorBillFormPageContent() {
     if (bill) {
       reset({
         bill_number: bill.number,
+        vendor_invoice_number: bill.vendor_invoice_number ?? '',
         vendor_id: bill.vendor_id,
         date: toDateInputValue(bill.date),
         due_date: toDateInputValue(bill.due_date),
@@ -174,6 +175,7 @@ function VendorBillFormPageContent() {
     if (bill) {
       reset({
         bill_number: bill.number,
+        vendor_invoice_number: bill.vendor_invoice_number ?? '',
         vendor_id: bill.vendor_id,
         date: toDateInputValue(bill.date),
         due_date: toDateInputValue(bill.due_date),
@@ -424,6 +426,11 @@ function VendorBillFormPageContent() {
               <Label htmlFor="bill_number" className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">No. Faktur</Label>
               <Input {...register('bill_number')} id="bill_number" disabled={!isEditable} placeholder="Otomatis (kosongkan)" className={cn('h-9 text-[13px] tabular-nums', fieldErrorClass(errors.bill_number))} />
               <FieldError message={errors.bill_number?.message} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="vendor_invoice_number" className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">No. Faktur Pemasok</Label>
+              <Input {...register('vendor_invoice_number')} id="vendor_invoice_number" disabled={!isEditable} placeholder="Sesuai faktur dari pemasok" className={cn('h-9 text-[13px] tabular-nums', fieldErrorClass(errors.vendor_invoice_number))} />
+              <FieldError message={errors.vendor_invoice_number?.message} />
             </div>
             <div className="flex flex-col gap-1">
               <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Pemasok <span className="text-red-500">*</span></Label>
