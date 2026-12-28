@@ -17,7 +17,7 @@ import { FieldError } from '@/components/shared/form/FieldError'
 import { useToast } from '@/hooks/useToast'
 import { usePermission } from '@/hooks/usePermission'
 import { applyApiValidationErrors, getApiErrorMessage, getApiLineErrors, type LineItemErrorMap } from '@/lib/apiError'
-import { cn, fieldErrorClass, todayInputValue } from '@/lib/utils'
+import { cn, fieldErrorClass, todayInputValue, toDateInputValue } from '@/lib/utils'
 import { usePurchaseRequest, usePurchaseRequestMutations } from '../hooks/usePurchaseRequestList'
 import { toPurchaseRequestPayload } from '../services/purchaseRequestAdapter'
 import { ProductPickerDialog } from '@/modules/master-data/components/ProductPickerDialog'
@@ -89,7 +89,7 @@ function PurchaseRequestFormPageContent() {
 
   useEffect(() => {
     if (pr) {
-      reset({ date: pr.date, department_id: pr.department_id, notes: pr.notes ?? '' })
+      reset({ date: toDateInputValue(pr.date), department_id: pr.department_id, notes: pr.notes ?? '' })
       setLines(pr.lines.map((l) => ({
         product_id: l.product_id,
         product: l.product ?? null,

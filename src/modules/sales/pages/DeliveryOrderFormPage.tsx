@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { salesReturnApi } from '../services/salesReturnApi'
 import { salesInvoiceApi } from '../services/salesInvoiceApi'
 import { useSourceDocuments } from '@/components/shared/document/useSourceDocuments'
+import { createdDocumentMessage } from '@/components/shared/document/createdDocumentMessage'
 import { deliveryOrderSources } from '../services/salesSourceApi'
 import { useParams, useLocation } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
@@ -210,16 +211,16 @@ function DeliveryOrderFormPageContent() {
   const handleCreateInvoice = async () => {
     try {
       const res = await salesInvoiceApi.createFromDeliveryOrder(Number(id))
-      const created = res.data as unknown as { id: number; number?: string; return_number?: string; invoice_number?: string }
-      toast.success('Faktur Penjualan dibuat sebagai draft.')
+      const created = res.data as unknown as { id: number; status?: string; number?: string; return_number?: string; invoice_number?: string }
+      toast.success(createdDocumentMessage('Faktur Penjualan', created.status))
       openFollowUpTab({ label: created.number ?? created.return_number ?? created.invoice_number ?? 'Faktur Penjualan', path: `/sales/invoices/${created.id}` })
     } catch (followUpError) { toast.error(getApiErrorMessage(followUpError, 'Gagal membuat faktur penjualan.')) }
   }
   const handleCreateReturn = async () => {
     try {
       const res = await salesReturnApi.createFromDeliveryOrder(Number(id))
-      const created = res.data as unknown as { id: number; number?: string; return_number?: string; invoice_number?: string }
-      toast.success('Retur Penjualan dibuat sebagai draft.')
+      const created = res.data as unknown as { id: number; status?: string; number?: string; return_number?: string; invoice_number?: string }
+      toast.success(createdDocumentMessage('Retur Penjualan', created.status))
       openFollowUpTab({ label: created.number ?? created.return_number ?? created.invoice_number ?? 'Retur Penjualan', path: `/sales/returns/${created.id}` })
     } catch (followUpError) { toast.error(getApiErrorMessage(followUpError, 'Gagal membuat retur penjualan.')) }
   }

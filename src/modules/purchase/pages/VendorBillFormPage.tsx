@@ -10,6 +10,7 @@ import { FormSummary } from '@/components/shared/form/FormSummary'
 import { LineItemsTable, type LineItemColumn, FLUSH_INPUT_CLASS } from '@/components/shared/form/LineItemsTable'
 import { AmountInput } from '@/components/shared/form/AmountInput'
 import { DocumentActionBar, type DocumentActionButton } from '@/components/shared/document/DocumentActionBar'
+import { createdDocumentMessage } from '@/components/shared/document/createdDocumentMessage'
 import { DocumentLockedBanner } from '@/components/shared/document/DocumentLockedBanner'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
 import { ConfirmDialog } from '@/components/shared/document/ConfirmDialog'
@@ -268,8 +269,8 @@ function VendorBillFormPageContent() {
   const handleCreateReturn = async () => {
     try {
       const res = await purchaseReturnApi.createFromBill(Number(id))
-      const created = res.data as unknown as { id: number; number?: string; return_number?: string; invoice_number?: string }
-      toast.success('Retur Pembelian dibuat sebagai draft.')
+      const created = res.data as unknown as { id: number; status?: string; number?: string; return_number?: string; invoice_number?: string }
+      toast.success(createdDocumentMessage('Retur Pembelian', created.status))
       openFollowUpTab({ label: created.number ?? created.return_number ?? created.invoice_number ?? 'Retur Pembelian', path: `/purchase/returns/${created.id}` })
     } catch (followUpError) { toast.error(getApiErrorMessage(followUpError, 'Gagal membuat retur pembelian.')) }
   }
