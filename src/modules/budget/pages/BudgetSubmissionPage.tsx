@@ -5,6 +5,8 @@ import { WorkspaceLayout } from '@/components/shared/layout/WorkspaceLayout'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { PermissionGuard } from '@/components/shared/PermissionGuard'
+import { editLockReason } from '@/components/shared/document/documentEditPolicy'
+import { useEditLock } from '@/hooks/useEditLock'
 import { useRecordTab } from '@/hooks/useRecordTab'
 import { useToast } from '@/hooks/useToast'
 import { getApiErrorMessage } from '@/lib/apiError'
@@ -42,10 +44,11 @@ function BudgetSubmissionPageContent() {
   })
   const submission = data?.data
 
-  const isEditable = submission?.status === 'draft' || submission?.status === 'rejected'
+  const { lockedBy } = useEditLock()
+  const isEditable = !lockedBy && (submission?.status === 'draft' || submission?.status === 'rejected')
   // Anggaran yang sudah disetujui bersifat immutable; satu-satunya jalan
   // mengubahnya adalah membuat versi baru lewat revisi.
-  const canRevise = submission?.status === 'approved'
+  const canRevise = !lockedBy && submission?.status === 'approved'
 
   const { openRecordTab } = useRecordTab()
   const { toast } = useToast()
@@ -97,6 +100,12 @@ function BudgetSubmissionPageContent() {
 
         {submission && (
           <>
+            {lockedBy && (
+              <div role="status" className="rounded-md border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-[12px] text-[#92400e]">
+                {editLockReason(lockedBy)}
+              </div>
+            )}
+
             {/* Header info */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-lg border border-[#e2e8f0] bg-white px-4 py-3">

@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/hooks/useToast'
+import { useEditLock } from '@/hooks/useEditLock'
 import { usePermission } from '@/hooks/usePermission'
 import { useUnsavedFormTracker } from '@/hooks/useUnsavedFormTracker'
 import { cn, fieldErrorClass, formatCurrency, formatDate, toDateInputValue, todayInputValue } from '@/lib/utils'
@@ -190,6 +191,7 @@ function FixedAssetFormPageContent() {
   const formValues = useMemo(() => mapAssetToForm(asset), [asset])
   const status = asset?.status ?? 'draft'
   const hasPostedDepreciation = (asset?.schedules ?? []).some((schedule) => schedule.status === 'posted')
+  const { lockedBy } = useEditLock()
   const isEditable = isCreate || (!hasPostedDepreciation && !['disposed', 'partially_disposed', 'fully_depreciated'].includes(status))
   const isFinancialLocked = !isCreate && ['capitalized', 'active'].includes(status)
   const isOpeningAsset = asset?.source_type === 'opening_import'
@@ -420,19 +422,19 @@ function FixedAssetFormPageContent() {
     <>
       <StatusBadge status={status} />
       <RecordNavButtons {...navProps} isBusy={isSubmitting} />
-      {isEditable && can(isCreate ? 'fixed_assets.assets.create' : 'fixed_assets.assets.edit') && (
+      {isEditable && !lockedBy && can(isCreate ? 'fixed_assets.assets.create' : 'fixed_assets.assets.edit') && (
         <Button type="button" variant="outline" className="h-8 px-4 text-[13px]" disabled={isSubmitting || mutations.create.isPending || mutations.update.isPending} onClick={saveAndClose}>
           {isSubmitting ? 'Menyimpan...' : 'Simpan & Tutup'}
         </Button>
       )}
-      {canCapitalize && (
+      {canCapitalize && !lockedBy && (
         <PermissionGuard permission="fixed_assets.assets.approve">
           <Button type="button" className="h-8 bg-[#e39774] px-4 text-[13px] hover:bg-[#d4845e]" onClick={() => setCapitalizeOpen(true)}>
             Kapitalisasi
           </Button>
         </PermissionGuard>
       )}
-      {canDispose && (
+      {canDispose && !lockedBy && (
         <PermissionGuard permission="fixed_assets.disposal.approve">
           <Button type="button" variant="outline" className="h-8 border-red-200 px-4 text-[13px] text-red-700 hover:bg-red-50" onClick={() => setDisposeOpen(true)}>
             Pelepasan

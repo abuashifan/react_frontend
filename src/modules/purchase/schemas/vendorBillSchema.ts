@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 export const vendorBillSchema = z.object({
   bill_number: z.string().nullable().optional(),
+  vendor_invoice_number: z.string().max(190, 'Maksimal 190 karakter').nullable().optional(),
   vendor_id: z.number({ message: 'Pemasok wajib dipilih' }),
   date: z.string().min(1, 'Tanggal wajib diisi'),
   due_date: z.string().optional(),

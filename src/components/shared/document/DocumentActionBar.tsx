@@ -2,6 +2,7 @@ import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FixedBottomBar } from '@/components/shared/layout/FixedBottomBar'
 import { DocumentStatusBadge } from './DocumentStatusBadge'
+import { useEditLock } from '@/hooks/useEditLock'
 import { usePermission } from '@/hooks/usePermission'
 import { cn } from '@/lib/utils'
 import type { DocumentStatus } from '@/types/common.types'
@@ -29,6 +30,9 @@ interface DocumentActionBarProps {
   placement?: 'bottom' | 'header'
 }
 
+/** Aksi yang tetap boleh saat formulir sedang dibuka pengguna lain: tidak mengubah dokumennya. */
+const READ_ONLY_ACTION_IDS = new Set(['print'])
+
 function buttonClass(variant: DocumentActionButton['variant']) {
   if (variant === 'primary') {
     return 'border-0 bg-[#e39774] text-white shadow-[0_2px_6px_rgba(227,151,116,0.3)] hover:bg-[#d4845e]'
@@ -45,7 +49,10 @@ function buttonClass(variant: DocumentActionButton['variant']) {
 /** Document action bar with permission-aware buttons. Renders as a fixed bottom bar or inline header actions. */
 export function DocumentActionBar({ documentStatus, documentNumber, actions, placement = 'bottom' }: DocumentActionBarProps) {
   const { can } = usePermission()
-  const visibleActions = actions.filter((action) => !action.permission || can(action.permission))
+  const { lockedBy } = useEditLock()
+  const visibleActions = actions.filter(
+    (action) => (!action.permission || can(action.permission)) && (!lockedBy || READ_ONLY_ACTION_IDS.has(action.id)),
+  )
   const hasLoading = visibleActions.some((action) => action.isLoading)
 
   if (visibleActions.length === 0) return null

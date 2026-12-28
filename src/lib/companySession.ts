@@ -1,4 +1,5 @@
 import { authApi } from '@/modules/auth/services/authApi'
+import { releaseAllEditLocks } from '@/services/editLockApi'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useCompanyStore } from '@/stores/useCompanyStore'
 import { useTabStore } from '@/stores/useTabStore'
@@ -77,6 +78,8 @@ export function focusFormTab(path: string): boolean {
 
 /** Tutup perusahaan aktif; sesi login tetap hidup. Panggil hanya setelah lolos penjaga form. */
 export function closeDatabase(): void {
+  // Sebelum id perusahaan dikosongkan: pelepasan kunci butuh id itu.
+  void releaseAllEditLocks()
   useUnsavedFormsStore.getState().clearAll()
   useCompanyStore.getState().clearCompany()
   // Perubahan id inilah yang memicu pengosongan cache query dan penutupan tab.
@@ -85,6 +88,9 @@ export function closeDatabase(): void {
 
 /** Akhiri sesi login. Galat jaringan diabaikan — state klien tetap harus bersih. */
 export async function logoutFromApp(): Promise<void> {
+  // Sebelum logout: sesudahnya token login sudah tidak berlaku.
+  await releaseAllEditLocks()
+
   try {
     await authApi.logout()
   } catch {

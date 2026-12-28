@@ -21,6 +21,8 @@ export interface VendorBillLine {
 export interface VendorBill {
   id: number
   number: string
+  /** Nomor pada faktur yang dicetak pemasok. */
+  vendor_invoice_number: string | null
   date: string
   due_date?: string | null
   vendor_id: number
@@ -86,6 +88,8 @@ export interface VendorBillLinePayload {
 export interface CreateVendorBillPayload {
   /** Kosong = nomor otomatis; diisi = nomor kustom (harus unik). */
   bill_number?: string | null
+  /** Tidak boleh sama dengan tagihan lain dari pemasok yang sama. */
+  vendor_invoice_number?: string | null
   vendor_id: number
   bill_date: string
   due_date?: string | null
@@ -120,6 +124,7 @@ export interface RawVendorBillLine {
 export interface RawVendorBill {
   id: number
   bill_number: string
+  vendor_invoice_number?: string | null
   bill_date: string
   due_date?: string | null
   vendor_id: number

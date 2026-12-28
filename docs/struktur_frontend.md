@@ -259,6 +259,7 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | | | |____DeleteDocumentDialog.tsx
 | | | | |____DocumentActionBar.tsx
 | | | | |____DocumentLockedBanner.tsx
+| | | | |____EditLockGate.tsx
 | | | | |____documentEditPolicy.ts
 | | | | |____DocumentStatusBadge.tsx
 | | | | |____SystemGeneratedBadge.tsx
@@ -336,6 +337,7 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | |____useCompanySession.ts
 | | |____useCompanySettings.ts
 | | |____useDocumentActions.ts
+| | |____useEditLock.ts
 | | |____useIsMobile.ts
 | | |____useIsPrinting.ts
 | | |____useListSort.ts
@@ -358,6 +360,7 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | |____appearance.ts
 | | |____companySession.ts
 | | |____constants.ts
+| | |____editLocks.ts
 | | |____exportXlsx.ts
 | | |____formDraftStorage.ts
 | | |____terbilang.ts
@@ -940,6 +943,7 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | | |____reportsRibbon.legacy.ts
 | |____services/
 | | |____adminHttp.ts
+| | |____editLockApi.ts
 | | |____http.ts
 | |____stores/
 | | |____useAdminAuthStore.ts
@@ -975,6 +979,7 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 |---|---|---|
 | `components/shared/table/tableSort.ts` | Tipe `SortState` + siklus asc→desc→default dan mapping ke `sort_by`/`sort_direction` | `DataTable`, `useListSort` |
 | `hooks/useListSort.ts` | State sorting halaman daftar; hasilnya disebar ke params query | `DataTable.sort` / `onSortChange` |
+| `shared/document/EditLockGate.tsx` + `hooks/useEditLock.ts` + `lib/editLocks.ts` + `services/editLockApi.ts` | Kunci formulir: yang membuka lebih dulu mengedit, pengguna lain hanya membaca. Kunci mengikuti tab yang terbuka, bukan komponen halaman | `AppShell`; dibaca `FormLayout`, `DocumentActionBar`, `FormSaveActions`, `useRecordFormNavigation`, `usePersistentFormDraft`, `SearchableSelect` |
 | `hooks/useBulkVoid.ts` | Alur void massal: saring dokumen eligible, konfirmasi, `allSettled`, rangkuman toast | `BulkActionBar`, `VoidConfirmDialog` |
 | `lib/exportXlsx.ts` | Penulis .xlsx satu-sheet tanpa dependency (ZIP store + SpreadsheetML); `toExcelDate()`/`toExcelNumber()` menormalkan nilai backend jadi tanggal & angka asli | `ListExportButton`, `ReportExportButton`, `BudgetAnalysisPage` |
 | `components/shared/auth/AuthCard.tsx` | Kartu satu kolom untuk layar di luar login: lupa/atur ulang kata sandi dan terima undangan | `ForgotPasswordPage`, `ResetPasswordPage`, `AcceptInvitationPage` |

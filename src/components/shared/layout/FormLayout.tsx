@@ -1,8 +1,9 @@
 import { useNavigate } from 'react-router-dom'
-import { ChevronRight, Eye } from 'lucide-react'
+import { ChevronRight, Eye, Lock } from 'lucide-react'
 import { DocumentStatusBadge } from '@/components/shared/document/DocumentStatusBadge'
 import { SystemGeneratedBadge } from '@/components/shared/document/SystemGeneratedBadge'
-import { documentReadOnlyReason } from '@/components/shared/document/documentEditPolicy'
+import { documentReadOnlyReason, editLockReason } from '@/components/shared/document/documentEditPolicy'
+import { useEditLock } from '@/hooks/useEditLock'
 import { cn } from '@/lib/utils'
 import type { BreadcrumbItem, DocumentStatus } from '@/types/common.types'
 
@@ -63,6 +64,8 @@ export function FormLayout({
   headerActions,
   children,
 }: FormLayoutProps) {
+  const { lockedBy } = useEditLock()
+
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       {/* Document header */}
@@ -89,13 +92,22 @@ export function FormLayout({
         )}
       >
         <div className="max-w-[1200px]">
-          {readOnly && (
+          {lockedBy && (
+            <div role="status" className="mb-3 flex items-center gap-2.5 rounded-lg border border-[#fde68a] bg-[#fffbeb] px-4 py-2.5 text-[#92400e]">
+              <Lock className="h-4 w-4 shrink-0" />
+              <p className="text-[12px]">{editLockReason(lockedBy)}</p>
+            </div>
+          )}
+          {readOnly && !lockedBy && (
             <div className="mb-3 flex items-center gap-2.5 rounded-lg border border-[#cbd5e1] bg-[#f8fafc] px-4 py-2.5 text-[#475569]">
               <Eye className="h-4 w-4 shrink-0" />
               <p className="text-[12px]">{readOnlyReason ?? documentReadOnlyReason(status)}</p>
             </div>
           )}
-          {children}
+          {/* `fieldset` mematikan semua input dan tombol di dalamnya sekaligus. */}
+          <fieldset disabled={!!lockedBy} className="contents">
+            {children}
+          </fieldset>
         </div>
       </div>
 

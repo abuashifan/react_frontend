@@ -48,6 +48,7 @@ export function fromVendorBillResponse(raw: RawVendorBill): VendorBill {
   return {
     id: raw.id,
     number: raw.bill_number,
+    vendor_invoice_number: raw.vendor_invoice_number ?? null,
     date: raw.bill_date,
     due_date: raw.due_date ?? null,
     vendor_id: raw.vendor_id,
@@ -94,11 +95,12 @@ function toLinePayload(line: VendorBillLineInput): VendorBillLinePayload {
 
 /** Form UI → payload backend. `date` → `bill_date`, diskon/pajak line → kontrak backend. */
 export function toVendorBillPayload(
-  values: { bill_number?: string | null; vendor_id: number; date: string; due_date?: string; payment_term_id?: number | null; applied_vendor_deposit_amount?: number | null; notes?: string },
+  values: { bill_number?: string | null; vendor_invoice_number?: string | null; vendor_id: number; date: string; due_date?: string; payment_term_id?: number | null; applied_vendor_deposit_amount?: number | null; notes?: string },
   lines: VendorBillLineInput[],
 ): CreateVendorBillPayload {
   return {
     bill_number: values.bill_number?.trim() || null,
+    vendor_invoice_number: values.vendor_invoice_number?.trim() || null,
     vendor_id: values.vendor_id,
     bill_date: values.date,
     due_date: values.due_date || null,
