@@ -43,6 +43,7 @@ import { applyApiValidationErrors, getApiErrorMessage, isApiNotFound, getApiLine
 import { NotFoundPage, ServerErrorPage } from '@/modules/errors/ErrorPage'
 import { useRecordTab } from '@/hooks/useRecordTab'
 import { DeleteDocumentDialog } from '@/components/shared/document/DeleteDocumentDialog'
+import { VendorDepositAllocationDialog } from '../components/VendorDepositAllocationDialog'
 import { useTransactionEditMode } from '@/modules/settings/hooks/useTransactionEditMode'
 import { DocumentHistoryButton } from '@/modules/accounting/components/DocumentHistoryButton'
 import { DocumentPrintDialog } from '@/components/shared/print/DocumentPrintDialog'
@@ -112,6 +113,7 @@ function VendorBillFormPageContent() {
   // Mode open: tagihan approved/posted dibuka untuk diedit lewat tombol Edit.
   const [editing, setEditing] = useState(false)
   const [confirmAction, setConfirmAction] = useState<'approve' | 'post' | null>(null)
+  const [depositOpen, setDepositOpen] = useState(false)
 
   const depositVendorId = bill?.vendor_id ?? vendorId ?? null
   const { data: depositSummary, isLoading: isDepositSummaryLoading } = useQuery({
@@ -273,6 +275,11 @@ function VendorBillFormPageContent() {
   }
   const actions: DocumentActionButton[] = []
   if (isCreate && sourceDocs.available) actions.push({ id: 'from_source', label: 'Ambil dari Dokumen', variant: 'neutral', onClick: sourceDocs.open })
+  // Uang muka pemasok yang masih bersisa bisa dipakai untuk tagihan yang sudah diposting dan belum lunas.
+  const canUseDeposit = !isCreate && !!bill && ['posted', 'partially_paid'].includes(bill.status) && Number(bill.balance_due) > 0 && can('purchase.deposits.approve')
+  if (canUseDeposit && Number(depositSummary?.data.unapplied_total ?? 0) > 0) {
+    actions.push({ id: 'use_deposit', label: 'Pakai Uang Muka', variant: 'secondary', onClick: () => setDepositOpen(true) })
+  }
   if (!isCreate && ['posted', 'partially_paid', 'paid'].includes(bill?.status ?? '') && can('purchase.returns.create')) {
     actions.push({ id: 'create_return', label: 'Buat Retur', variant: 'secondary', onClick: () => void handleCreateReturn() })
   }
@@ -507,6 +514,14 @@ function VendorBillFormPageContent() {
         </div>
       <ProductPickerDialog {...productPicker.dialogProps} />
       </FormLayout>
+      {bill && (
+        <VendorDepositAllocationDialog
+          mode="bill"
+          open={depositOpen}
+          onClose={() => setDepositOpen(false)}
+          bill={{ id: bill.id, number: bill.number, vendor_id: bill.vendor_id, balance_due: Number(bill.balance_due), purchase_order_id: bill.purchase_order_id ?? null }}
+        />
+      )}
       <DeleteDocumentDialog isOpen={isDeleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={(reason) => void handleDelete(reason)} documentNumber={bill?.number ?? ''} hasEffects={bill?.status !== 'draft' && bill?.status !== 'approved'} isLoading={remove.isPending} />
       <VoidConfirmDialog isOpen={isVoidOpen} onClose={() => setVoidOpen(false)} onConfirm={(reason) => void handleVoid(reason)} documentNumber={bill?.number ?? ''} isLoading={voidBill.isPending} />
       <ConfirmDialog

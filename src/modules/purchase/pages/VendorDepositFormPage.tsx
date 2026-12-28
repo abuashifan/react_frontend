@@ -24,6 +24,7 @@ import { kontakApi } from '@/modules/master-data/services/kontakApi'
 import { coaApi } from '@/modules/master-data/services/coaApi'
 import { vendorDepositSchema, type VendorDepositFormValues } from '../schemas/vendorDepositSchema'
 import { vendorDepositApi } from '../services/vendorDepositApi'
+import { VendorDepositAllocationDialog } from '../components/VendorDepositAllocationDialog'
 import { RecordNavButtons } from '@/components/shared/form/RecordNavButtons'
 import { useRecordFormNavigation } from '@/hooks/useRecordFormNavigation'
 import type { DocumentStatus } from '@/types/common.types'
@@ -51,6 +52,7 @@ function VendorDepositFormPageContent() {
   const [printOpen, setPrintOpen] = useState(false)
   const [isVoidOpen, setVoidOpen] = useState(false)
   const [isDeleteOpen, setDeleteOpen] = useState(false)
+  const [allocateOpen, setAllocateOpen] = useState(false)
   // Mode open: dokumen yang sudah berefek dibuka untuk diedit lewat tombol Edit.
   const [editing, setEditing] = useState(false)
 
@@ -149,6 +151,9 @@ function VendorDepositFormPageContent() {
     if (deposit?.status === 'draft' && can('purchase.deposits.approve')) {
       actions.push({ id: 'post', label: 'Post', variant: 'primary', onClick: () => void handlePost(), isLoading: post.isPending })
     }
+    if (deposit && ['posted', 'partially_allocated'].includes(deposit.status) && Number(deposit.remaining_amount) > 0 && can('purchase.deposits.approve')) {
+      actions.push({ id: 'allocate', label: 'Alokasikan ke Tagihan', variant: 'primary', onClick: () => setAllocateOpen(true) })
+    }
     if (deposit?.status === 'posted' && can('purchase.deposits.delete')) {
       actions.push({ id: 'void', label: 'Void', variant: 'destructive', onClick: () => setVoidOpen(true) })
     }
@@ -223,6 +228,14 @@ function VendorDepositFormPageContent() {
         </div>
       </FormLayout>
 
+      {deposit && (
+        <VendorDepositAllocationDialog
+          mode="deposit"
+          open={allocateOpen}
+          onClose={() => setAllocateOpen(false)}
+          deposit={{ id: deposit.id, number: deposit.number, vendor_id: deposit.vendor_id, remaining_amount: Number(deposit.remaining_amount) }}
+        />
+      )}
       <DeleteDocumentDialog isOpen={isDeleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={(reason) => void handleDelete(reason)} documentNumber={deposit?.number ?? ''} hasEffects={!['draft'].includes(deposit?.status ?? 'draft')} isLoading={remove.isPending} />
       <VoidConfirmDialog isOpen={isVoidOpen} onClose={() => setVoidOpen(false)} onConfirm={(reason) => void handleVoid(reason)} documentNumber={deposit?.number ?? ''} isLoading={voidDep.isPending} />
       <DocumentPrintDialog open={printOpen} onClose={() => setPrintOpen(false)} data={deposit ? vendorDepositPrint(deposit) : null} defaultPaper="half-a4" />

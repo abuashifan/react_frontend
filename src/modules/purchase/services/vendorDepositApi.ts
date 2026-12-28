@@ -41,8 +41,8 @@ export const vendorDepositApi = {
   refund: (id: number) =>
     http.patch<unknown, ApiResponse<VendorDeposit>>(`/purchase/vendor-deposits/${id}/refund`),
 
-  allocateToBill: (id: number, billId: number, amount: number) =>
-    http.post<unknown, ApiResponse<VendorDeposit>>(`/purchase/vendor-deposits/${id}/allocate-to-bill/${billId}`, { amount }),
+  allocateToBill: (id: number, billId: number, payload: { amount: number; allocation_date?: string }) =>
+    http.post<unknown, ApiResponse<VendorDeposit>>(`/purchase/vendor-deposits/${id}/allocate-to-bill/${billId}`, payload),
 
   available: (params: VendorDepositAvailableParams) =>
     http.get<unknown, ApiResponse<VendorDepositAvailableSummary>>('/purchase/vendor-deposits/available', { params }),
