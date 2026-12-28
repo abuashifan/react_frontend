@@ -111,8 +111,9 @@ export default function CashFlowDepartmentReportPage() {
         {!isLoading && !isError && report && !report.no_cash_accounts && summary && (
           <ReportPrintDocument title={`Arus Kas per Departemen — ${viewLabel}`} paramLabel={paramLabel} filterSummary={filterSummary}>
             <div className="space-y-4">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] text-[12px]">
+              {/* Tanpa overflow-x-auto: ReportPrintDocument mengukur lebar isi untuk mengecilkannya agar muat di kertas. */}
+              <div>
+                <table className="w-max min-w-full text-[12px]">
                   <thead>
                     <tr className="report-print-avoid-break border-b border-[#cbd5e1]">
                       <th className="px-2 py-1 text-left text-[11px] font-bold uppercase tracking-wide text-[#334155]">Aktivitas / Akun</th>
