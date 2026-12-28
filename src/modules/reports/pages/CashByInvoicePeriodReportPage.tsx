@@ -135,7 +135,8 @@ export default function CashByInvoicePeriodReportPage() {
                 ))}
               </div>
 
-              <div className="overflow-x-auto">
+              {/* Tanpa overflow-x-auto: ReportPrintDocument mengukur lebar isi untuk mengecilkannya agar muat di kertas. */}
+              <div>
                 <table className="w-full min-w-[720px] text-[12px]">
                   <thead>
                     <tr className="report-print-avoid-break border-b border-[#cbd5e1]">
@@ -177,7 +178,7 @@ export default function CashByInvoicePeriodReportPage() {
               </div>
 
               {rows.length > 0 && (
-                <div className="overflow-x-auto">
+                <div>
                   <h3 className="mb-1 text-[12px] font-bold uppercase tracking-wide text-[#334155]">Rincian</h3>
                   <table className="w-full min-w-[720px] text-[12px]">
                     <thead>
