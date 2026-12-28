@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { purchaseReturnApi } from '../services/purchaseReturnApi'
 import { useParams } from 'react-router-dom'
 import { useSourceDocuments } from '@/components/shared/document/useSourceDocuments'
+import { createdDocumentMessage } from '@/components/shared/document/createdDocumentMessage'
 import { goodsReceiptSources } from '../services/purchaseSourceApi'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -22,7 +23,7 @@ import { FieldError } from '@/components/shared/form/FieldError'
 import { useToast } from '@/hooks/useToast'
 import { usePermission } from '@/hooks/usePermission'
 import { applyApiValidationErrors, getApiErrorMessage, getApiLineErrors, type LineItemErrorMap } from '@/lib/apiError'
-import { cn, fieldErrorClass, todayInputValue } from '@/lib/utils'
+import { cn, fieldErrorClass, todayInputValue, toDateInputValue } from '@/lib/utils'
 import { useGoodsReceipt, useGoodsReceiptMutations } from '../hooks/useGoodsReceiptList'
 import { useVendorBillMutations } from '../hooks/useVendorBillList'
 import { toGoodsReceiptPayload } from '../services/goodsReceiptAdapter'
@@ -108,7 +109,7 @@ function GoodsReceiptFormPageContent() {
 
   useEffect(() => {
     if (gr) {
-      reset({ vendor_id: gr.vendor_id, date: gr.date, warehouse_id: gr.warehouse_id, notes: gr.notes ?? '' })
+      reset({ vendor_id: gr.vendor_id, date: toDateInputValue(gr.date), warehouse_id: gr.warehouse_id, notes: gr.notes ?? '' })
       setLines(gr.lines.map((l) => ({
         product_id: l.product_id,
         product: l.product ?? null,
@@ -197,8 +198,8 @@ function GoodsReceiptFormPageContent() {
   const handleCreateReturn = async () => {
     try {
       const res = await purchaseReturnApi.createFromGoodsReceipt(Number(id))
-      const created = res.data as unknown as { id: number; number?: string; return_number?: string; invoice_number?: string }
-      toast.success('Retur Pembelian dibuat sebagai draft.')
+      const created = res.data as unknown as { id: number; status?: string; number?: string; return_number?: string; invoice_number?: string }
+      toast.success(createdDocumentMessage('Retur Pembelian', created.status))
       openRecordTab({ label: created.number ?? created.return_number ?? created.invoice_number ?? 'Retur Pembelian', path: `/purchase/returns/${created.id}` })
     } catch (followUpError) { toast.error(getApiErrorMessage(followUpError, 'Gagal membuat retur pembelian.')) }
   }

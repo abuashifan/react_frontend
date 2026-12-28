@@ -15,7 +15,7 @@ import { SettlementDiscountCell, SettlementDiscountDialog, type SettlementDiscou
 import { FieldError } from '@/components/shared/form/FieldError'
 import { AmountInput } from '@/components/shared/form/AmountInput'
 import { LineItemsTable, type LineItemColumn, FLUSH_INPUT_CLASS } from '@/components/shared/form/LineItemsTable'
-import { cn, fieldErrorClass, formatCurrency, todayInputValue } from '@/lib/utils'
+import { cn, fieldErrorClass, formatCurrency, todayInputValue, toDateInputValue } from '@/lib/utils'
 import { useToast } from '@/hooks/useToast'
 import { usePermission } from '@/hooks/usePermission'
 import { applyApiValidationErrors, getApiErrorMessage } from '@/lib/apiError'
@@ -111,7 +111,7 @@ function VendorPaymentFormPageContent() {
 
   useEffect(() => {
     if (payment) {
-      reset({ vendor_id: payment.vendor_id, date: payment.date, cash_bank_account_id: payment.cash_bank_account_id, amount: payment.amount, notes: payment.notes ?? '' })
+      reset({ vendor_id: payment.vendor_id, date: toDateInputValue(payment.date), cash_bank_account_id: payment.cash_bank_account_id, amount: payment.amount, notes: payment.notes ?? '' })
       // Pembayaran posted sudah mengurangi sisa tagihan; saat diedit, jumlah
       // miliknya sendiri dikembalikan supaya batas bayarnya benar.
       setBillLines(

@@ -273,7 +273,7 @@ export function SourceDocumentDialog({
           )}
 
           <p className="text-[11px] text-[#64748b]">
-            {targetLabel} baru dibuat sebagai draft dari dokumen ini, lalu dibuka untuk diperiksa dan diedit.
+            {targetLabel} baru dibuat dari semua sisa barang di dokumen ini, lalu dibuka untuk diperiksa dan diedit.
           </p>
         </div>
 

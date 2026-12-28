@@ -23,7 +23,7 @@ import { FieldError } from '@/components/shared/form/FieldError'
 import { useToast } from '@/hooks/useToast'
 import { usePermission } from '@/hooks/usePermission'
 import { applyApiValidationErrors, getApiErrorMessage, getApiLineErrors, type LineItemErrorMap } from '@/lib/apiError'
-import { cn, fieldErrorClass, formatCurrency, todayInputValue } from '@/lib/utils'
+import { cn, fieldErrorClass, formatCurrency, todayInputValue, toDateInputValue } from '@/lib/utils'
 import { usePurchaseReturn, usePurchaseReturnMutations } from '../hooks/usePurchaseReturnList'
 import { toPurchaseReturnPayload } from '../services/purchaseReturnAdapter'
 import { purchaseReturnSchema, type PurchaseReturnFormValues } from '../schemas/purchaseReturnSchema'
@@ -128,7 +128,7 @@ function PurchaseReturnFormPageContent() {
 
   useEffect(() => {
     if (ret) {
-      reset({ date: ret.date, notes: ret.notes ?? '' })
+      reset({ date: toDateInputValue(ret.date), notes: ret.notes ?? '' })
       // Detail yang dimuat adalah sumber kebenaran untuk baris yang bisa diedit.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setLines(toEditableLines(ret.lines))

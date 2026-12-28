@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { FieldError } from '@/components/shared/form/FieldError'
-import { cn, fieldErrorClass, formatCurrency, todayInputValue } from '@/lib/utils'
+import { cn, fieldErrorClass, formatCurrency, todayInputValue, toDateInputValue } from '@/lib/utils'
 import { useToast } from '@/hooks/useToast'
 import { usePermission } from '@/hooks/usePermission'
 import { applyApiValidationErrors, getApiErrorMessage } from '@/lib/apiError'
@@ -72,7 +72,7 @@ function VendorDepositFormPageContent() {
 
   useEffect(() => {
     if (deposit) {
-      reset({ vendor_id: deposit.vendor_id, date: deposit.date, cash_bank_account_id: deposit.cash_bank_account_id, amount: deposit.amount, notes: deposit.notes ?? '' })
+      reset({ vendor_id: deposit.vendor_id, date: toDateInputValue(deposit.date), cash_bank_account_id: deposit.cash_bank_account_id, amount: deposit.amount, notes: deposit.notes ?? '' })
     }
   }, [deposit, reset])
 

@@ -13,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useToast } from '@/hooks/useToast'
 import { applyApiValidationErrors, getApiErrorMessage } from '@/lib/apiError'
-import { cn, fieldErrorClass } from '@/lib/utils'
+import { cn, fieldErrorClass, toDateInputValue } from '@/lib/utils'
 import { proyekApi } from '../services/proyekApi'
 import { useProyek } from '../hooks/useSimpleLists'
 import { proyekSchema, type ProyekFormValues } from '../schemas/proyekSchema'
@@ -71,8 +71,8 @@ function ProyekFormPageContent() {
       name: proyek.name,
       description: proyek.description ?? '',
       status: proyek.status,
-      start_date: proyek.start_date ?? '',
-      end_date: proyek.end_date ?? '',
+      start_date: toDateInputValue(proyek.start_date),
+      end_date: toDateInputValue(proyek.end_date),
     })
   }, [proyek, reset])
 
