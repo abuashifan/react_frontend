@@ -21,6 +21,7 @@ import { fixedAssetRoutes } from '@/modules/fixed-assets/routes'
 import { reportsRoutes } from '@/modules/reports/routes'
 import { settingsRoutes } from '@/modules/settings/routes'
 import { budgetRoutes } from '@/modules/budget/routes'
+import { taxRoutes } from '@/modules/tax/routes'
 import { openingBalanceRoutes } from '@/modules/opening-balance/routes'
 import { adminRoutes } from '@/modules/admin/routes'
 
@@ -76,6 +77,7 @@ export const router = createMemoryRouter([
   ...fixedAssetRoutes,
   ...reportsRoutes,
   ...budgetRoutes,
+  ...taxRoutes,
   ...settingsRoutes,
   { path: '/403', element: <ForbiddenPage /> },
   { path: '/500', element: <ServerErrorPage /> },

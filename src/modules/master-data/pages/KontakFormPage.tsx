@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { usePermission } from '@/hooks/usePermission'
 import { useToast } from '@/hooks/useToast'
 import { useKontak, useKontakMutations } from '../hooks/useKontakList'
 import { paymentTermsApi } from '../services/paymentTermsApi'
@@ -41,6 +42,7 @@ function KontakFormPageContent() {
   const { id } = useParams()
   const isCreate = !id
   const { toast } = useToast()
+  const { hasFeature } = usePermission()
 
   const { data, isLoading } = useKontak(id ? Number(id) : undefined)
   const kontak = data?.data
@@ -76,6 +78,8 @@ function KontakFormPageContent() {
         email: kontak.email ?? '',
         address: kontak.address ?? '',
         tax_number: kontak.tax_number ?? '',
+        tax_id_type: kontak.tax_id_type,
+        construction_certificate: kontak.construction_certificate,
         payment_term_id: kontak.payment_term_id,
       })
     }
@@ -245,6 +249,38 @@ function KontakFormPageContent() {
             <Input {...register('tax_number')} placeholder="00.000.000.0-000.000" className={cn('h-9 text-[13px]', fieldErrorClass(errors.tax_number))} />
             <FieldError message={errors.tax_number?.message} />
           </div>
+
+          {hasFeature('tax_income') && (
+            <>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="contact-tax_id_type" className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Jenis Nomor Pajak</Label>
+                <select
+                  id="contact-tax_id_type"
+                  {...register('tax_id_type', { setValueAs: (value: string) => value || null })}
+                  className="h-9 rounded-md border border-input bg-background px-3 text-[13px] focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  <option value="">Belum diisi</option>
+                  <option value="npwp">NPWP</option>
+                  <option value="nik">NIK (KTP)</option>
+                </select>
+              </div>
+              {watch('contact_type') !== 'customer' && (
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="contact-construction_certificate" className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Jasa Konstruksi</Label>
+                  <select
+                    id="contact-construction_certificate"
+                    {...register('construction_certificate', { setValueAs: (value: string) => value || null })}
+                    className="h-9 rounded-md border border-input bg-background px-3 text-[13px] focus:outline-none focus:ring-2 focus:ring-ring"
+                  >
+                    <option value="">Bukan jasa konstruksi</option>
+                    <option value="none">Tanpa sertifikat</option>
+                    <option value="small">Bersertifikat, kualifikasi kecil</option>
+                    <option value="medium_large">Bersertifikat, menengah atau besar</option>
+                  </select>
+                </div>
+              )}
+            </>
+          )}
 
           <div className="flex flex-col gap-1">
             <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Syarat Pembayaran</Label>

@@ -1,6 +1,6 @@
 import {
   Database, BookMarked, Wallet, Banknote,
-  ShoppingCart, ShoppingBag, Boxes, Building, FileBarChart2, Settings,
+  ShoppingCart, ShoppingBag, Boxes, Building, FileBarChart2, Percent, Settings,
 } from 'lucide-react'
 import type { FC, SVGProps } from 'react'
 
@@ -19,6 +19,7 @@ export const MODULE_ICONS: Record<string, LucideIcon> = {
   purchase:     ShoppingBag,
   inventory:    Boxes,
   'fixed-assets': Building,
+  tax:          Percent,
   reports:      FileBarChart2,
   settings:     Settings,
 }

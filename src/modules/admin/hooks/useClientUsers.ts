@@ -83,6 +83,12 @@ export function useClientUserMutations() {
     onSuccess: invalidate,
   })
 
+  const startTrial = useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: { product: AdminProduct; days: number } }) =>
+      adminApi.startClientTrial(id, payload),
+    onSuccess: invalidate,
+  })
+
   const renew = useMutation({
     mutationFn: ({ id, payload }: { id: number; payload?: { plan_id?: number | null; billing_cycle?: 'monthly' | 'yearly' | null; product?: AdminProduct } }) =>
       adminApi.renewClient(id, payload),
@@ -113,6 +119,7 @@ export function useClientUserMutations() {
     updatePlan,
     resetPassword,
     subscribe,
+    startTrial,
     renew,
     unlock,
     deleteClient,

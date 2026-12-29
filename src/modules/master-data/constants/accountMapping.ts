@@ -12,6 +12,7 @@ export const ACCOUNT_MAPPING_MODULE_ORDER = [
   'opening_balance',
   'closing',
   'journal',
+  'tax',
 ] as const
 
 export const ACCOUNT_MAPPING_MODULE_TITLES: Record<string, string> = {
@@ -23,4 +24,5 @@ export const ACCOUNT_MAPPING_MODULE_TITLES: Record<string, string> = {
   opening_balance: 'Saldo Awal',
   closing: 'Tutup Buku',
   journal: 'Jurnal',
+  tax: 'Pajak Penghasilan (add-on)',
 }

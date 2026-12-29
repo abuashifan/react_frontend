@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { Controller, useFieldArray, useWatch, type Control, type FieldErrors, type UseFormRegister } from 'react-hook-form'
 import { AmountInput } from '@/components/shared/form/AmountInput'
@@ -6,11 +7,21 @@ import { FormSection } from '@/components/shared/form/FormSection'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { formatTaxRate, taxRateOn } from '@/lib/tax'
+import { usePermission } from '@/hooks/usePermission'
 import { cn, fieldErrorClass, todayInputValue } from '@/lib/utils'
 import { useTaxes } from '@/modules/settings/hooks/useTaxes'
+import type { Tax } from '@/types/tax.types'
 import type { ProdukFormValues } from '../schemas/produkSchema'
+import { TaxRatesDialog } from './TaxRatesDialog'
 
 const LABEL_CLASS = 'text-[11px] font-semibold uppercase tracking-wide text-[#64748b]'
+
+function taxLabel(tax: Tax): string {
+  const rate = taxRateOn(tax, todayInputValue())
+  if (!rate) return tax.name
+  return `${tax.name} (${formatTaxRate(rate.rate)}${tax.method === 'margin_included' ? ' dari selisih harga' : ''})`
+}
 
 interface ProductTaxSectionProps {
   control: Control<ProdukFormValues>
@@ -18,40 +29,49 @@ interface ProductTaxSectionProps {
   errors: FieldErrors<ProdukFormValues>
 }
 
-/** PPN khusus produk, beserta harga acuan bertanggal (HJE) untuk PPN yang dihitung dari selisih harga. */
+/** Jenis PPN produk, beserta harga acuan bertanggal (HJE) untuk PPN yang dihitung dari selisih harga. */
 export function ProductTaxSection({ control, register, errors }: ProductTaxSectionProps) {
   const { data, isError } = useTaxes()
+  const { can } = usePermission()
+  const [isRatesOpen, setRatesOpen] = useState(false)
   const taxId = useWatch({ control, name: 'tax_id' }) ?? null
   const { fields, append, remove } = useFieldArray({ control, name: 'reference_prices' })
   const taxes = data?.data.taxes ?? []
+  const defaultTax = taxes.find((tax) => tax.is_default)
   const usesMargin = taxes.find((tax) => tax.id === taxId)?.method === 'margin_included'
   const listError = errors.reference_prices?.message ?? errors.reference_prices?.root?.message
 
   return (
     <FormSection title="PPN">
       <div className="flex flex-col gap-1">
-        <Label htmlFor="product-tax" className={LABEL_CLASS}>PPN Produk</Label>
+        <Label htmlFor="product-tax" className={LABEL_CLASS}>Jenis PPN</Label>
         <Controller
           name="tax_id"
           control={control}
           render={({ field }) => (
             <select
               id="product-tax"
-              value={field.value ?? ''}
+              value={field.value ?? defaultTax?.id ?? ''}
+              disabled={!defaultTax}
               onChange={(event) => {
-                const next = event.target.value ? Number(event.target.value) : null
-                field.onChange(next)
+                const next = Number(event.target.value)
+                // PPN biasa disimpan kosong: itu bawaan setiap produk.
+                field.onChange(next === defaultTax?.id ? null : next)
                 if (taxes.find((tax) => tax.id === next)?.method === 'margin_included' && fields.length === 0) append({ price: 0, effective_from: todayInputValue() })
               }}
               className="h-9 rounded-md border border-input bg-background px-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-ring"
             >
-              <option value="">Ikut pilihan di dokumen</option>
-              {taxes.filter((tax) => tax.is_active || tax.id === field.value).map((tax) => <option key={tax.id} value={tax.id}>{tax.name}</option>)}
+              {!defaultTax && <option value="">{isError ? 'Gagal dimuat' : 'Memuat...'}</option>}
+              {taxes.filter((tax) => tax.is_active || tax.id === field.value).map((tax) => <option key={tax.id} value={tax.id}>{taxLabel(tax)}</option>)}
             </select>
           )}
         />
         <FieldError message={isError ? 'Daftar PPN gagal dimuat. Muat ulang halaman.' : errors.tax_id?.message} />
-        <p className="text-[11px] text-[#64748b]">Biarkan kosong untuk barang biasa. Jenis PPN diaktifkan di Pengaturan Perusahaan, tab Pajak.</p>
+        <p className="text-[11px] text-[#64748b]">Dipakai otomatis di dokumen yang dicentang Kena PPN.</p>
+        {can('settings.company.edit') && data && (
+          <Button type="button" variant="outline" size="sm" className="mt-1 w-fit" onClick={() => setRatesOpen(true)}>Lihat atau Ubah Tarif</Button>
+        )}
+        <TaxRatesDialog open={isRatesOpen} onClose={() => setRatesOpen(false)} taxes={taxes} />
       </div>
 
       {usesMargin && (

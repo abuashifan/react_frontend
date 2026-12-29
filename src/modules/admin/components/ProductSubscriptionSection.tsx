@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/useToast'
 import { getApiErrorMessage } from '@/lib/apiError'
 import { cn } from '@/lib/utils'
 import { useAdminPlans, useClientUserMutations } from '../hooks/useClientUsers'
-import type { ClientPosSubscription, ClientUser } from '@/types/admin.types'
+import type { ClientProductSubscription, ClientUser } from '@/types/admin.types'
 
-const STATE_LABELS: Record<ClientPosSubscription['state'], string> = {
+const STATE_LABELS: Record<ClientProductSubscription['state'], string> = {
   none: 'Belum berlangganan',
   active: 'Aktif',
   grace: 'Masa tenggang',
@@ -16,7 +17,7 @@ const STATE_LABELS: Record<ClientPosSubscription['state'], string> = {
   cancelled: 'Dibatalkan',
 }
 
-const STATE_BADGE_CLASS: Record<ClientPosSubscription['state'], string> = {
+const STATE_BADGE_CLASS: Record<ClientProductSubscription['state'], string> = {
   none: 'bg-[#F1F5F9] text-[#64748b] hover:bg-[#F1F5F9]',
   active: 'bg-[#D1FAE5] text-[#065F46] hover:bg-[#D1FAE5]',
   grace: 'bg-[#FEF3C7] text-[#92400E] hover:bg-[#FEF3C7]',
@@ -44,57 +45,86 @@ function formatPrice(value: string): string {
   return amount > 0 ? `Rp ${amount.toLocaleString('id-ID')}` : 'Rp 0'
 }
 
+const PRODUCTS = {
+  pos: {
+    name: 'Kasir',
+    title: 'Langganan Finlite Kasir',
+    description:
+      'Terpisah dari paket Finlite Accounting. Saat habis, toko jadi hanya-baca: data tetap bisa dilihat, transaksi baru tidak bisa disimpan. Login tidak dikunci.',
+    unlockLabel: 'Buka Toko (7 hari)',
+    unlocked: 'Toko Kasir dibuka kembali selama 7 hari.',
+  },
+  tax: {
+    name: 'Add-on Pajak',
+    title: 'Add-on Pajak',
+    description:
+      'Tambahan untuk Finlite Accounting, berlaku di semua perusahaan client ini dan di semua paket. Saat habis, data pajak tetap bisa dibaca tetapi tidak bisa ditambah. Login tidak dikunci.',
+    unlockLabel: 'Buka Add-on (7 hari)',
+    unlocked: 'Add-on Pajak dibuka kembali selama 7 hari.',
+  },
+} as const
+
 /**
- * Langganan Finlite Kasir milik client. Terpisah dari paket akuntansi
- * (`users.plan_id`): client Kasir bisa tidak punya paket akuntansi sama sekali.
- * Langganan habis membuat toko hanya-baca, tidak mengunci login.
- * Pembayaran masih manual: admin memulai/memperpanjang setelah uang diterima.
+ * Langganan produk selain paket akuntansi (`users.plan_id`): Finlite Kasir atau
+ * add-on Pajak. Pembayaran masih manual: admin memulai/memperpanjang setelah
+ * uang diterima.
  */
-export function PosSubscriptionSection({ client }: { client: ClientUser }) {
+export function ProductSubscriptionSection({ client, product }: { client: ClientUser; product: keyof typeof PRODUCTS }) {
+  const text = PRODUCTS[product]
   const { toast } = useToast()
-  const { subscribe, renew, unlock } = useClientUserMutations()
-  const { data: plansResponse } = useAdminPlans('pos')
+  const { subscribe, startTrial, renew, unlock } = useClientUserMutations()
+  const { data: plansResponse } = useAdminPlans(product)
   const plans = plansResponse?.data ?? []
 
-  const sub = client.pos_subscription
+  const sub = product === 'pos' ? client.pos_subscription : client.tax_subscription
   const state = sub?.state ?? 'none'
   const currentPlanId = plans.find((plan) => plan.code === sub?.plan_code)?.id
   const [planId, setPlanId] = useState<number | null>(null)
+  const [trialDays, setTrialDays] = useState('14')
   const [cycle, setCycle] = useState<'monthly' | 'yearly'>('monthly')
 
-  const selectedPlanId = planId ?? currentPlanId ?? plans.find((plan) => plan.code === 'pos')?.id ?? null
+  const selectedPlanId = planId ?? currentPlanId ?? plans.find((plan) => plan.code === product)?.id ?? null
   const selectedPlan = plans.find((plan) => plan.id === selectedPlanId) ?? null
   const locked = state === 'expired' || state === 'cancelled'
-  const busy = subscribe.isPending || renew.isPending || unlock.isPending
-  const history = client.subscription.history.filter((row) => row.product === 'pos')
+  const busy = subscribe.isPending || startTrial.isPending || renew.isPending || unlock.isPending
+  const history = client.subscription.history.filter((row) => row.product === product)
 
   const handleSave = async () => {
     if (!selectedPlanId) {
-      toast.error('Pilih paket Kasir dulu.')
+      toast.error(`Pilih paket ${text.name} dulu.`)
       return
     }
     try {
       if (state === 'none') {
         await subscribe.mutateAsync({ id: client.id, payload: { plan_id: selectedPlanId, billing_cycle: cycle } })
-        toast.success('Langganan Kasir dimulai.')
+        toast.success(`Langganan ${text.name} dimulai.`)
       } else {
         await renew.mutateAsync({
           id: client.id,
-          payload: { plan_id: selectedPlanId, billing_cycle: cycle, product: 'pos' },
+          payload: { plan_id: selectedPlanId, billing_cycle: cycle, product },
         })
-        toast.success('Langganan Kasir diperpanjang.')
+        toast.success(`Langganan ${text.name} diperpanjang.`)
       }
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Gagal menyimpan langganan Kasir.'))
+      toast.error(getApiErrorMessage(error, `Gagal menyimpan langganan ${text.name}.`))
+    }
+  }
+
+  const handleTrial = async () => {
+    try {
+      await startTrial.mutateAsync({ id: client.id, payload: { product, days: Number(trialDays) } })
+      toast.success(`Masa coba ${text.name} dimulai.`)
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Gagal memulai masa coba.'))
     }
   }
 
   const handleUnlock = async () => {
     try {
-      await unlock.mutateAsync({ id: client.id, product: 'pos' })
-      toast.success('Toko Kasir dibuka kembali selama 7 hari.')
+      await unlock.mutateAsync({ id: client.id, product })
+      toast.success(text.unlocked)
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Gagal membuka toko.'))
+      toast.error(getApiErrorMessage(error, `Gagal membuka ${text.name}.`))
     }
   }
 
@@ -102,7 +132,7 @@ export function PosSubscriptionSection({ client }: { client: ClientUser }) {
     <section className="bg-white border border-[#d9e2e5] rounded-lg p-5 mt-3 flex flex-col gap-5">
       <div>
         <div className="flex flex-wrap items-center gap-2 mb-1">
-          <h2 className="text-[14px] font-semibold text-[#24323a]">Langganan Finlite Kasir</h2>
+          <h2 className="text-[14px] font-semibold text-[#24323a]">{text.title}</h2>
           <Badge className={cn('text-[10px] px-1.5 py-0', STATE_BADGE_CLASS[state])}>{STATE_LABELS[state]}</Badge>
           {sub?.is_trial && (
             <Badge className="text-[10px] px-1.5 py-0 bg-[#EFF9FB] text-[#326273] hover:bg-[#EFF9FB]">
@@ -116,8 +146,7 @@ export function PosSubscriptionSection({ client }: { client: ClientUser }) {
           )}
         </div>
         <p className="text-[12px] text-[#64748b]">
-          Terpisah dari paket Finlite Accounting. Saat habis, toko jadi hanya-baca: data tetap bisa
-          dilihat, transaksi baru tidak bisa disimpan. Login tidak dikunci.
+          {text.description}
         </p>
       </div>
 
@@ -137,18 +166,20 @@ export function PosSubscriptionSection({ client }: { client: ClientUser }) {
               {sub.days_remaining ?? '—'}
             </p>
           </div>
-          <div>
-            <p className={statLabelClass}>Batas</p>
-            <p className="text-[#24323a] mt-0.5 tabular-nums">
-              {formatLimit(sub.limits?.users)} pengguna · {formatLimit(sub.limits?.products)} produk
-            </p>
-          </div>
+          {product === 'pos' && (
+            <div>
+              <p className={statLabelClass}>Batas</p>
+              <p className="text-[#24323a] mt-0.5 tabular-nums">
+                {formatLimit(sub.limits?.users)} pengguna · {formatLimit(sub.limits?.products)} produk
+              </p>
+            </div>
+          )}
         </div>
       )}
 
       <div className="border-t border-[#f1f5f9] pt-4">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-[#94a3b8] mb-2">
-          {state === 'none' ? 'Mulai Langganan Kasir' : 'Perpanjang / Ganti Paket Kasir'}
+          {state === 'none' ? `Mulai Langganan ${text.name}` : `Perpanjang / Ganti Paket ${text.name}`}
         </p>
         <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
           <div className="flex flex-col gap-1 flex-1">
@@ -160,7 +191,7 @@ export function PosSubscriptionSection({ client }: { client: ClientUser }) {
             >
               {plans.map((plan) => (
                 <option key={plan.id} value={plan.id}>
-                  {plan.name} — {plan.max_users} pengguna, {formatLimit(plan.max_products).toLowerCase()} produk
+                  {plan.name}{product === 'pos' && ` — ${plan.max_users} pengguna, ${formatLimit(plan.max_products).toLowerCase()} produk`}
                 </option>
               ))}
             </select>
@@ -194,11 +225,41 @@ export function PosSubscriptionSection({ client }: { client: ClientUser }) {
         )}
       </div>
 
+      {product === 'tax' && state === 'none' && (
+        <div className="border-t border-[#f1f5f9] pt-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-[#94a3b8] mb-2">Masa Coba</p>
+          <p className="text-[12px] text-[#64748b] mb-2">Gratis, sekali per client. Setelah itu pakai Perpanjang.</p>
+          <div className="flex items-end gap-3">
+            <div className="flex flex-col gap-1 w-28">
+              <Label htmlFor="trial-days" className={labelClass}>Lama (hari)</Label>
+              <Input
+                id="trial-days"
+                type="number"
+                min={1}
+                max={365}
+                value={trialDays}
+                onChange={(e) => setTrialDays(e.target.value)}
+                className="h-9 text-[13px] tabular-nums"
+              />
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void handleTrial()}
+              disabled={busy || Number(trialDays) < 1}
+              className="h-9 text-[13px]"
+            >
+              {startTrial.isPending ? 'Memulai...' : 'Mulai Masa Coba'}
+            </Button>
+          </div>
+        </div>
+      )}
+
       {locked && (
         <div className="border-t border-[#f1f5f9] pt-4">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-[#94a3b8] mb-2">Jalur Pemulihan</p>
           <p className="text-[12px] text-[#64748b] mb-2">
-            Membuka toko selama masa tenggang 7 hari tanpa mencatat pembayaran.
+            Membuka kembali selama masa tenggang 7 hari tanpa mencatat pembayaran.
           </p>
           <Button
             type="button"
@@ -207,14 +268,14 @@ export function PosSubscriptionSection({ client }: { client: ClientUser }) {
             disabled={busy}
             className="h-9 text-[13px]"
           >
-            {unlock.isPending ? 'Membuka...' : 'Buka Toko (7 hari)'}
+            {unlock.isPending ? 'Membuka...' : text.unlockLabel}
           </Button>
         </div>
       )}
 
       {history.length > 0 && (
         <div className="border-t border-[#f1f5f9] pt-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-[#94a3b8] mb-2">Riwayat Kasir</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-[#94a3b8] mb-2">Riwayat {text.name}</p>
           <div className="overflow-x-auto">
             <table className="w-full text-[12px]">
               <thead>

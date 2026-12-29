@@ -137,7 +137,6 @@ function VendorBillFormPageContent() {
     lineBase: lineBase,
     date: useWatch({ control, name: 'date' }),
     isTaxable: useWatch({ control, name: 'is_taxable' }),
-    taxId: useWatch({ control, name: 'tax_id' }),
     isEditable,
   })
 
@@ -476,7 +475,6 @@ function VendorBillFormPageContent() {
               tax={tax}
               disabled={!isEditable}
               onTaxableChange={(value) => setValue('is_taxable', value, { shouldDirty: true })}
-              onTaxChange={(value) => setValue('tax_id', value, { shouldDirty: true })}
             />
 
             <div className="flex flex-col gap-1 md:col-span-2">

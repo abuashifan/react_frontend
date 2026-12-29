@@ -96,6 +96,11 @@ export const adminApi = {
     return adminHttp.post<unknown, ApiResponse<ClientUser>>(`/admin/clients/${id}/subscribe`, payload)
   },
 
+  /** Masa coba add-on, sekali per client. */
+  async startClientTrial(id: number, payload: { product: AdminProduct; days: number }): Promise<ApiResponse<ClientUser>> {
+    return adminHttp.post<unknown, ApiResponse<ClientUser>>(`/admin/clients/${id}/trial`, payload)
+  },
+
   async renewClient(
     id: number,
     payload?: { plan_id?: number | null; billing_cycle?: 'monthly' | 'yearly' | null; product?: AdminProduct },

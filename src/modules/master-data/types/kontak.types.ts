@@ -11,6 +11,10 @@ export interface Kontak {
   email: string | null
   address: string | null
   tax_number: string | null
+  /** Jenis nomor di `tax_number`. */
+  tax_id_type: 'npwp' | 'nik' | null
+  /** Sertifikat jasa konstruksi, menentukan tarif PPh 4(2). null = bukan jasa konstruksi. */
+  construction_certificate: 'none' | 'small' | 'medium_large' | null
   payment_term_id: number | null
   payment_term?: { id: number; name: string; days: number }
   is_customer: boolean
@@ -40,6 +44,8 @@ export interface CreateKontakPayload {
   email?: string
   address?: string
   tax_number?: string
+  tax_id_type?: Kontak['tax_id_type']
+  construction_certificate?: Kontak['construction_certificate']
   payment_term_id?: number | null
 }
 

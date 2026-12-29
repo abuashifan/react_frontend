@@ -14,6 +14,13 @@ import { DeleteClientDialog } from '../components/DeleteClientDialog'
 import type { ColumnDef } from '@/components/shared/table/DataTable'
 import type { AdminProduct, ClientUser } from '@/types/admin.types'
 
+const PRODUCT_LABELS: Record<Exclude<AdminProduct, 'accounting'>, string> = {
+  pos: 'Kasir',
+  gudang: 'Gudang',
+  workspace: 'Workspace',
+  tax: 'Pajak',
+}
+
 const STATUS_LABELS: Record<string, string> = {
   active: 'Aktif',
   inactive: 'Nonaktif',
@@ -336,8 +343,8 @@ export default function AdminClientsPage() {
                     className="flex items-center gap-1.5 rounded-md border border-[#FDE68A] bg-white px-2 py-1 text-[11px] text-[#92400E] hover:bg-[#FEF3C7]"
                   >
                     <span className="font-medium">{row.name}</span>
-                    {row.product === 'pos' && (
-                      <span className="rounded bg-[#EFF9FB] px-1 text-[10px] text-[#326273]">Kasir</span>
+                    {row.product !== 'accounting' && (
+                      <span className="rounded bg-[#EFF9FB] px-1 text-[10px] text-[#326273]">{PRODUCT_LABELS[row.product]}</span>
                     )}
                     <span className="tabular-nums text-[#b45309]">
                       {row.state === 'grace'

@@ -2,7 +2,7 @@ import { useTaxes } from '@/modules/settings/hooks/useTaxes'
 import { FormValidationAbort } from '@/hooks/useRecordFormNavigation'
 import { useToast } from '@/hooks/useToast'
 import { includedTaxOf, referencePriceOn, taxRateOn } from '@/lib/tax'
-import type { IncludedTax, Tax, TaxRate } from '@/types/tax.types'
+import type { IncludedTax } from '@/types/tax.types'
 
 interface TaxableLine {
   product_id?: number | null
@@ -20,7 +20,6 @@ interface UseDocumentTaxOptions<TLine> {
   date: string | undefined
   /** Isian form; undefined = pengguna belum memilih. */
   isTaxable: boolean | undefined
-  taxId: number | null | undefined
   isEditable: boolean
   /** Dokumen penjualan baru mengikuti status PKP perusahaan; pembelian tergantung pemasoknya. */
   followCompany?: boolean
@@ -29,9 +28,8 @@ interface UseDocumentTaxOptions<TLine> {
 export interface DocumentTax<TLine> {
   /** PPN dihitung otomatis; Pajak% per baris tidak bisa diketik. */
   isAuto: boolean
-  taxId: number | null
-  options: Tax[]
-  rate: TaxRate | null
+  /** Ada baris yang jenis PPN-nya belum punya tarif pada tanggal dokumen. */
+  missingRate: boolean
   isLoading: boolean
   isError: boolean
   /** Baris dengan Pajak% yang berlaku, untuk tabel dan total. */
@@ -46,16 +44,16 @@ export interface DocumentTax<TLine> {
   note: string | null
   /** Ada produk yang harga acuannya belum diisi untuk tanggal dokumen. */
   missingReferencePrice: boolean
-  toPayload: () => { is_taxable: boolean; tax_id: undefined; lines: Array<TLine & { tax_id: number | null }> }
+  toPayload: () => { is_taxable: boolean; lines: Array<TLine & { tax_id: number | null }> }
 }
 
 /**
- * Pajak satu dokumen. Dicentang kena PPN = PPN milik produk, atau jenis yang dipilih di dokumen, dengan tarif
- * dari Pengaturan sesuai tanggal dokumen (server menghitung ulang saat disimpan). Tidak dicentang = Pajak%
- * diisi manual per baris.
+ * Pajak satu dokumen. Dicentang kena PPN = jenis PPN milik produk (PPN biasa bila produk tidak menentukannya),
+ * dengan tarif sesuai tanggal dokumen; server menghitung ulang saat disimpan. Tidak dicentang = Pajak% diisi
+ * manual per baris.
  */
 export function useDocumentTax<TLine extends TaxableLine>({
-  kind, lines, lineBase, date, isTaxable, taxId, isEditable, followCompany = false,
+  kind, lines, lineBase, date, isTaxable, isEditable, followCompany = false,
 }: UseDocumentTaxOptions<TLine>): DocumentTax<TLine> {
   const { toast } = useToast()
   const { data, isPending, isError } = useTaxes()
@@ -63,10 +61,7 @@ export function useDocumentTax<TLine extends TaxableLine>({
   const productTaxes = data?.data.products ?? []
 
   const isAuto = isTaxable ?? (followCompany && (data?.data.is_taxable_company ?? false))
-  const documentTaxes = taxes.filter((tax) => tax.method === 'percent')
-  const fallback = documentTaxes.find((tax) => tax.is_default) ?? documentTaxes.find((tax) => tax.is_active)
-  const selectedId = taxId ?? fallback?.id ?? null
-  const rate = taxRateOn(taxes.find((tax) => tax.id === selectedId), date)
+  const defaultTax = taxes.find((tax) => tax.is_default)
 
   // Dokumen yang hanya dilihat menampilkan pajak tersimpannya, bukan tarif pengaturan saat ini.
   const isCalculated = isAuto && isEditable && !isError
@@ -74,6 +69,11 @@ export function useDocumentTax<TLine extends TaxableLine>({
     const productTax = productTaxes.find((item) => item.id === line.product_id)
     const tax = taxes.find((item) => item.id === productTax?.tax_id)
     return productTax && tax?.method === 'margin_included' ? { tax, referencePrice: referencePriceOn(productTax.reference_prices, date) } : null
+  }
+  /** Tarif persen baris ini. Pembelian LPG 3 kg memakai PPN biasa. */
+  const percentRateOf = (line: TLine) => {
+    const ownTax = taxes.find((tax) => tax.id === productTaxes.find((item) => item.id === line.product_id)?.tax_id)
+    return taxRateOn(ownTax?.method === 'percent' ? ownTax : defaultTax, date)
   }
   const effectiveLines = lines.map((line): TLine => {
     if (!isCalculated) {
@@ -84,9 +84,7 @@ export function useDocumentTax<TLine extends TaxableLine>({
       const included = margin.referencePrice === null ? null : includedTaxOf(lineBase(line), line.quantity, margin.referencePrice, taxRateOn(margin.tax, date)?.rate ?? 0)
       return { ...line, tax_percent: 0, included_tax: included }
     }
-    const ownTax = taxes.find((tax) => tax.id === productTaxes.find((item) => item.id === line.product_id)?.tax_id)
-    const lineRate = ownTax?.method === 'percent' ? taxRateOn(ownTax, date) : rate
-    return { ...line, tax_percent: lineRate?.rate ?? 0, included_tax: null }
+    return { ...line, tax_percent: percentRateOf(line)?.rate ?? 0, included_tax: null }
   })
 
   const includedLines = effectiveLines.filter((line) => line.included_tax)
@@ -103,9 +101,7 @@ export function useDocumentTax<TLine extends TaxableLine>({
 
   return {
     isAuto,
-    taxId: selectedId,
-    options: documentTaxes.filter((tax) => tax.is_active || tax.id === selectedId),
-    rate,
+    missingRate: isCalculated && !isPending && lines.some((line) => !(kind === 'sales' && marginTaxOf(line)) && percentRateOf(line) === null),
     isLoading: isPending,
     isError,
     lines: effectiveLines,
@@ -122,8 +118,7 @@ export function useDocumentTax<TLine extends TaxableLine>({
       }
       return {
         is_taxable: isAuto,
-        tax_id: undefined,
-        lines: effectiveLines.map((line) => ({ ...line, included_tax: undefined, tax_id: isAuto ? selectedId : null })),
+        lines: effectiveLines.map((line) => ({ ...line, included_tax: undefined, tax_id: isAuto ? defaultTax?.id ?? null : null })),
       }
     },
   }

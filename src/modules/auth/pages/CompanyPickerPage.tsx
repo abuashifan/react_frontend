@@ -259,7 +259,7 @@ export function CompanyPickerPage() {
       setCompanyStore(activeCompany)
 
       const permissionsResponse = await authApi.permissions()
-      setPermissions(permissionsResponse.data.permissions)
+      setPermissions(permissionsResponse.data.permissions, permissionsResponse.data.plan_features)
 
       navigate('/', { replace: true })
     } catch (selectError) {

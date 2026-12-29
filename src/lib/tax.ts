@@ -24,16 +24,9 @@ export function includedTaxOf(payable: number, quantity: number, referencePrice:
 }
 
 /**
- * Isian pajak form dari dokumen tersimpan. Dokumen bertanda kena PPN tanpa pilihan pajak (mis. hasil impor)
- * dibuka sebagai isian manual supaya persennya tidak berubah sendiri. PPN milik produk bukan pilihan dokumen.
+ * Isian pajak form dari dokumen tersimpan. Dokumen bertanda kena PPN yang barisnya tidak punya jenis PPN (mis.
+ * hasil impor) dibuka sebagai isian manual supaya persennya tidak berubah sendiri.
  */
-export function documentTaxValues(document: {
-  is_taxable?: boolean
-  lines: Array<{ tax_id?: number | null; product?: { tax_id?: number | null } | null }>
-}): { is_taxable: boolean; tax_id: number | null } {
-  const taxed = document.lines.filter((line) => line.tax_id)
-  return {
-    is_taxable: Boolean(document.is_taxable) && taxed.length > 0,
-    tax_id: taxed.find((line) => line.tax_id !== line.product?.tax_id)?.tax_id ?? null,
-  }
+export function documentTaxValues(document: { is_taxable?: boolean; lines: Array<{ tax_id?: number | null }> }): { is_taxable: boolean } {
+  return { is_taxable: Boolean(document.is_taxable) && document.lines.some((line) => line.tax_id) }
 }

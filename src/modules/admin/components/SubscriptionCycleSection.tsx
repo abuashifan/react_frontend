@@ -53,8 +53,8 @@ export function SubscriptionCycleSection({ client }: { client: ClientUser }) {
   const [cycle, setCycle] = useState<'monthly' | 'yearly'>('monthly')
 
   const { subscription } = client
-  // Riwayat Kasir tampil di tab Finlite Kasir; di sini hanya Finlite Accounting.
-  const history = subscription.history.filter((row) => row.product !== 'pos')
+  // Riwayat produk lain tampil di tabnya masing-masing.
+  const history = subscription.history.filter((row) => row.product === 'accounting')
   const locked = subscription.state === 'expired' || subscription.state === 'cancelled'
   const busy = subscribe.isPending || renew.isPending || unlock.isPending
   const hasPlan = client.plan !== null

@@ -32,8 +32,10 @@ export function useCompanyUserMutations() {
       inv()
       void qc.invalidateQueries({ queryKey: ['access', 'users', id, 'permissions'] })
       if (response.data.company_user.user_id === useAuthStore.getState().user?.id) {
-        try { useAuthStore.getState().setPermissions((await authApi.permissions()).data.permissions) }
-        catch { useAuthStore.getState().setPermissions([]) }
+        try {
+          const { data } = await authApi.permissions()
+          useAuthStore.getState().setPermissions(data.permissions, data.plan_features)
+        } catch { useAuthStore.getState().setPermissions([], []) }
       }
     } }),
     deactivate: useMutation({ mutationFn: (id: number) => accessUsersApi.deactivate(id), onSuccess: inv }),

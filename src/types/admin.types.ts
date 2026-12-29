@@ -26,10 +26,10 @@ export interface AdminPlan {
   is_custom: boolean
 }
 
-export type AdminProduct = 'accounting' | 'pos'
+export type AdminProduct = 'accounting' | 'pos' | 'gudang' | 'workspace' | 'tax'
 
-/** Langganan Finlite Kasir milik client (`pos_subscription`). */
-export interface ClientPosSubscription {
+/** Langganan produk selain paket akuntansi: Finlite Kasir atau add-on Pajak. */
+export interface ClientProductSubscription {
   state: 'none' | 'active' | 'grace' | 'expired' | 'cancelled'
   ends_at: string | null
   days_remaining: number | null
@@ -117,7 +117,9 @@ export interface ClientUser {
   created_at: string | null
   subscription: ClientSubscription
   /** null kalau client belum pernah berlangganan Finlite Kasir. */
-  pos_subscription: ClientPosSubscription | null
+  pos_subscription: ClientProductSubscription | null
+  /** null kalau client belum pernah memakai add-on Pajak. */
+  tax_subscription: ClientProductSubscription | null
   email_verified: boolean
 }
 
