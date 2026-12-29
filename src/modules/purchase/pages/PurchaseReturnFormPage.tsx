@@ -123,8 +123,8 @@ function PurchaseReturnFormPageContent() {
   const grandTotal = lines.reduce((s, l) => s + lineTotal(l), 0)
   const discountTotal = lines.reduce((s, l) => s + l.quantity * l.unit_discount, 0)
   const taxTotal = lines.reduce((s, l) => s + l.quantity * l.unit_tax, 0)
-  // Subtotal = harga x jumlah sebelum diskon; pajak sudah termasuk di Grand Total.
-  const subtotal = lines.reduce((s, l) => s + l.quantity * l.unit_price, 0)
+  // Dari total, bukan harga x jumlah: PPN bisa sudah ada di dalam harga (LPG 3 kg) atau di dalam nilai barang.
+  const subtotal = grandTotal - taxTotal + discountTotal
 
   useEffect(() => {
     if (ret) {

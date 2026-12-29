@@ -77,6 +77,11 @@ export function TaxSettingsTab() {
                     {tax.is_default && <span className="rounded-full bg-[#e6f2f4] px-2 py-0.5 text-[11px] font-medium text-[#326273]">Utama</span>}
                     {!tax.is_active && <span className="rounded-full bg-[#f1f5f9] px-2 py-0.5 text-[11px] font-medium text-[#64748b]">Nonaktif</span>}
                   </div>
+                  {tax.method === 'margin_included' && (
+                    <p className="mt-1 text-[12px] text-[#64748b]">
+                      Untuk LPG 3 kg. Dihitung dari selisih harga jual di atas HJE dan sudah termasuk di dalam harga, mis. tarif 1,1% menjadi 1,1/101,1 dari selisihnya. Pasang di Data Utama &gt; Produk.
+                    </p>
+                  )}
                   <ul className="mt-1 space-y-0.5 text-[12px] text-[#64748b]">
                     {tax.rates.map((rate) => (
                       <li key={rate.id} className="flex items-center gap-1.5 tabular-nums">
@@ -96,7 +101,7 @@ export function TaxSettingsTab() {
                 {canEdit && (
                   <div className="flex shrink-0 flex-wrap gap-2">
                     <Button type="button" variant="outline" size="sm" onClick={() => setDialog({ tax })}>Tarif Baru</Button>
-                    {!tax.is_default && tax.is_active && (
+                    {!tax.is_default && tax.is_active && tax.method === 'percent' && (
                       <Button type="button" variant="outline" size="sm" disabled={update.isPending} onClick={() => void run(update.mutateAsync({ id: tax.id, payload: { is_default: true } }), `${tax.name} jadi pajak utama.`, 'Gagal mengubah pajak utama.')}>Jadikan Utama</Button>
                     )}
                     {!tax.is_default && (

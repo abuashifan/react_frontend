@@ -1,14 +1,17 @@
+import type { IncludedTax } from '@/types/tax.types'
 export type QuotationStatus = 'draft' | 'sent' | 'approved' | 'accepted' | 'rejected' | 'cancelled' | 'converted'
 
 export interface SalesQuotationLine {
   id: number
   product_id: number | null
-  product?: { id: number; code: string; name: string } | null
+  product?: { id: number; code: string; name: string; tax_id?: number | null } | null
   description: string
   quantity: number
   unit_price: number
   discount_percent: number
   tax_percent: number
+  /** PPN yang sudah ada di dalam harga baris (LPG 3 kg); null bila tidak ada. */
+  included_tax?: IncludedTax | null
   tax_id?: number | null
   subtotal: number
 }
@@ -28,6 +31,8 @@ export interface SalesQuotation {
   subtotal: number
   discount_amount: number
   tax_amount: number
+  /** Bagian PPN yang sudah termasuk di dalam subtotal. */
+  included_tax_amount?: number
   grand_total: number
   lines: SalesQuotationLine[]
   created_at: string

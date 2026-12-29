@@ -15,6 +15,7 @@ import { FormSummary } from '@/components/shared/form/FormSummary'
 import { DocumentTaxField } from '@/components/shared/document/DocumentTaxField'
 import { useDocumentTax } from '@/components/shared/document/useDocumentTax'
 import { documentTaxValues } from '@/lib/tax'
+import type { IncludedTax } from '@/types/tax.types'
 import { LineItemsTable, type LineItemColumn, FLUSH_INPUT_CLASS } from '@/components/shared/form/LineItemsTable'
 import { AmountInput } from '@/components/shared/form/AmountInput'
 import { DocumentActionBar, type DocumentActionButton } from '@/components/shared/document/DocumentActionBar'
@@ -55,6 +56,7 @@ interface EditableLine {
   unit_price: number
   discount_percent: number
   tax_percent: number
+  included_tax?: IncludedTax | null
 }
 
 const DEFAULT_LINE: EditableLine = { product_id: null, product: null, description: '', quantity: 1, unit_price: 0, discount_percent: 0, tax_percent: 0 }
@@ -128,6 +130,7 @@ function SalesInvoiceFormPageContent() {
 
   const subtotal = lines.reduce((s, l) => s + lineBase(l), 0)
   const tax = useDocumentTax({
+    kind: 'sales',
     lines,
     lineBase: lineBase,
     date: useWatch({ control, name: 'date' }),
@@ -155,7 +158,7 @@ function SalesInvoiceFormPageContent() {
           quantity: l.quantity,
           unit_price: l.unit_price,
           discount_percent: l.discount_percent,
-          tax_percent: l.tax_percent,
+          tax_percent: l.tax_percent, included_tax: l.included_tax,
         })))
       }, 0)
       return () => window.clearTimeout(timer)
@@ -188,7 +191,7 @@ function SalesInvoiceFormPageContent() {
         quantity: l.quantity,
         unit_price: l.unit_price,
         discount_percent: l.discount_percent,
-        tax_percent: l.tax_percent,
+        tax_percent: l.tax_percent, included_tax: l.included_tax,
       })))
     } else {
       reset({ date: todayInputValue() })
@@ -527,7 +530,7 @@ function SalesInvoiceFormPageContent() {
             />
             <FormSummary
               subtotal={subtotal}
-              taxAmount={tax.taxAmount}
+              taxAmount={tax.taxAmount} includedTaxAmount={tax.includedTaxAmount} dppAmount={tax.dppAmount}
               grandTotal={subtotal + tax.taxAmount}
               paidAmount={invoice?.paid_amount} settlementDiscountAmount={Number(invoice?.settlement_discount_amount ?? 0)}
               balanceDue={invoice?.balance_due}

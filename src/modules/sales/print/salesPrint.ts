@@ -10,6 +10,9 @@ import type { ProformaInvoice } from '../types/proforma.types'
 import type { SalesReturn } from '../types/salesReturn.types'
 import type { CustomerDeposit } from '../types/customerDeposit.types'
 
+const includedTaxTotal = (d: { included_tax_amount?: number }) =>
+  d.included_tax_amount ? [{ label: 'PPN di dalam harga', value: printMoney(d.included_tax_amount) }] : []
+
 export function salesInvoicePrint(inv: SalesInvoice): TransactionPrintData {
   return {
     title: 'Faktur Penjualan',
@@ -36,7 +39,7 @@ export function salesInvoicePrint(inv: SalesInvoice): TransactionPrintData {
       qty: printQty(l.quantity),
       price: printMoney(l.unit_price),
       disc: l.discount_percent ? `${printQty(l.discount_percent)}%` : '-',
-      tax: l.tax_percent ? `${printQty(l.tax_percent)}%` : '-',
+      tax: l.included_tax ? 'Termasuk' : l.tax_percent ? `${printQty(l.tax_percent)}%` : '-',
       total: lineAmount(l),
     })),
     totals: [
@@ -44,6 +47,7 @@ export function salesInvoicePrint(inv: SalesInvoice): TransactionPrintData {
       ...(inv.discount_amount ? [{ label: 'Diskon', value: printMoney(inv.discount_amount) }] : []),
       ...(inv.tax_amount ? [{ label: 'Pajak', value: printMoney(inv.tax_amount) }] : []),
       { label: 'Total', value: printMoney(inv.grand_total), strong: true },
+      ...includedTaxTotal(inv),
       ...(inv.paid_amount ? [{ label: 'Dibayar', value: printMoney(inv.paid_amount) }] : []),
       ...(Number(inv.settlement_discount_amount) > 0 ? [{ label: 'Potongan pelunasan', value: printMoney(Number(inv.settlement_discount_amount)) }] : []),
       ...(inv.paid_amount ? [{ label: 'Sisa tagihan', value: printMoney(inv.balance_due), strong: true }] : []),
@@ -111,7 +115,7 @@ export function salesReceiptPrint(r: SalesReceipt): TransactionPrintData {
 }
 
 type PricedLine = { product?: { name?: string | null } | null; description: string; quantity: number; unit_price: number; discount_percent?: number; subtotal: number }
-type PricedDoc = { number: string; status: string; customer?: unknown; notes?: string | null; subtotal: number; discount_amount?: number; tax_amount: number; grand_total: number; lines: PricedLine[] }
+type PricedDoc = { number: string; status: string; customer?: unknown; notes?: string | null; subtotal: number; discount_amount?: number; tax_amount: number; included_tax_amount?: number; grand_total: number; lines: PricedLine[] }
 
 function pricedLines(lines: PricedLine[], withDiscount: boolean) {
   return {
@@ -138,6 +142,7 @@ function pricedTotals(d: PricedDoc) {
     ...(d.discount_amount ? [{ label: 'Diskon', value: printMoney(d.discount_amount) }] : []),
     ...(d.tax_amount ? [{ label: 'Pajak', value: printMoney(d.tax_amount) }] : []),
     { label: 'Total', value: printMoney(d.grand_total), strong: true },
+    ...includedTaxTotal(d),
   ]
 }
 

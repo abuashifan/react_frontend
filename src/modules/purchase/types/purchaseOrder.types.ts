@@ -3,7 +3,7 @@ export type PurchaseOrderStatus = 'draft' | 'approved' | 'confirmed' | 'cancelle
 export interface PurchaseOrderLine {
   id: number
   product_id: number | null
-  product?: { id: number; code: string; name: string } | null
+  product?: { id: number; code: string; name: string; tax_id?: number | null } | null
   description: string
   quantity: number
   unit_price: number
@@ -44,7 +44,7 @@ export interface PurchaseOrder {
 export interface RawPurchaseOrderLine {
   id: number
   product_id: number | null
-  product?: { id: number; product_code: string; product_name: string } | null
+  product?: { id: number; product_code: string; product_name: string; tax_id?: number | null } | null
   description: string
   quantity: number | string
   unit_price: number | string
@@ -76,6 +76,7 @@ export interface RawPurchaseOrder {
   line_discount_total: number | string
   header_discount_amount: number | string
   tax_total: number | string
+  non_creditable_tax_total?: number | string | null
   grand_total: number | string
   lines: RawPurchaseOrderLine[]
   purchase_request_id?: number | null

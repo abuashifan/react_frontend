@@ -5,7 +5,7 @@ export type VendorBillLineClassification = 'inventory' | 'fixed_asset'
 export interface VendorBillLine {
   id: number
   product_id: number | null
-  product?: { id: number; code: string; name: string } | null
+  product?: { id: number; code: string; name: string; tax_id?: number | null } | null
   line_classification: VendorBillLineClassification
   fixed_asset_category_id: number | null
   fixed_asset_category?: { id: number; name: string; code: string } | null
@@ -111,7 +111,7 @@ export interface RawVendorBillLine {
   id: number
   product_id: number | null
   product_code?: string | null
-  product?: { id: number; product_code: string; product_name: string } | null
+  product?: { id: number; product_code: string; product_name: string; tax_id?: number | null } | null
   line_classification: VendorBillLineClassification | null
   fixed_asset_category_id: number | null
   fixed_asset_category?: { id: number; name: string; code: string } | null
@@ -144,6 +144,7 @@ export interface RawVendorBill {
   line_discount_total: number | string
   header_discount_amount: number | string
   tax_total: number | string
+  non_creditable_tax_total?: number | string | null
   grand_total: number | string
   paid_amount: number | string
   settlement_discount_amount?: number | string

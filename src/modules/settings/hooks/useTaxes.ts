@@ -4,7 +4,7 @@ import { taxApi } from '../services/taxApi'
 import { COMPANY_SETTINGS_KEY } from './useCompanySettings'
 
 // Di bawah kunci pengaturan perusahaan supaya ikut disegarkan saat status PKP diubah.
-const TAXES_KEY = [...COMPANY_SETTINGS_KEY, 'taxes']
+export const TAXES_KEY = [...COMPANY_SETTINGS_KEY, 'taxes']
 
 export function useTaxes() {
   return useQuery({ queryKey: TAXES_KEY, queryFn: taxApi.get })

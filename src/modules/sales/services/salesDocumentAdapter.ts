@@ -43,26 +43,33 @@ function fromLine(raw: unknown): unknown {
   const discountPercent = raw.discount_percent !== undefined
     ? num(raw.discount_percent)
     : raw.discount_type === 'percent' ? num(raw.discount_value) : 0
+  const hasIncludedTax = raw.tax_reference_price !== undefined && raw.tax_reference_price !== null
   return {
     ...raw,
     product: fromProduct(raw.product),
     discount_percent: discountPercent,
-    tax_percent: num(firstDefined(raw.tax_percent, raw.tax_rate)),
+    // PPN selisih harga sudah ada di dalam harga, jadi tidak ditampilkan sebagai persen tambahan.
+    tax_percent: hasIncludedTax ? 0 : num(firstDefined(raw.tax_percent, raw.tax_rate)),
+    included_tax: hasIncludedTax ? { amount: num(raw.tax_amount), base: num(raw.tax_base_amount) } : null,
     subtotal: num(firstDefined(raw.line_total, raw.subtotal_after_discount, raw.subtotal)),
     tax_amount: num(raw.tax_amount),
   }
 }
 
-/** Satu dokumen penjualan mentah → model canonical UI. */
+/** Satu dokumen penjualan mentah → model canonical UI. PPN yang ada di dalam harga dihitung sebagai bagian subtotal. */
 export function fromSalesDocument<T>(raw: T): T {
   if (!isRecord(raw)) return raw
+  const includedTax = Array.isArray(raw.lines)
+    ? raw.lines.reduce((sum: number, line: unknown) => sum + (isRecord(line) && line.tax_reference_price != null ? num(line.tax_amount) : 0), 0)
+    : 0
   return {
     ...raw,
     customer: fromContact(raw.customer),
     expiry_date: firstDefined(raw.expiry_date, raw.valid_until) ?? null,
-    subtotal: num(firstDefined(raw.subtotal_after_discount, raw.subtotal)),
+    subtotal: num(firstDefined(raw.subtotal_after_discount, raw.subtotal)) + includedTax,
     discount_amount: num(raw.header_discount_amount) + num(raw.line_discount_total),
-    tax_amount: num(firstDefined(raw.tax_total, raw.tax_amount)),
+    tax_amount: num(firstDefined(raw.tax_total, raw.tax_amount)) - includedTax,
+    included_tax_amount: includedTax,
     grand_total: num(raw.grand_total),
     paid_amount: num(raw.paid_amount),
     returned_amount: num(raw.returned_amount),

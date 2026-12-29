@@ -27,7 +27,7 @@ function fromLine(line: RawVendorBillLine): VendorBillLine {
     id: line.id,
     product_id: line.product_id ?? null,
     product: line.product
-      ? { id: line.product.id, code: line.product.product_code, name: line.product.product_name }
+      ? { id: line.product.id, code: line.product.product_code, name: line.product.product_name, tax_id: line.product.tax_id }
       : null,
     line_classification: line.line_classification ?? 'inventory',
     fixed_asset_category_id: line.fixed_asset_category_id ?? null,
@@ -62,9 +62,10 @@ export function fromVendorBillResponse(raw: RawVendorBill): VendorBill {
     notes: raw.notes ?? null,
     is_taxable: raw.is_taxable ?? false,
     status: raw.status,
-    subtotal: num(raw.subtotal_after_discount),
+    // PPN yang masuk harga pokok ditampilkan sebagai pajak, sama seperti di dokumen pemasok.
+    subtotal: num(raw.subtotal_after_discount) - num(raw.non_creditable_tax_total ?? 0),
     discount_amount: num(raw.header_discount_amount) + num(raw.line_discount_total),
-    tax_amount: num(raw.tax_total),
+    tax_amount: num(raw.tax_total) + num(raw.non_creditable_tax_total ?? 0),
     grand_total: num(raw.grand_total),
     paid_amount: num(raw.paid_amount),
     settlement_discount_amount: num(raw.settlement_discount_amount),

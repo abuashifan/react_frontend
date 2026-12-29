@@ -132,6 +132,7 @@ function VendorBillFormPageContent() {
 
   const subtotal = lines.reduce((s, l) => s + lineBase(l), 0)
   const tax = useDocumentTax({
+    kind: 'purchase',
     lines,
     lineBase: lineBase,
     date: useWatch({ control, name: 'date' }),

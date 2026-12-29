@@ -3,6 +3,8 @@ import { formatCurrency } from '@/lib/utils'
 interface FormSummaryProps {
   subtotal: number
   taxAmount?: number
+  /** Pajak yang sudah ada di dalam subtotal; hanya ditampilkan, tidak menambah total. */
+  includedTaxAmount?: number
   discountAmount?: number
   dppAmount?: number
   grandTotal: number
@@ -37,6 +39,7 @@ function SummaryRow({
 export function FormSummary({
   subtotal,
   taxAmount = 0,
+  includedTaxAmount = 0,
   discountAmount = 0,
   dppAmount,
   grandTotal,
@@ -61,10 +64,11 @@ export function FormSummary({
             valueClassName="text-[#991B1B]"
           />
         )}
-        {hasTax && (
+        {(hasTax || includedTaxAmount > 0) && (
           <SummaryRow label="DPP" value={dppAmount ?? subtotal - discountAmount} currency={currency} />
         )}
         {hasTax && <SummaryRow label="Pajak" value={taxAmount} currency={currency} />}
+        {includedTaxAmount > 0 && <SummaryRow label="PPN di dalam harga" value={includedTaxAmount} currency={currency} />}
 
         <div className="mt-1 border-t border-[#d9e2e5] pt-2">
           <div className="flex items-center justify-between gap-6 text-[15px] font-bold text-[#24323a]">

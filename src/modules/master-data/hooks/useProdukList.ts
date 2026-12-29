@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { TAXES_KEY } from '@/modules/settings/hooks/useTaxes'
 import { produkApi } from '../services/produkApi'
 import type { ProdukListParams, CreateProdukPayload, UpdateProdukPayload } from '../types/produk.types'
 
@@ -20,7 +21,11 @@ export function useProduk(id: number | undefined) {
 export function useProdukMutations() {
   const qc = useQueryClient()
 
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['master-data-produk'] })
+  const invalidate = () => {
+    // Daftar pajak memuat PPN dan harga acuan per produk.
+    void qc.invalidateQueries({ queryKey: TAXES_KEY })
+    return qc.invalidateQueries({ queryKey: ['master-data-produk'] })
+  }
 
   const create = useMutation({
     mutationFn: (payload: CreateProdukPayload) => produkApi.create(payload),
