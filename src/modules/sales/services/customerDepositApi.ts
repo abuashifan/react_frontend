@@ -2,6 +2,7 @@ import { http } from '@/services/http'
 import { accountRef } from '@/lib/accountRef'
 import type { ApiResponse, PaginatedResponse } from '@/types/api.types'
 import type { AdjacentRecords } from '@/types/common.types'
+import type { DepositRefundPayload } from '@/types/deposit.types'
 import type {
   CustomerDeposit,
   CustomerDepositListParams,
@@ -57,8 +58,16 @@ export const customerDepositApi = {
   remove: (id: number, reason?: string) =>
     http.delete<unknown, ApiResponse<null>>(`/sales/customer-deposits/${id}`, { data: reason ? { reason } : {} }),
 
-  refund: (id: number) =>
-    http.patch<unknown, ApiResponse<CustomerDeposit>>(`/sales/customer-deposits/${id}/refund`),
+  /** Kembalikan sisa uang muka; jurnalnya bertanggal `refund_date`. */
+  refund: (id: number, payload: DepositRefundPayload) =>
+    http.patch<unknown, ApiResponse<CustomerDeposit>>(`/sales/customer-deposits/${id}/refund`, payload),
+
+  voidRefund: (id: number, refundId: number, reason: string) =>
+    http.patch<unknown, ApiResponse<CustomerDeposit>>(`/sales/customer-deposits/${id}/refunds/${refundId}/void`, { reason }),
+
+  /** Batalkan satu pemakaian uang muka tanpa membatalkan uang mukanya. */
+  voidAllocation: (id: number, allocationId: number, reason: string) =>
+    http.patch<unknown, ApiResponse<CustomerDeposit>>(`/sales/customer-deposits/${id}/allocations/${allocationId}/void`, { reason }),
 
   allocateToInvoice: (depositId: number, invoiceId: number, payload: AllocateDepositPayload) =>
     http.post<unknown, ApiResponse<CustomerDeposit>>(

@@ -1,6 +1,7 @@
 import { http } from '@/services/http'
 import type { ApiResponse, PaginatedResponse } from '@/types/api.types'
 import type { AdjacentRecords } from '@/types/common.types'
+import type { DepositRefundPayload } from '@/types/deposit.types'
 import type {
   VendorDeposit,
   RawVendorDeposit,
@@ -38,8 +39,16 @@ export const vendorDepositApi = {
   remove: (id: number, reason?: string) =>
     http.delete<unknown, ApiResponse<null>>(`/purchase/vendor-deposits/${id}`, { data: reason ? { reason } : {} }),
 
-  refund: (id: number) =>
-    http.patch<unknown, ApiResponse<VendorDeposit>>(`/purchase/vendor-deposits/${id}/refund`),
+  /** Kembalikan sisa uang muka; jurnalnya bertanggal `refund_date`. */
+  refund: (id: number, payload: DepositRefundPayload) =>
+    http.patch<unknown, ApiResponse<VendorDeposit>>(`/purchase/vendor-deposits/${id}/refund`, payload),
+
+  voidRefund: (id: number, refundId: number, reason: string) =>
+    http.patch<unknown, ApiResponse<VendorDeposit>>(`/purchase/vendor-deposits/${id}/refunds/${refundId}/void`, { reason }),
+
+  /** Batalkan satu pemakaian uang muka tanpa membatalkan uang mukanya. */
+  voidAllocation: (id: number, allocationId: number, reason: string) =>
+    http.patch<unknown, ApiResponse<VendorDeposit>>(`/purchase/vendor-deposits/${id}/allocations/${allocationId}/void`, { reason }),
 
   allocateToBill: (id: number, billId: number, payload: { amount: number; allocation_date?: string }) =>
     http.post<unknown, ApiResponse<VendorDeposit>>(`/purchase/vendor-deposits/${id}/allocate-to-bill/${billId}`, payload),

@@ -8,6 +8,8 @@ import { FormSection } from '@/components/shared/form/FormSection'
 import { DocumentActionBar, type DocumentActionButton } from '@/components/shared/document/DocumentActionBar'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
 import { DeleteDocumentDialog } from '@/components/shared/document/DeleteDocumentDialog'
+import { DepositRefundDialog } from '@/components/shared/document/DepositRefundDialog'
+import { DepositUsageSection } from '@/components/shared/document/DepositUsageSection'
 import { useTransactionEditMode } from '@/modules/settings/hooks/useTransactionEditMode'
 import { useRecordTab } from '@/hooks/useRecordTab'
 import { Input } from '@/components/ui/input'
@@ -51,7 +53,7 @@ function CustomerDepositFormPageContent() {
 
   const { data, isLoading } = useCustomerDeposit(id ? Number(id) : undefined)
   const deposit = data?.data
-  const { create, post, void: voidDep, remove, update } = useCustomerDepositMutations()
+  const { create, post, void: voidDep, remove, update, refund, voidRefund, voidAllocation } = useCustomerDepositMutations()
   const { canChange } = useTransactionEditMode()
   const { closeRecordTab } = useRecordTab()
 
@@ -66,9 +68,12 @@ function CustomerDepositFormPageContent() {
   const [editing, setEditing] = useState(false)
 
   const status = (deposit?.status ?? 'draft') as DocumentStatus
+  const refundedTotal = (deposit?.refunds ?? []).reduce((total, row) => total + row.amount, 0)
   // Uang muka yang sudah diposting dan masih bersisa bisa dialokasikan ke faktur pelanggan yang belum lunas.
   const [allocateOpen, setAllocateOpen] = useState(false)
-  const canAllocate = !isCreate && !!deposit && ['posted', 'partially_allocated'].includes(deposit.status) && Number(deposit.remaining_amount) > 0 && can('sales.deposits.approve')
+  const [refundOpen, setRefundOpen] = useState(false)
+  const hasRemaining = !isCreate && !!deposit && ['posted', 'partially_allocated'].includes(deposit.status) && Number(deposit.remaining_amount) > 0
+  const canAllocate = hasRemaining && can('sales.deposits.approve')
   const isEditable = isCreate || deposit?.status === 'draft' || editing
 
   useEffect(() => {
@@ -148,6 +153,9 @@ function CustomerDepositFormPageContent() {
   const actions: DocumentActionButton[] = []
   if (canAllocate) {
     actions.push({ id: 'allocate', label: 'Alokasikan ke Faktur', variant: 'primary', onClick: () => setAllocateOpen(true) })
+  }
+  if (hasRemaining && can('sales.deposits.refund')) {
+    actions.push({ id: 'refund', label: 'Refund Sisa', variant: 'secondary', onClick: () => setRefundOpen(true) })
   }
   if (!isCreate && deposit && can('sales.deposits.print')) {
     actions.push({ id: 'print', label: 'Cetak', variant: 'neutral', onClick: () => setPrintOpen(true) })
@@ -274,12 +282,30 @@ function CustomerDepositFormPageContent() {
                   <span className="text-[#64748b]">Terpakai</span>
                   <span className="tabular-nums text-[#991B1B]">{formatCurrency(deposit.allocated_amount)}</span>
                 </div>
+                {refundedTotal > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-[#64748b]">Direfund</span>
+                    <span className="tabular-nums text-[#991B1B]">{formatCurrency(refundedTotal)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between border-t border-[#d9e2e5] pt-1 font-semibold">
                   <span>Sisa</span>
                   <span className="tabular-nums text-[#065F46]">{formatCurrency(deposit.remaining_amount)}</span>
                 </div>
               </div>
             </div>
+          )}
+
+          {!isCreate && deposit && (
+            <DepositUsageSection
+              documentWord="faktur"
+              allocations={deposit.allocations ?? []}
+              refunds={deposit.refunds ?? []}
+              canCancelAllocation={can('sales.deposits.approve')}
+              canCancelRefund={can('sales.deposits.refund')}
+              onCancelAllocation={(allocationId, reason) => voidAllocation.mutateAsync({ id: deposit.id, allocationId, reason })}
+              onCancelRefund={(refundId, reason) => voidRefund.mutateAsync({ id: deposit.id, refundId, reason })}
+            />
           )}
         </div>
       </FormLayout>
@@ -297,7 +323,16 @@ function CustomerDepositFormPageContent() {
           mode="deposit"
           open={allocateOpen}
           onClose={() => setAllocateOpen(false)}
-          deposit={{ id: deposit.id, number: deposit.number, customer_id: deposit.customer_id, remaining_amount: Number(deposit.remaining_amount) }}
+          deposit={{ id: deposit.id, number: deposit.number, date: deposit.date, customer_id: deposit.customer_id, remaining_amount: Number(deposit.remaining_amount) }}
+        />
+      )}
+      {deposit && (
+        <DepositRefundDialog
+          open={refundOpen}
+          onClose={() => setRefundOpen(false)}
+          direction="out"
+          deposit={{ number: deposit.number, date: deposit.date, remaining_amount: Number(deposit.remaining_amount), cash_bank_account_id: deposit.cash_bank_account_id, cash_bank_account: deposit.cash_bank_account }}
+          onSubmit={(payload) => refund.mutateAsync({ id: deposit.id, payload })}
         />
       )}
       <DocumentPrintDialog open={printOpen} onClose={() => setPrintOpen(false)} data={deposit ? customerDepositPrint(deposit) : null} defaultPaper="half-a4" />

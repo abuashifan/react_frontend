@@ -21,6 +21,8 @@ export function fromVendorDepositResponse(raw: RawVendorDeposit): VendorDeposit 
     remaining_amount: num(raw.remaining_amount),
     notes: raw.notes ?? null,
     status: raw.status,
+    allocations: raw.allocations,
+    refunds: raw.refunds,
     created_at: raw.created_at,
     updated_at: raw.updated_at,
   }

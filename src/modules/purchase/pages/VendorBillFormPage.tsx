@@ -527,7 +527,7 @@ function VendorBillFormPageContent() {
           mode="bill"
           open={depositOpen}
           onClose={() => setDepositOpen(false)}
-          bill={{ id: bill.id, number: bill.number, vendor_id: bill.vendor_id, balance_due: Number(bill.balance_due), purchase_order_id: bill.purchase_order_id ?? null }}
+          bill={{ id: bill.id, number: bill.number, date: bill.date, vendor_id: bill.vendor_id, balance_due: Number(bill.balance_due), purchase_order_id: bill.purchase_order_id ?? null }}
         />
       )}
       <DeleteDocumentDialog isOpen={isDeleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={(reason) => void handleDelete(reason)} documentNumber={bill?.number ?? ''} hasEffects={bill?.status !== 'draft' && bill?.status !== 'approved'} isLoading={remove.isPending} />

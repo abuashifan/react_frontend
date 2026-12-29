@@ -1,3 +1,5 @@
+import type { DepositAllocationRow, DepositRefundRow } from '@/types/deposit.types'
+
 export type CustomerDepositStatus = 'draft' | 'posted' | 'partially_allocated' | 'fully_allocated' | 'refunded' | 'void'
 
 export interface CustomerDeposit {
@@ -14,6 +16,9 @@ export interface CustomerDeposit {
   status: CustomerDepositStatus
   notes?: string | null
   sales_order_id?: number | null
+  /** Hanya ada di detail satu uang muka. */
+  allocations?: DepositAllocationRow[]
+  refunds?: DepositRefundRow[]
   created_at: string
   updated_at: string
 }

@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { AmountInput } from '@/components/shared/form/AmountInput'
 import { useToast } from '@/hooks/useToast'
 import { getApiErrorMessage } from '@/lib/apiError'
-import { cn, formatCurrency, formatDate, todayInputValue } from '@/lib/utils'
+import { cn, formatCurrency, formatDate, toDateInputValue, todayInputValue } from '@/lib/utils'
 import { vendorDepositApi } from '../services/vendorDepositApi'
 import { vendorBillApi } from '../services/vendorBillApi'
 import { useVendorDepositMutations } from '../hooks/useVendorDepositList'
@@ -23,8 +23,8 @@ type VendorDepositAllocationDialogProps = {
   open: boolean
   onClose: () => void
 } & (
-  | { mode: 'bill'; bill: { id: number; number: string; vendor_id: number; balance_due: number; purchase_order_id?: number | null } }
-  | { mode: 'deposit'; deposit: { id: number; number: string; vendor_id: number; remaining_amount: number } }
+  | { mode: 'bill'; bill: { id: number; number: string; date?: string | null; vendor_id: number; balance_due: number; purchase_order_id?: number | null } }
+  | { mode: 'deposit'; deposit: { id: number; number: string; date?: string | null; vendor_id: number; remaining_amount: number } }
 )
 
 /**
@@ -43,6 +43,7 @@ export function VendorDepositAllocationDialog(props: VendorDepositAllocationDial
   const vendorId = isBillMode ? props.bill.vendor_id : props.deposit.vendor_id
   const ownRemaining = isBillMode ? props.bill.balance_due : props.deposit.remaining_amount
   const ownNumber = isBillMode ? props.bill.number : props.deposit.number
+  const ownDate = isBillMode ? props.bill.date : props.deposit.date
 
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [amount, setAmount] = useState<number>(0)
@@ -72,8 +73,14 @@ export function VendorDepositAllocationDialog(props: VendorDepositAllocationDial
   const maxAmount = selected ? Math.min(selected.remaining, ownRemaining) : 0
   const amountError = selected && amount > maxAmount + 0.0001 ? `Maksimal ${formatCurrency(maxAmount)}.` : null
 
+  // Uang muka baru bisa dipakai setelah uangnya ada dan tagihannya terbit (backend memeriksa hal yang sama).
+  const earliestDate = (candidate: Candidate | null) => [ownDate, candidate?.date].filter((value): value is string => !!value).map((value) => toDateInputValue(value)).sort().at(-1) ?? ''
+  const minDate = earliestDate(selected)
+  const dateError = selected && date && date < minDate ? `Paling awal ${formatDate(minDate)}, setelah uang muka dan tagihannya ada.` : null
+
   const choose = (candidate: Candidate) => {
     setSelectedId(candidate.id)
+    if (date < earliestDate(candidate)) setDate(earliestDate(candidate))
     setAmount(Math.min(candidate.remaining, ownRemaining))
   }
 
@@ -85,7 +92,7 @@ export function VendorDepositAllocationDialog(props: VendorDepositAllocationDial
   }
 
   const submit = async () => {
-    if (!selected || amount <= 0 || amountError) return
+    if (!selected || amount <= 0 || amountError || dateError) return
     const depositId = isBillMode ? selected.id : props.deposit.id
     const billId = isBillMode ? props.bill.id : selected.id
     try {
@@ -163,7 +170,8 @@ export function VendorDepositAllocationDialog(props: VendorDepositAllocationDial
               </label>
               <label className="flex flex-col gap-1">
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Tanggal</span>
-                <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="h-9" />
+                <Input type="date" min={minDate || undefined} value={date} onChange={(event) => setDate(event.target.value)} className="h-9" />
+                {dateError && <span className="text-[11px] text-red-500">{dateError}</span>}
               </label>
             </div>
           )}
@@ -176,7 +184,7 @@ export function VendorDepositAllocationDialog(props: VendorDepositAllocationDial
           <Button
             type="button"
             onClick={() => void submit()}
-            disabled={!selected || amount <= 0 || !!amountError || !date || allocate.isPending}
+            disabled={!selected || amount <= 0 || !!amountError || !date || !!dateError || allocate.isPending}
             className="h-8 bg-[#5c9ead] px-4 text-[13px] hover:bg-[#4a8593]"
           >
             {allocate.isPending ? 'Memproses...' : isBillMode ? 'Pakai Uang Muka' : 'Alokasikan'}

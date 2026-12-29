@@ -547,7 +547,7 @@ function SalesInvoiceFormPageContent() {
           mode="invoice"
           open={depositOpen}
           onClose={() => setDepositOpen(false)}
-          invoice={{ id: invoice.id, number: invoice.number, customer_id: invoice.customer_id, balance_due: Number(invoice.balance_due) }}
+          invoice={{ id: invoice.id, number: invoice.number, date: invoice.date, customer_id: invoice.customer_id, balance_due: Number(invoice.balance_due) }}
         />
       )}
       <DocumentPrintDialog open={printOpen} onClose={() => setPrintOpen(false)} data={invoice ? salesInvoicePrint(invoice) : null} />
