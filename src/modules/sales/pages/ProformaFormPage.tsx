@@ -2,11 +2,14 @@ import { useEffect, useState } from 'react'
 import { useSourceDocuments } from '@/components/shared/document/useSourceDocuments'
 import { proformaSources } from '../services/salesSourceApi'
 import { useParams, useLocation } from 'react-router-dom'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { FormLayout } from '@/components/shared/layout/FormLayout'
 import { FormSection } from '@/components/shared/form/FormSection'
 import { FormSummary } from '@/components/shared/form/FormSummary'
+import { DocumentTaxField } from '@/components/shared/document/DocumentTaxField'
+import { useDocumentTax } from '@/components/shared/document/useDocumentTax'
+import { documentTaxValues } from '@/lib/tax'
 import { LineItemsTable, type LineItemColumn, FLUSH_INPUT_CLASS } from '@/components/shared/form/LineItemsTable'
 import { AmountInput } from '@/components/shared/form/AmountInput'
 import { DocumentActionBar, type DocumentActionButton } from '@/components/shared/document/DocumentActionBar'
@@ -42,9 +45,10 @@ interface EditableLine {
   quantity: number
   unit_price: number
   discount_percent: number
+  tax_percent: number
 }
 
-const DEFAULT_LINE: EditableLine = { product_id: null, product: null, description: '', quantity: 1, unit_price: 0, discount_percent: 0 }
+const DEFAULT_LINE: EditableLine = { product_id: null, product: null, description: '', quantity: 1, unit_price: 0, discount_percent: 0, tax_percent: 0 }
 
 function lineSubtotal(l: EditableLine) {
   return l.quantity * l.unit_price * (1 - l.discount_percent / 100)
@@ -92,13 +96,22 @@ function ProformaFormPageContent() {
   const status = (proforma?.status ?? 'draft') as DocumentStatus
   const isEditable = isCreate || proforma?.status === 'draft'
   const subtotal = lines.reduce((s, l) => s + lineSubtotal(l), 0)
+  const tax = useDocumentTax({
+    lines,
+    lineBase: lineSubtotal,
+    date: useWatch({ control, name: 'date' }),
+    isTaxable: useWatch({ control, name: 'is_taxable' }),
+    taxId: useWatch({ control, name: 'tax_id' }),
+    isEditable,
+    followCompany: isCreate,
+  })
 
   useEffect(() => {
     if (proforma) {
       reset({
         customer_id: proforma.customer_id,
         date: toDateInputValue(proforma.date),
-        notes: proforma.notes ?? '',
+        notes: proforma.notes ?? '', ...documentTaxValues(proforma),
       })
       setLines(proforma.lines.map((l) => ({
         product_id: l.product_id,
@@ -106,7 +119,7 @@ function ProformaFormPageContent() {
         description: l.description,
         quantity: l.quantity,
         unit_price: l.unit_price,
-        discount_percent: l.discount_percent,
+        discount_percent: l.discount_percent, tax_percent: l.tax_percent,
       })))
     }
   }, [proforma, reset])
@@ -133,8 +146,8 @@ function ProformaFormPageContent() {
     fetchAdjacent: async (recordId) => (await proformaApi.adjacent(recordId)).data,
     handleSubmit,
     save: async (values, creating) => {
-      if (creating) await create.mutateAsync({ ...values, lines })
-      else await update.mutateAsync({ id: Number(id), payload: { ...values, lines } })
+      if (creating) await create.mutateAsync({ ...values, ...tax.toPayload() })
+      else await update.mutateAsync({ id: Number(id), payload: { ...values, ...tax.toPayload() } })
     },
     onSaved: () => {
       formDraft.clearDraft()
@@ -251,6 +264,15 @@ function ProformaFormPageContent() {
         <AmountInput value={item.discount_percent} onChange={(v) => onUpdate('discount_percent', v)} disabled={isReadOnly} decimals={2} ariaLabel="discount_percent" className={cn(FLUSH_INPUT_CLASS, 'text-right')} />
       ),
     },
+    {
+      id: 'tax',
+      header: 'Pajak%',
+      width: 70,
+      align: 'right',
+      render: ({ item, isReadOnly, onUpdate }) => (
+        <AmountInput value={item.tax_percent} onChange={(v) => onUpdate('tax_percent', v)} disabled={isReadOnly || tax.isAuto} decimals={2} ariaLabel="tax_percent" className={cn(FLUSH_INPUT_CLASS, 'text-right')} />
+      ),
+    },
   ]
 
   if (!isCreate && isLoading) {
@@ -312,6 +334,13 @@ function ProformaFormPageContent() {
             </div>
           )}
 
+          <DocumentTaxField
+            tax={tax}
+            disabled={!isEditable}
+            onTaxableChange={(value) => setValue('is_taxable', value, { shouldDirty: true })}
+            onTaxChange={(value) => setValue('tax_id', value, { shouldDirty: true })}
+          />
+
           <div className="flex flex-col gap-1 md:col-span-2">
             <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Catatan</Label>
             <Textarea {...register('notes')} disabled={!isEditable} placeholder="Catatan..." className={cn('resize-none text-[13px]', fieldErrorClass(errors.notes))} rows={2} />
@@ -323,7 +352,7 @@ function ProformaFormPageContent() {
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Item</p>
           <LineItemsTable
           errors={lineErrors}
-            items={lines}
+            items={tax.lines}
             columns={columns}
             onAdd={productPicker.openAppend}
             onRemove={(i) => setLines((prev) => prev.filter((_, idx) => idx !== i))}
@@ -332,7 +361,7 @@ function ProformaFormPageContent() {
             isReadOnly={!isEditable}
             addLabel="Tambah Item (pilih produk)"
           />
-          <FormSummary subtotal={subtotal} grandTotal={subtotal} />
+          <FormSummary subtotal={subtotal} taxAmount={tax.taxAmount} grandTotal={subtotal + tax.taxAmount} />
         </div>
       </div>
     </FormLayout>

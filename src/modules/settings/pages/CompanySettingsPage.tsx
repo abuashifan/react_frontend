@@ -10,6 +10,7 @@ import { PermissionGuard } from '@/components/shared/PermissionGuard'
 import { useToast } from '@/hooks/useToast'
 import { getApiErrorMessage } from '@/lib/apiError'
 import { useAuthStore } from '@/stores/useAuthStore'
+import { TaxSettingsTab } from '../components/TaxSettingsTab'
 import { useCompanySettings, useCompanySettingsMutations } from '../hooks/useCompanySettings'
 import type { CompanyAccountingSettings, CompanyModuleSettings, CompanyProfilePayload, RoundingMethod } from '../types/settings.types'
 
@@ -29,7 +30,6 @@ const MODULE_LABELS: { key: keyof CompanyModuleSettings; label: string }[] = [
   { key: 'warehouse_enabled', label: 'Gudang' },
   { key: 'fixed_asset_enabled', label: 'Aset Tetap' },
   { key: 'approval_enabled', label: 'Approval' },
-  { key: 'tax_enabled', label: 'Pajak' },
   { key: 'reports_enabled', label: 'Laporan' },
 ]
 
@@ -113,6 +113,7 @@ export default function CompanySettingsPage() {
         <TabsList>
           <TabsTrigger value="profil">Profil</TabsTrigger>
           <TabsTrigger value="akuntansi">Akuntansi</TabsTrigger>
+          <TabsTrigger value="pajak">Pajak</TabsTrigger>
           <TabsTrigger value="modul">Modul</TabsTrigger>
         </TabsList>
 
@@ -190,6 +191,10 @@ export default function CompanySettingsPage() {
               </Button>
             </div>
           </PermissionGuard>
+        </TabsContent>
+
+        <TabsContent value="pajak">
+          <TaxSettingsTab />
         </TabsContent>
 
         {/* Modul */}

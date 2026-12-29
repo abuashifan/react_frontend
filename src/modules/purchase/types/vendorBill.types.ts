@@ -14,6 +14,7 @@ export interface VendorBillLine {
   unit_price: number
   discount_percent: number
   tax_percent: number
+  tax_id?: number | null
   subtotal: number
   returned_quantity: number
 }
@@ -31,6 +32,7 @@ export interface VendorBill {
   payment_term?: { id: number; name: string; days: number } | null
   applied_vendor_deposit_amount?: number
   notes?: string | null
+  is_taxable: boolean
   status: VendorBillStatus
   subtotal: number
   discount_amount: number
@@ -70,6 +72,7 @@ export interface VendorBillLineInput {
   unit_price: number
   discount_percent: number
   tax_percent: number
+  tax_id?: number | null
 }
 
 // --- Payload request canonical backend (A13-161) ---
@@ -83,6 +86,7 @@ export interface VendorBillLinePayload {
   discount_type: 'percent' | 'fixed_amount'
   discount_value: number
   tax_rate: number
+  tax_id: number | null
 }
 
 export interface CreateVendorBillPayload {
@@ -96,6 +100,7 @@ export interface CreateVendorBillPayload {
   payment_term_id?: number | null
   applied_vendor_deposit_amount?: number | null
   notes?: string | null
+  is_taxable: boolean
   lines: VendorBillLinePayload[]
 }
 
@@ -117,6 +122,7 @@ export interface RawVendorBillLine {
   discount_type: 'percent' | 'fixed_amount' | null
   discount_value: number | string | null
   tax_rate: number | string | null
+  tax_id?: number | null
   subtotal_after_discount: number | string
   line_total: number | string
 }
@@ -148,6 +154,7 @@ export interface RawVendorBill {
   goods_receipt_id?: number | null
   goods_receipt?: { id: number; receipt_number: string } | null
   notes?: string | null
+  is_taxable?: boolean
   lines: RawVendorBillLine[]
   created_at: string
   updated_at: string

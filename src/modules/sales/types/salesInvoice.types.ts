@@ -9,6 +9,7 @@ export interface SalesInvoiceLine {
   unit_price: number
   discount_percent: number
   tax_percent: number
+  tax_id?: number | null
   subtotal: number
   tax_amount: number
   returned_quantity: number
@@ -31,6 +32,7 @@ export interface SalesInvoice {
   proforma_number?: string | null
   status: SalesInvoiceStatus
   notes?: string | null
+  is_taxable?: boolean
   subtotal: number
   discount_amount: number
   tax_amount: number
@@ -62,6 +64,7 @@ export interface SalesInvoiceLinePayload {
   unit_price: number
   discount_percent?: number
   tax_percent?: number
+  tax_id?: number | null
 }
 
 export interface CreateSalesInvoicePayload {
@@ -75,6 +78,7 @@ export interface CreateSalesInvoicePayload {
   delivery_order_id?: number | null
   proforma_id?: number | null
   notes?: string | null
+  is_taxable?: boolean
   lines: SalesInvoiceLinePayload[]
 }
 

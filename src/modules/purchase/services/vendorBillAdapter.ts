@@ -39,6 +39,7 @@ function fromLine(line: RawVendorBillLine): VendorBillLine {
     unit_price: num(line.unit_price),
     discount_percent: toDiscountPercent(line),
     tax_percent: num(line.tax_rate),
+    tax_id: line.tax_id ?? null,
     subtotal: num(line.line_total ?? line.subtotal_after_discount),
     returned_quantity: num(line.returned_quantity),
   }
@@ -59,6 +60,7 @@ export function fromVendorBillResponse(raw: RawVendorBill): VendorBill {
       : null,
     applied_vendor_deposit_amount: raw.applied_vendor_deposit_amount == null ? undefined : num(raw.applied_vendor_deposit_amount),
     notes: raw.notes ?? null,
+    is_taxable: raw.is_taxable ?? false,
     status: raw.status,
     subtotal: num(raw.subtotal_after_discount),
     discount_amount: num(raw.header_discount_amount) + num(raw.line_discount_total),
@@ -90,12 +92,13 @@ function toLinePayload(line: VendorBillLineInput): VendorBillLinePayload {
     discount_type: 'percent',
     discount_value: line.discount_percent,
     tax_rate: line.tax_percent,
+    tax_id: line.tax_id ?? null,
   }
 }
 
 /** Form UI → payload backend. `date` → `bill_date`, diskon/pajak line → kontrak backend. */
 export function toVendorBillPayload(
-  values: { bill_number?: string | null; vendor_invoice_number?: string | null; vendor_id: number; date: string; due_date?: string; payment_term_id?: number | null; applied_vendor_deposit_amount?: number | null; notes?: string },
+  values: { bill_number?: string | null; vendor_invoice_number?: string | null; vendor_id: number; date: string; due_date?: string; payment_term_id?: number | null; applied_vendor_deposit_amount?: number | null; notes?: string; is_taxable: boolean },
   lines: VendorBillLineInput[],
 ): CreateVendorBillPayload {
   return {
@@ -107,6 +110,7 @@ export function toVendorBillPayload(
     payment_term_id: values.payment_term_id ?? null,
     applied_vendor_deposit_amount: values.applied_vendor_deposit_amount ?? null,
     notes: values.notes || null,
+    is_taxable: values.is_taxable,
     lines: lines.map(toLinePayload),
   }
 }

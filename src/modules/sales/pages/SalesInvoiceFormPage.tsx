@@ -12,6 +12,9 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { FormLayout } from '@/components/shared/layout/FormLayout'
 import { FormSection } from '@/components/shared/form/FormSection'
 import { FormSummary } from '@/components/shared/form/FormSummary'
+import { DocumentTaxField } from '@/components/shared/document/DocumentTaxField'
+import { useDocumentTax } from '@/components/shared/document/useDocumentTax'
+import { documentTaxValues } from '@/lib/tax'
 import { LineItemsTable, type LineItemColumn, FLUSH_INPUT_CLASS } from '@/components/shared/form/LineItemsTable'
 import { AmountInput } from '@/components/shared/form/AmountInput'
 import { DocumentActionBar, type DocumentActionButton } from '@/components/shared/document/DocumentActionBar'
@@ -124,8 +127,15 @@ function SalesInvoiceFormPageContent() {
   const canEditNow = !isCreate && !hasPostedDependences && canChange(invoice?.status) && invoice?.status !== 'draft'
 
   const subtotal = lines.reduce((s, l) => s + lineBase(l), 0)
-  const taxAmount = lines.reduce((s, l) => s + lineBase(l) * (l.tax_percent / 100), 0)
-  const grandTotal = subtotal + taxAmount
+  const tax = useDocumentTax({
+    lines,
+    lineBase: lineBase,
+    date: useWatch({ control, name: 'date' }),
+    isTaxable: useWatch({ control, name: 'is_taxable' }),
+    taxId: useWatch({ control, name: 'tax_id' }),
+    isEditable,
+    followCompany: isCreate,
+  })
 
   useEffect(() => {
     if (invoice) {
@@ -135,7 +145,7 @@ function SalesInvoiceFormPageContent() {
         date: toDateInputValue(invoice.date),
         due_date: toDateInputValue(invoice.due_date),
         payment_term_id: invoice.payment_term_id,
-        notes: invoice.notes ?? '',
+        notes: invoice.notes ?? '', ...documentTaxValues(invoice),
       })
       const timer = window.setTimeout(() => {
         setLines(invoice.lines.map((l) => ({
@@ -170,7 +180,7 @@ function SalesInvoiceFormPageContent() {
         date: toDateInputValue(invoice.date),
         due_date: toDateInputValue(invoice.due_date),
         payment_term_id: invoice.payment_term_id,
-        notes: invoice.notes ?? '',
+        notes: invoice.notes ?? '', ...documentTaxValues(invoice),
       })
       setLines(invoice.lines.map((l) => ({
         product_id: l.product_id,
@@ -197,8 +207,8 @@ function SalesInvoiceFormPageContent() {
     fetchAdjacent: async (recordId) => (await salesInvoiceApi.adjacent(recordId)).data,
     handleSubmit,
     save: async (values, creating) => {
-      if (creating) await create.mutateAsync({ ...values, lines })
-      else await update.mutateAsync({ id: Number(id), payload: { ...values, lines } })
+      if (creating) await create.mutateAsync({ ...values, ...tax.toPayload() })
+      else await update.mutateAsync({ id: Number(id), payload: { ...values, ...tax.toPayload() } })
     },
     onSaved: () => {
       formDraft.clearDraft()
@@ -384,7 +394,7 @@ function SalesInvoiceFormPageContent() {
       width: 65,
       align: 'right',
       render: ({ item, isReadOnly, onUpdate }) => (
-        <AmountInput value={item.tax_percent} onChange={(v) => onUpdate('tax_percent', v)} disabled={isReadOnly} decimals={2} ariaLabel="tax_percent" className={cn(FLUSH_INPUT_CLASS, 'text-right')} />
+        <AmountInput value={item.tax_percent} onChange={(v) => onUpdate('tax_percent', v)} disabled={isReadOnly || tax.isAuto} decimals={2} ariaLabel="tax_percent" className={cn(FLUSH_INPUT_CLASS, 'text-right')} />
       ),
     },
   ]
@@ -488,6 +498,13 @@ function SalesInvoiceFormPageContent() {
               </div>
             )}
 
+            <DocumentTaxField
+              tax={tax}
+              disabled={!isEditable}
+              onTaxableChange={(value) => setValue('is_taxable', value, { shouldDirty: true })}
+              onTaxChange={(value) => setValue('tax_id', value, { shouldDirty: true })}
+            />
+
             <div className="flex flex-col gap-1 md:col-span-2">
               <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Catatan</Label>
               <Textarea {...register('notes')} disabled={!isEditable} placeholder="Catatan..." className={cn('resize-none text-[13px]', fieldErrorClass(errors.notes))} rows={2} />
@@ -499,7 +516,7 @@ function SalesInvoiceFormPageContent() {
             <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Item</p>
             <LineItemsTable
           errors={lineErrors}
-              items={lines}
+              items={tax.lines}
               columns={columns}
               onAdd={() => setPickerTarget('append')}
               onRemove={(i) => setLines((prev) => prev.filter((_, idx) => idx !== i))}
@@ -510,8 +527,8 @@ function SalesInvoiceFormPageContent() {
             />
             <FormSummary
               subtotal={subtotal}
-              taxAmount={taxAmount}
-              grandTotal={grandTotal}
+              taxAmount={tax.taxAmount}
+              grandTotal={subtotal + tax.taxAmount}
               paidAmount={invoice?.paid_amount} settlementDiscountAmount={Number(invoice?.settlement_discount_amount ?? 0)}
               balanceDue={invoice?.balance_due}
             />
