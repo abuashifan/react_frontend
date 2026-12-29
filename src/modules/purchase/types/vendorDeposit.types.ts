@@ -1,3 +1,5 @@
+import type { DepositAllocationRow, DepositRefundRow } from '@/types/deposit.types'
+
 export type VendorDepositStatus = 'draft' | 'posted' | 'partially_allocated' | 'fully_allocated' | 'refunded' | 'void'
 
 export interface VendorDeposit {
@@ -13,6 +15,9 @@ export interface VendorDeposit {
   remaining_amount: number
   notes?: string | null
   status: VendorDepositStatus
+  /** Hanya ada di detail satu uang muka. */
+  allocations?: DepositAllocationRow[]
+  refunds?: DepositRefundRow[]
   created_at: string
   updated_at: string
 }
@@ -30,6 +35,9 @@ export interface RawVendorDeposit {
   remaining_amount: number | string
   notes?: string | null
   status: VendorDepositStatus
+  /** Hanya ada di detail satu uang muka. */
+  allocations?: DepositAllocationRow[]
+  refunds?: DepositRefundRow[]
   created_at: string
   updated_at: string
 }

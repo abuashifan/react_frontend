@@ -7,6 +7,8 @@ import { FormSection } from '@/components/shared/form/FormSection'
 import { DocumentActionBar, type DocumentActionButton } from '@/components/shared/document/DocumentActionBar'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
 import { DeleteDocumentDialog } from '@/components/shared/document/DeleteDocumentDialog'
+import { DepositRefundDialog } from '@/components/shared/document/DepositRefundDialog'
+import { DepositUsageSection } from '@/components/shared/document/DepositUsageSection'
 import { useTransactionEditMode } from '@/modules/settings/hooks/useTransactionEditMode'
 import { useRecordTab } from '@/hooks/useRecordTab'
 import { Input } from '@/components/ui/input'
@@ -53,13 +55,14 @@ function VendorDepositFormPageContent() {
   const [isVoidOpen, setVoidOpen] = useState(false)
   const [isDeleteOpen, setDeleteOpen] = useState(false)
   const [allocateOpen, setAllocateOpen] = useState(false)
+  const [refundOpen, setRefundOpen] = useState(false)
   // Mode open: dokumen yang sudah berefek dibuka untuk diedit lewat tombol Edit.
   const [editing, setEditing] = useState(false)
 
   const { data, isLoading } = useVendorDeposit(id ? Number(id) : undefined)
   const deposit = data?.data
   const isEditable = isCreate || deposit?.status === 'draft' || editing
-  const { create, post, void: voidDep, remove, update } = useVendorDepositMutations()
+  const { create, post, void: voidDep, remove, update, refund, voidRefund, voidAllocation } = useVendorDepositMutations()
   const { canChange } = useTransactionEditMode()
   const { closeRecordTab } = useRecordTab()
 
@@ -69,6 +72,7 @@ function VendorDepositFormPageContent() {
   })
 
   const status = (deposit?.status ?? 'draft') as DocumentStatus
+  const refundedTotal = (deposit?.refunds ?? []).reduce((total, row) => total + row.amount, 0)
 
   useEffect(() => {
     if (deposit) {
@@ -151,8 +155,12 @@ function VendorDepositFormPageContent() {
     if (deposit?.status === 'draft' && can('purchase.deposits.approve')) {
       actions.push({ id: 'post', label: 'Post', variant: 'primary', onClick: () => void handlePost(), isLoading: post.isPending })
     }
-    if (deposit && ['posted', 'partially_allocated'].includes(deposit.status) && Number(deposit.remaining_amount) > 0 && can('purchase.deposits.approve')) {
+    const hasRemaining = !!deposit && ['posted', 'partially_allocated'].includes(deposit.status) && Number(deposit.remaining_amount) > 0
+    if (hasRemaining && can('purchase.deposits.approve')) {
       actions.push({ id: 'allocate', label: 'Alokasikan ke Tagihan', variant: 'primary', onClick: () => setAllocateOpen(true) })
+    }
+    if (hasRemaining && can('purchase.deposits.refund')) {
+      actions.push({ id: 'refund', label: 'Refund Sisa', variant: 'secondary', onClick: () => setRefundOpen(true) })
     }
     if (deposit?.status === 'posted' && can('purchase.deposits.delete')) {
       actions.push({ id: 'void', label: 'Void', variant: 'destructive', onClick: () => setVoidOpen(true) })
@@ -219,11 +227,29 @@ function VendorDepositFormPageContent() {
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Dialokasikan</span>
                 <span className="tabular-nums text-[13px]">{formatCurrency(deposit.allocated_amount)}</span>
               </div>
+              {refundedTotal > 0 && (
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Direfund</span>
+                  <span className="tabular-nums text-[13px]">{formatCurrency(refundedTotal)}</span>
+                </div>
+              )}
               <div className="flex flex-col gap-0.5">
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Sisa</span>
                 <span className="tabular-nums text-[13px] font-semibold text-[#5c9ead]">{formatCurrency(deposit.remaining_amount)}</span>
               </div>
             </FormSection>
+          )}
+
+          {!isCreate && deposit && (
+            <DepositUsageSection
+              documentWord="tagihan"
+              allocations={deposit.allocations ?? []}
+              refunds={deposit.refunds ?? []}
+              canCancelAllocation={can('purchase.deposits.approve')}
+              canCancelRefund={can('purchase.deposits.refund')}
+              onCancelAllocation={(allocationId, reason) => voidAllocation.mutateAsync({ id: deposit.id, allocationId, reason })}
+              onCancelRefund={(refundId, reason) => voidRefund.mutateAsync({ id: deposit.id, refundId, reason })}
+            />
           )}
         </div>
       </FormLayout>
@@ -233,11 +259,20 @@ function VendorDepositFormPageContent() {
           mode="deposit"
           open={allocateOpen}
           onClose={() => setAllocateOpen(false)}
-          deposit={{ id: deposit.id, number: deposit.number, vendor_id: deposit.vendor_id, remaining_amount: Number(deposit.remaining_amount) }}
+          deposit={{ id: deposit.id, number: deposit.number, date: deposit.date, vendor_id: deposit.vendor_id, remaining_amount: Number(deposit.remaining_amount) }}
         />
       )}
       <DeleteDocumentDialog isOpen={isDeleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={(reason) => void handleDelete(reason)} documentNumber={deposit?.number ?? ''} hasEffects={!['draft'].includes(deposit?.status ?? 'draft')} isLoading={remove.isPending} />
       <VoidConfirmDialog isOpen={isVoidOpen} onClose={() => setVoidOpen(false)} onConfirm={(reason) => void handleVoid(reason)} documentNumber={deposit?.number ?? ''} isLoading={voidDep.isPending} />
+      {deposit && (
+        <DepositRefundDialog
+          open={refundOpen}
+          onClose={() => setRefundOpen(false)}
+          direction="in"
+          deposit={{ number: deposit.number, date: deposit.date, remaining_amount: Number(deposit.remaining_amount), cash_bank_account_id: deposit.cash_bank_account_id, cash_bank_account: deposit.cash_bank_account }}
+          onSubmit={(payload) => refund.mutateAsync({ id: deposit.id, payload })}
+        />
+      )}
       <DocumentPrintDialog open={printOpen} onClose={() => setPrintOpen(false)} data={deposit ? vendorDepositPrint(deposit) : null} defaultPaper="half-a4" />
     </>
   )
