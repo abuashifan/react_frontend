@@ -31,6 +31,7 @@ export const bankReconciliationSchema = z.object({
   cash_bank_account_id: z.number({ message: 'Akun bank wajib dipilih' }),
   statement_start_date: z.string().min(1, 'Tanggal awal wajib diisi'),
   statement_end_date: z.string().min(1, 'Tanggal akhir wajib diisi'),
+  statement_opening_balance: z.number({ message: 'Saldo awal wajib diisi, isi 0 bila tidak ada' }),
   statement_ending_balance: z.number({ message: 'Saldo akhir wajib diisi' }),
   notes: z.string().optional(),
 })

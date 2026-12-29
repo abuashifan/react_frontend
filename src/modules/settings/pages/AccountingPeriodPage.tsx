@@ -9,7 +9,7 @@ export default function AccountingPeriodPage() {
   const { data: periodLockData, isLoading: periodLockLoading } = usePeriodLockStatus()
 
   const fiscalYear = fiscalYearData?.data?.active_fiscal_year
-  const currentLockUntil = periodLockData?.data?.active_fiscal_year?.lock_until ?? null
+  const currentLockUntil = periodLockData?.data?.active_fiscal_year?.locked_until ?? null
 
   return (
     <WorkspaceLayout title="Periode Akuntansi" breadcrumb={[{ label: 'Pengaturan' }, { label: 'Periode Akuntansi' }]}>

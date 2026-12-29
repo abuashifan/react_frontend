@@ -1,137 +1,186 @@
 import { useState } from 'react'
 import { FormLayout } from '@/components/shared/layout/FormLayout'
 import { FormSection } from '@/components/shared/form/FormSection'
+import { ConfirmDialog } from '@/components/shared/document/ConfirmDialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
-import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { FieldError } from '@/components/shared/form/FieldError'
 import { useToast } from '@/hooks/useToast'
 import { usePermission } from '@/hooks/usePermission'
-import { cn, fieldErrorClass, formatDate } from '@/lib/utils'
+import { cn, fieldErrorClass, formatCurrency, formatDate } from '@/lib/utils'
 import { getApiErrorMessage, getApiValidationErrors } from '@/lib/apiError'
-import { coaApi } from '@/modules/master-data/services/coaApi'
 import { useFiscalYearStatus, useFiscalYearMutations } from '../hooks/useFiscalYear'
+import type { FiscalYear, FiscalYearClosingPreview } from '../types/fiscalYear.types'
+
+const BREADCRUMB = [{ label: 'Akuntansi' }, { label: 'Tahun Buku' }]
+
+/** Alasan server menolak penutupan, per kunci error. */
+const BLOCKER_TEXT: Record<string, string> = {
+  retained_earnings: 'Akun Laba Ditahan belum dipetakan. Atur di Pengaturan > Pemetaan Akun.',
+  trial_balance: 'Neraca saldo tahun ini tidak seimbang. Periksa jurnalnya lebih dulu.',
+  fiscal_year: 'Tahun buku ini tidak sedang terbuka.',
+  closing: 'Tahun buku ini sudah pernah ditutup.',
+}
+
+function Info({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">{label}</span>
+      <span className={cn('text-[13px] text-[#334155]', className)}>{children}</span>
+    </div>
+  )
+}
+
+const periodText = (fy: FiscalYear) => `${formatDate(fy.start_date)} – ${formatDate(fy.end_date)}`
 
 export default function FiscalYearPage() {
   const { toast } = useToast()
   const { can } = usePermission()
   const { data, isLoading } = useFiscalYearStatus()
-  const { close, reopen } = useFiscalYearMutations()
+  const { preview, close, reopen } = useFiscalYearMutations()
 
-  const [closingDate, setClosingDate] = useState('')
-  const [retainedEarningsId, setRetainedEarningsId] = useState<number | null>(null)
+  const [closingNotes, setClosingNotes] = useState('')
+  const [closingPreview, setClosingPreview] = useState<FiscalYearClosingPreview['preview'] | null>(null)
+  const [blockers, setBlockers] = useState<string[]>([])
   const [reopenReason, setReopenReason] = useState('')
-  // Halaman ini tidak memakai react-hook-form, jadi pesan error per field disimpan
-  // manual supaya isian yang ditolak backend tetap ditandai, bukan cuma toast.
-  const [closeErrors, setCloseErrors] = useState<Record<string, string>>({})
   const [reopenError, setReopenError] = useState<string | undefined>()
 
   const fy = data?.data?.active_fiscal_year
+  const lastClosed = data?.data?.last_closed_fiscal_year
+  const isRunning = fy ? new Date() <= new Date(`${fy.end_date}T23:59:59`) : false
 
-  const handleClose = async () => {
+  const showCloseError = (error: unknown) => {
+    const messages = getApiValidationErrors(error)
+    setBlockers(Object.entries(messages).map(([key, message]) => BLOCKER_TEXT[key] ?? message))
+    toast.error(getApiErrorMessage(error, 'Tahun buku belum bisa ditutup.'))
+  }
+
+  const handlePreview = async () => {
     if (!fy) return
-    setCloseErrors({})
+    setBlockers([])
     try {
-      await close.mutateAsync({ id: fy.id, payload: { closing_entry_date: closingDate || undefined, retained_earnings_account_id: retainedEarningsId ?? undefined } })
-      toast.success('Tahun fiskal berhasil ditutup.')
+      const res = await preview.mutateAsync(fy.id)
+      setClosingPreview(res.data.preview)
     } catch (error) {
-      setCloseErrors(getApiValidationErrors(error))
-      toast.error(getApiErrorMessage(error, 'Gagal menutup tahun fiskal.'))
+      showCloseError(error)
     }
   }
 
-  const handleReopen = async () => {
+  const handleClose = async () => {
     if (!fy) return
+    try {
+      await close.mutateAsync({ id: fy.id, payload: { closing_notes: closingNotes.trim() || undefined } })
+      toast.success(`Tahun buku ${fy.year} berhasil ditutup.`)
+      setClosingNotes('')
+    } catch (error) {
+      showCloseError(error)
+    }
+    setClosingPreview(null)
+  }
+
+  const handleReopen = async () => {
+    if (!lastClosed) return
     if (!reopenReason.trim()) {
-      setReopenError('Alasan reopen wajib diisi.')
-      toast.error('Alasan reopen wajib diisi.')
+      setReopenError('Alasan wajib diisi.')
       return
     }
     setReopenError(undefined)
     try {
-      await reopen.mutateAsync({ id: fy.id, payload: { reopen_reason: reopenReason } })
-      toast.success('Tahun fiskal berhasil dibuka kembali.')
+      await reopen.mutateAsync({ id: lastClosed.id, payload: { reopen_reason: reopenReason } })
+      toast.success(`Tahun buku ${lastClosed.year} dibuka kembali.`)
       setReopenReason('')
     } catch (error) {
       setReopenError(getApiValidationErrors(error).reopen_reason)
-      toast.error(getApiErrorMessage(error, 'Gagal membuka kembali tahun fiskal.'))
+      toast.error(getApiErrorMessage(error, 'Gagal membuka kembali tahun buku.'))
     }
   }
 
   if (isLoading) {
     return (
-      <FormLayout title="Tahun Fiskal" breadcrumb={[{ label: 'Akuntansi' }, { label: 'Tahun Fiskal' }]}>
+      <FormLayout title="Tahun Buku" breadcrumb={BREADCRUMB}>
         <div className="flex h-32 items-center justify-center text-[13px] text-[#64748b]">Memuat data...</div>
       </FormLayout>
     )
   }
 
   return (
-    <FormLayout title="Tahun Fiskal" breadcrumb={[{ label: 'Akuntansi' }, { label: 'Tahun Fiskal' }]}>
+    <FormLayout title="Tahun Buku" breadcrumb={BREADCRUMB}>
       <div className="space-y-3">
-        <FormSection title="Tahun Fiskal Aktif">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Tahun</span>
-            <span className="text-[15px] font-semibold text-[#334155]">{fy?.year ?? '-'}</span>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Periode</span>
-            <span className="text-[13px] text-[#334155]">{fy ? `${formatDate(fy.start_date)} – ${formatDate(fy.end_date)}` : '-'}</span>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Status</span>
-            <span className={`text-[13px] font-semibold ${fy?.status === 'open' ? 'text-green-600' : 'text-red-600'}`}>
-              {fy?.status === 'open' ? 'Terbuka' : 'Ditutup'}
-            </span>
-          </div>
-          {fy?.closed_at && (
-            <div className="flex flex-col gap-0.5">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Ditutup Pada</span>
-              <span className="text-[13px] text-[#334155]">{formatDate(fy.closed_at)}</span>
+        <FormSection title="Tahun Buku Aktif">
+          <Info label="Tahun" className="text-[15px] font-semibold tabular-nums">{fy?.year ?? '-'}</Info>
+          <Info label="Periode" className="tabular-nums">{fy ? periodText(fy) : '-'}</Info>
+          <Info label="Status" className={cn('font-semibold', fy?.status === 'closed' ? 'text-red-600' : 'text-green-600')}>
+            {fy?.status === 'closed' ? 'Ditutup' : 'Terbuka'}
+          </Info>
+          {data?.data?.closing_required && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-[12px] text-amber-800 md:col-span-2">
+              Tahun buku {fy?.year} sudah berakhir tetapi belum ditutup. Transaksi bertanggal setelahnya ditolak sampai tahun ini ditutup.
             </div>
           )}
         </FormSection>
 
-        {fy?.status === 'open' && can('accounting.fiscal_year.view') && (
-          <FormSection title="Tutup Tahun Fiskal">
-            <div className="flex flex-col gap-1">
-              <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Tanggal Jurnal Penutup</Label>
-              <Input type="date" value={closingDate} onChange={(e) => setClosingDate(e.target.value)} className={cn('h-9 text-[13px]', fieldErrorClass(closeErrors.closing_entry_date))} />
-              <FieldError message={closeErrors.closing_entry_date} />
+        {fy && fy.status !== 'closed' && can('accounting.fiscal_year.approve') && (
+          <FormSection title={`Tutup Tahun Buku ${fy.year}`}>
+            <div className="flex flex-col gap-1 md:col-span-2">
+              <Label htmlFor="closing-notes" className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Catatan</Label>
+              <Input id="closing-notes" value={closingNotes} onChange={(e) => setClosingNotes(e.target.value)} placeholder="Catatan penutupan (boleh kosong)..." className="h-9 text-[13px]" />
             </div>
-            <div className="flex flex-col gap-1">
-              <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Akun Laba Ditahan</Label>
-              <SearchableSelect cacheKey="coa" value={retainedEarningsId} onChange={(v) => setRetainedEarningsId(v)} onSearch={coaApi.search} placeholder="Pilih akun laba ditahan..." error={closeErrors.retained_earnings_account_id} />
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-[12px] text-amber-800 md:col-span-2">
+              Setelah ditutup, transaksi tahun {fy.year} tidak bisa ditambah atau diubah, dan tahun berikutnya mulai bisa dipakai.
+              {isRunning && ` Tahun ini belum berakhir (sampai ${formatDate(fy.end_date)}), sebaiknya tunggu sampai semua transaksi masuk.`}
             </div>
+            {blockers.length > 0 && (
+              <ul className="list-disc rounded-lg border border-red-200 bg-red-50 p-3 pl-7 text-[12px] text-red-700 md:col-span-2">
+                {blockers.map((text) => <li key={text}>{text}</li>)}
+              </ul>
+            )}
             <div className="md:col-span-2">
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-[12px] text-amber-800">
-                ⚠ Menutup tahun fiskal akan mengunci semua periode di tahun ini dan membuat jurnal penutup secara otomatis. Pastikan semua transaksi sudah diposting.
-              </div>
-            </div>
-            <div className="md:col-span-2">
-              <Button onClick={() => void handleClose()} disabled={close.isPending} className="h-9 bg-red-600 px-4 text-[13px] hover:bg-red-700">
-                Tutup Tahun Fiskal {fy?.year}
+              <Button type="button" onClick={() => void handlePreview()} disabled={preview.isPending || close.isPending} className="h-9 bg-red-600 px-4 text-[13px] hover:bg-red-700">
+                {preview.isPending ? 'Memeriksa...' : `Tutup Tahun Buku ${fy.year}`}
               </Button>
             </div>
           </FormSection>
         )}
 
-        {fy?.status === 'closed' && can('accounting.fiscal_year.view') && (
-          <FormSection title="Buka Kembali Tahun Fiskal">
-            <div className="flex flex-col gap-1 md:col-span-2">
-              <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Alasan Reopen <span className="text-red-500">*</span></Label>
-              <Input value={reopenReason} onChange={(e) => { setReopenReason(e.target.value); setReopenError(undefined) }} placeholder="Alasan membuka kembali tahun fiskal..." className={cn('h-9 text-[13px]', fieldErrorClass(reopenError))} />
-              <FieldError message={reopenError} />
-            </div>
-            <div className="md:col-span-2">
-              <Button onClick={() => void handleReopen()} disabled={reopen.isPending} className="h-9 bg-[#5c9ead] px-4 text-[13px] hover:bg-[#4a8a9c]">
-                Buka Kembali Tahun Fiskal
-              </Button>
-            </div>
+        {lastClosed && (
+          <FormSection title="Tahun Buku Terakhir Ditutup">
+            <Info label="Tahun" className="text-[15px] font-semibold tabular-nums">{lastClosed.year}</Info>
+            <Info label="Periode" className="tabular-nums">{periodText(lastClosed)}</Info>
+            <Info label="Ditutup Pada" className="tabular-nums">{lastClosed.closed_at ? formatDate(lastClosed.closed_at) : '-'}</Info>
+            {can('accounting.fiscal_year.reopen') && (
+              <>
+                <div className="flex flex-col gap-1 md:col-span-2">
+                  <Label htmlFor="reopen-reason" className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Alasan Dibuka Kembali <span className="text-red-500">*</span></Label>
+                  <Input id="reopen-reason" value={reopenReason} onChange={(e) => { setReopenReason(e.target.value); setReopenError(undefined) }} placeholder={`Alasan membuka kembali tahun ${lastClosed.year}...`} className={cn('h-9 text-[13px]', fieldErrorClass(reopenError))} />
+                  <FieldError message={reopenError} />
+                </div>
+                <div className="md:col-span-2">
+                  <Button type="button" onClick={() => void handleReopen()} disabled={reopen.isPending} className="h-9 bg-[#5c9ead] px-4 text-[13px] hover:bg-[#4a8a9c]">
+                    Buka Kembali Tahun {lastClosed.year}
+                  </Button>
+                </div>
+              </>
+            )}
           </FormSection>
         )}
       </div>
+
+      <ConfirmDialog
+        isOpen={closingPreview !== null}
+        onClose={() => setClosingPreview(null)}
+        onConfirm={() => void handleClose()}
+        title={`Tutup tahun buku ${fy?.year ?? ''}?`}
+        description={closingPreview && (
+          <span className="tabular-nums">
+            {closingPreview.net_profit_loss < 0 ? 'Rugi' : 'Laba'} bersih tahun ini {formatCurrency(Math.abs(closingPreview.net_profit_loss))} dari {closingPreview.journal_count} jurnal.
+            Transaksi tahun ini tidak bisa diubah lagi setelah ditutup.
+          </span>
+        )}
+        confirmLabel="Ya, Tutup Tahun"
+        variant="destructive"
+        isLoading={close.isPending}
+      />
     </FormLayout>
   )
 }

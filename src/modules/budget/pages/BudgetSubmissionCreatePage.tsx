@@ -65,7 +65,7 @@ export default function BudgetSubmissionCreatePage() {
       toast.success('Pengajuan anggaran dibuat.')
       formDraft.clearDraft()
       replaceRecordTab(CREATE_PATH, {
-        label: res.data.department_name ?? 'Perusahaan',
+        label: res.data.department?.name ?? res.data.department_name ?? 'Perusahaan',
         path: `/budget/submissions/${res.data.id}`,
       })
     } catch (error) {

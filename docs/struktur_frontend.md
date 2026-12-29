@@ -355,6 +355,7 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | |____useViewMode.ts
 | |____index.css
 | |____lib/
+| | |____accountRef.ts
 | | |____apiError.ts
 | | |____companyScope.ts
 | | |____appearance.ts
@@ -987,6 +988,7 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | `components/shared/print/TransactionDocumentPrint.tsx` | Tata letak cetak generik (kop, judul+nomor, pihak lawan, info, tabel baris, total, terbilang, catatan, tanda tangan, cap DRAFT/VOID). Komponen murni karena juga dirender di iframe | `DocumentPrintDialog`; data dari fungsi `modules/*/print/*Print.ts` |
 | `components/shared/print/printDocument.tsx` | Mencetak node React lewat iframe tersembunyi (salin stylesheet, `@page` A4 / A5 landscape) supaya hasil cetak tidak terpotong layout halaman | `DocumentPrintDialog` |
 | `lib/terbilang.ts` | Nominal rupiah dalam kata Indonesia untuk kwitansi/bukti kas | Pemetaan cetak dokumen |
+| `lib/accountRef.ts` | Menyamakan akun COA dari backend (`account_code`/`account_name`) ke `code`/`name` supaya form dan cetakan menampilkan nama akun, bukan "#ID" | `cashBankApi`, `customerDepositApi`, `salesReceiptApi` |
 | `lib/selectLabelCache.ts` | Ingatan label pilihan `SearchableSelect` (prop `cacheKey`) per perusahaan, supaya draft yang dipulihkan setelah pindah tab tidak menampilkan "#ID" | `SearchableSelect` |
 | `components/shared/document/useSourceDocuments.tsx` | Hook "ambil dari dokumen sebelumnya" di form buat-baru: cek dokumen sumber yang masih terbuka, tampilkan notifikasi melayang (Ya → modal pemilih, Tidak → isi manual), dan sediakan `open`/`available` untuk tombol "Ambil dari Dokumen" di header. Form Faktur Penjualan dan Faktur Pembelian memberi `partyId` (pelanggan/pemasok yang dipilih): notifikasi baru muncul setelah pihaknya dipilih, hanya menawarkan dokumen milik pihak itu (daftar sumber disaring lewat `customer_id`/`vendor_id`), dan ditawarkan lagi bila pihaknya diganti. Di layar HP (< 768 px) tanpa lapisan melayang: banner dan panel pemilih tampil di dalam halaman lewat `inline` (diletakkan di atas isi form) | Semua form buat-baru Penjualan dan Pembelian yang punya dokumen sumber |
 | `components/shared/document/ReturnRefundSection.tsx` | Bagian "Pengembalian Dana" di halaman Retur Penjualan/Pembelian yang sudah diposting: menunjukkan uang yang belum dikembalikan (kelebihan bayar akibat retur dari faktur/tagihan yang sudah dibayar), mencatat uang keluar ke pelanggan atau masuk dari pemasok lewat dialog (tanggal, akun kas/bank, jumlah maksimum, catatan), daftar riwayat, dan pembatalan dengan alasan. Tidak tampil bila tidak ada kelebihan bayar dan belum ada catatan | `SalesReturnFormPage`, `PurchaseReturnFormPage` |

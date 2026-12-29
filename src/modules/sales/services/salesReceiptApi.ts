@@ -1,4 +1,5 @@
 import { http } from '@/services/http'
+import { accountRef } from '@/lib/accountRef'
 import type { ApiResponse, PaginatedResponse } from '@/types/api.types'
 import type { AdjacentRecords } from '@/types/common.types'
 import type {
@@ -26,6 +27,7 @@ export const salesReceiptApi = {
     const receipt = response.data
     return { ...response, data: {
       ...receipt,
+      cash_bank_account: accountRef(receipt.cash_bank_account),
       amount: Number(receipt.amount),
       lines: receipt.lines.map((line) => {
         const invoice = line.sales_invoice ?? line.invoice

@@ -34,6 +34,7 @@ import type { DocumentStatus } from '@/types/common.types'
 import { usePersistentFormDraft } from '@/hooks/usePersistentFormDraft'
 import { DocumentHistoryButton } from '@/modules/accounting/components/DocumentHistoryButton'
 import { DocumentPrintDialog } from '@/components/shared/print/DocumentPrintDialog'
+import { toLineProduct } from '@/modules/master-data/components/useProductLinePicker'
 import { salesReturnPrint } from '../print/salesPrint'
 
 /**
@@ -70,7 +71,7 @@ function toEditableLines(source: SalesReturnLine[]): EditableLine[] {
     return {
       sales_invoice_line_id: l.sales_invoice_line_id ?? null,
       delivery_order_line_id: l.delivery_order_line_id ?? null,
-      product: l.product,
+      product: l.product_id ? toLineProduct(l.product, l.product_id) : null,
       description: l.description,
       quantity,
       unit_price: numeric(l.unit_price),

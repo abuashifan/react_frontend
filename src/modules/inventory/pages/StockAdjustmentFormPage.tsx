@@ -82,8 +82,17 @@ function StockAdjustmentFormPageContent() {
   const warehouseId = useWatch({ control, name: 'warehouse_id' })
 
   const [lines, setLines] = useState<EditableLine[]>([DEFAULT_LINE])
-  const productPicker = useProductLinePicker<EditableLine>({ defaultLine: DEFAULT_LINE, setLines, fillDescription: false, stockItemsOnly: true })
+  const productPicker = useProductLinePicker<EditableLine>({ defaultLine: { ...DEFAULT_LINE, warehouse_id: warehouseId ?? null }, setLines, fillDescription: false, stockItemsOnly: true })
   const [lineErrors, setLineErrors] = useState<Record<number, Partial<Record<keyof EditableLine, string>>>>({})
+  // Gudang default mengisi baris yang gudangnya kosong atau masih mengikuti default sebelumnya.
+  const applyDefaultWarehouse = (next: number | null) => {
+    const previous = warehouseId ?? null
+    setValue('warehouse_id', next)
+    setLines((prev) => prev.map((line) => (line.warehouse_id === null || line.warehouse_id === previous ? { ...line, warehouse_id: next } : line)))
+    if (next !== null) {
+      setLineErrors((prev) => Object.fromEntries(Object.entries(prev).map(([index, fields]) => [index, { ...fields, warehouse_id: undefined }])))
+    }
+  }
   // Terpisah dari `lineErrors` di atas: yang itu hasil validasi sisi klien dan
   // dirender per-sel, sedangkan ini error baris dari backend (lines.0.quantity)
   // yang ditandai oleh LineItemsTable.
@@ -381,7 +390,7 @@ function StockAdjustmentFormPageContent() {
             </div>
             <div className="flex flex-col gap-1">
               <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Gudang Default</Label>
-              <SearchableSelect cacheKey="warehouse" value={warehouseId ?? null} onChange={(v) => setValue('warehouse_id', v)} onSearch={gudangApi.search} placeholder="Pilih gudang..." disabled={!isEditable} error={errors.warehouse_id?.message} selectedOptions={adj?.warehouse ? [{ value: adj.warehouse.id, label: adj.warehouse.name }] : warehouseId && preloadedWarehouses.has(warehouseId) ? [preloadedWarehouses.get(warehouseId)!] : []} />
+              <SearchableSelect cacheKey="warehouse" value={warehouseId ?? null} onChange={applyDefaultWarehouse} onSearch={gudangApi.search} placeholder="Pilih gudang..." disabled={!isEditable} error={errors.warehouse_id?.message} selectedOptions={adj?.warehouse ? [{ value: adj.warehouse.id, label: adj.warehouse.name }] : warehouseId && preloadedWarehouses.has(warehouseId) ? [preloadedWarehouses.get(warehouseId)!] : []} />
             </div>
             <div className="flex flex-col gap-1">
               <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Alasan</Label>

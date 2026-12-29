@@ -11,8 +11,9 @@ const requiredNumber = (message: string) =>
     z.coerce.number({ message }).min(1, message),
   )
 
+// `null` harus tetap `null`: `Number(null)` menjadi 0 dan ditolak, padahal artinya "ikut default kategori".
 const usefulLife = z.preprocess(
-  (value) => (value === '' || value === undefined || Number.isNaN(value) ? null : Number(value)),
+  (value) => (value === '' || value === null || value === undefined || Number.isNaN(value) ? null : Number(value)),
   z.union([z.literal(4), z.literal(8), z.literal(10), z.literal(16), z.literal(20)]).nullable().optional(),
 )
 
