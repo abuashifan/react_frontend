@@ -30,7 +30,7 @@ export default function TaxRulesPage() {
       {rules.length > 0 && (
         <div className="space-y-4">
           <p className="text-[12px] text-[#64748b]">
-            Tarif yang berlaku hari ini. Daftar ini dikelola penyedia aplikasi dan berlaku untuk semua perusahaan. Tarif PPN ada di Pengaturan &gt; Perusahaan, tab Pajak.
+            Tarif yang berlaku hari ini. Daftar ini dikelola penyedia aplikasi dan berlaku untuk semua perusahaan. Tarif PPN ada di Data Utama &gt; Produk, bagian Jenis PPN.
           </p>
           {rules.some((rule) => rule.reviewed_at === null) && (
             <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-[12px] text-amber-800">

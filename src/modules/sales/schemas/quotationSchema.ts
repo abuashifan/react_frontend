@@ -6,7 +6,6 @@ export const quotationSchema = z.object({
   expiry_date: z.string().nullable().optional(),
   notes: z.string().nullable().optional(),
   is_taxable: z.boolean().optional(),
-  tax_id: z.number().nullable().optional(),
 })
 
 export type QuotationFormValues = z.infer<typeof quotationSchema>

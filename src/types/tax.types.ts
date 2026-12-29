@@ -59,6 +59,5 @@ export interface CreateTaxPayload extends TaxRatePayload {
 
 export interface UpdateTaxPayload {
   name?: string
-  is_default?: boolean
   is_active?: boolean
 }

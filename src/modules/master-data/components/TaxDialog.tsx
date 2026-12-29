@@ -12,7 +12,7 @@ import { useToast } from '@/hooks/useToast'
 import { applyApiValidationErrors, getApiErrorMessage } from '@/lib/apiError'
 import { cn, fieldErrorClass, todayInputValue } from '@/lib/utils'
 import type { Tax } from '@/types/tax.types'
-import { useTaxMutations } from '../hooks/useTaxes'
+import { useTaxMutations } from '@/modules/settings/hooks/useTaxes'
 
 const taxSchema = z.object({
   name: z.string().trim().min(1, 'Nama wajib diisi.').max(100, 'Maksimal 100 karakter.'),

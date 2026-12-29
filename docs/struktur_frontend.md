@@ -995,11 +995,12 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | `components/shared/document/DepositRefundDialog.tsx` | Dialog "Refund Sisa" uang muka: tanggal uang keluar/masuk (tidak boleh sebelum tanggal uang muka), akun kas/bank (bawaan akun uang muka), jumlah maksimum sisa, catatan. RHF + Zod | `CustomerDepositFormPage`, `VendorDepositFormPage` |
 | `components/shared/document/DepositUsageSection.tsx` | Daftar pemakaian satu uang muka (faktur/tagihan dan refund) dengan tombol "Batal Pakai" dan "Batalkan Refund" per baris, beralasan. Tidak tampil bila belum dipakai | `CustomerDepositFormPage`, `VendorDepositFormPage` |
 | `types/deposit.types.ts` | Tipe baris pemakaian dan refund uang muka, dipakai bersama oleh penjualan dan pembelian | dialog, bagian, dan service uang muka |
-| `components/shared/document/useDocumentTax.ts` | Pajak satu dokumen: tarif PPN menurut tanggal dari Pengaturan (dicentang) atau Pajak% manual per baris, total pajak, dan payload simpan | form Penawaran, Pesanan, Faktur Sementara, Faktur Penjualan, Pesanan Pembelian, Faktur Pembelian |
-| `components/shared/document/DocumentTaxField.tsx` | Centang "Kena PPN" dan pilihan jenis PPN di header dokumen | keenam form di atas |
+| `components/shared/document/useDocumentTax.ts` | Pajak satu dokumen: PPN menurut Jenis PPN tiap produk (dicentang) atau Pajak% manual per baris, total pajak, dan payload simpan | form Penawaran, Pesanan, Faktur Sementara, Faktur Penjualan, Pesanan Pembelian, Faktur Pembelian |
+| `components/shared/document/DocumentTaxField.tsx` | Centang "Kena PPN" di header dokumen | keenam form di atas |
 | `lib/tax.ts`, `types/tax.types.ts` | Tarif yang berlaku pada satu tanggal, format persen, dan tipe pajak | form dokumen, tab Pajak |
-| `modules/settings/components/TaxSettingsTab.tsx`, `TaxDialog.tsx` | Tab Pajak di Pengaturan Perusahaan: status PKP dan daftar tarif PPN bertanggal | `CompanySettingsPage` |
-| `modules/master-data/components/ProductTaxSection.tsx` | PPN khusus produk dan daftar harga acuan (HJE) bertanggal, untuk PPN LPG 3 kg | `ProdukFormPage` |
+| `modules/settings/components/TaxSettingsTab.tsx` | Tab Pajak di Pengaturan Perusahaan: hanya status PKP | `CompanySettingsPage` |
+| `modules/master-data/components/TaxRatesDialog.tsx`, `TaxDialog.tsx` | Dialog jenis PPN dan tarif bertanggal, dibuka dari data produk | `ProductTaxSection` |
+| `modules/master-data/components/ProductTaxSection.tsx` | Jenis PPN produk (biasa, barang mewah, LPG 3 kg) dan daftar harga acuan (HJE) bertanggal | `ProdukFormPage` |
 | `modules/settings/services/taxApi.ts`, `hooks/useTaxes.ts` | API dan hook daftar tarif PPN | tab Pajak, `useDocumentTax` |
 | `modules/tax/pages/TaxProfilePage.tsx`, `TaxRulesPage.tsx` | Menu Pajak (add-on): layar mengaktifkan add-on, profil pajak perusahaan, status akun pajak, dan daftar tarif pajak penghasilan | `modules/tax/routes.tsx` |
 | `modules/tax/hooks/useTaxProfile.ts`, `services/taxProfileApi.ts`, `schemas/taxProfileSchema.ts`, `types/tax.types.ts` | API, hook, validasi, dan tipe add-on Pajak. `useTaxProfile` memuat ulang izin bila status add-on berubah | halaman modul Pajak |
