@@ -16,7 +16,7 @@ const MODULE_LABELS: { key: keyof CompanyModuleSettings; label: string; hint: st
   { key: 'warehouse_enabled', label: 'Gudang', hint: 'Pisahkan stok per gudang' },
   { key: 'fixed_asset_enabled', label: 'Aset Tetap', hint: 'Daftar aset, penyusutan, pelepasan' },
   { key: 'approval_enabled', label: 'Approval', hint: 'Dokumen perlu disetujui sebelum diposting' },
-  { key: 'tax_enabled', label: 'Pajak', hint: 'Perhitungan pajak pada transaksi' },
+  { key: 'tax_enabled', label: 'Pajak (PKP)', hint: 'Perusahaan PKP: PPN dokumen penjualan dihitung otomatis' },
   { key: 'reports_enabled', label: 'Laporan', hint: 'Laporan keuangan dan operasional' },
 ]
 

@@ -8,6 +8,8 @@ export interface ProformaLine {
   quantity: number
   unit_price: number
   discount_percent: number
+  tax_percent: number
+  tax_id?: number | null
   subtotal: number
 }
 
@@ -21,6 +23,7 @@ export interface ProformaInvoice {
   sales_order_number?: string | null
   status: ProformaStatus
   notes?: string | null
+  is_taxable?: boolean
   subtotal: number
   discount_amount: number
   tax_amount: number
@@ -47,6 +50,8 @@ export interface ProformaLinePayload {
   quantity: number
   unit_price: number
   discount_percent?: number
+  tax_percent?: number
+  tax_id?: number | null
 }
 
 export interface CreateProformaPayload {
@@ -54,6 +59,7 @@ export interface CreateProformaPayload {
   date: string
   sales_order_id?: number | null
   notes?: string | null
+  is_taxable?: boolean
   lines: ProformaLinePayload[]
 }
 

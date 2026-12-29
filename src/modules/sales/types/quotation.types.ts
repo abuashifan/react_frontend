@@ -8,6 +8,8 @@ export interface SalesQuotationLine {
   quantity: number
   unit_price: number
   discount_percent: number
+  tax_percent: number
+  tax_id?: number | null
   subtotal: number
 }
 
@@ -22,6 +24,7 @@ export interface SalesQuotation {
   sales_person?: { id: number; name: string } | null
   status: QuotationStatus
   notes?: string | null
+  is_taxable?: boolean
   subtotal: number
   discount_amount: number
   tax_amount: number
@@ -48,6 +51,8 @@ export interface QuotationLinePayload {
   quantity: number
   unit_price: number
   discount_percent?: number
+  tax_percent?: number
+  tax_id?: number | null
 }
 
 export interface CreateQuotationPayload {
@@ -55,6 +60,7 @@ export interface CreateQuotationPayload {
   date: string
   expiry_date?: string | null
   notes?: string | null
+  is_taxable?: boolean
   lines: QuotationLinePayload[]
 }
 

@@ -20,8 +20,11 @@ function fromLine(line: RawPurchaseOrderLine): PurchaseOrderLine {
     description: line.description ?? '',
     quantity: num(line.quantity),
     unit_price: num(line.unit_price),
-    discount_percent: num(line.discount_percent),
-    subtotal: num(line.subtotal),
+    // Diskon nominal tidak punya padanan persen di form; hanya `percent` yang dipetakan.
+    discount_percent: line.discount_type === 'percent' ? num(line.discount_value) : 0,
+    tax_percent: num(line.tax_rate),
+    tax_id: line.tax_id ?? null,
+    subtotal: num(line.line_total),
     received_quantity: num(line.received_quantity),
     billed_quantity: num(line.billed_quantity),
     returned_quantity: num(line.returned_quantity),
@@ -39,11 +42,12 @@ export function fromPurchaseOrderResponse(raw: RawPurchaseOrder): PurchaseOrder 
     payment_term: raw.payment_term ? { id: raw.payment_term.id, name: raw.payment_term.name, days: raw.payment_term.days } : null,
     expected_delivery_date: raw.expected_date ?? null,
     notes: raw.notes ?? null,
+    is_taxable: raw.is_taxable ?? false,
     status: raw.status,
     is_editable: raw.is_editable,
-    subtotal: num(raw.subtotal),
-    discount_amount: num(raw.discount_amount),
-    tax_amount: num(raw.tax_amount),
+    subtotal: num(raw.subtotal_after_discount),
+    discount_amount: num(raw.header_discount_amount) + num(raw.line_discount_total),
+    tax_amount: num(raw.tax_total),
     grand_total: num(raw.grand_total),
     lines: (raw.lines ?? []).map(fromLine),
     purchase_request_id: raw.purchase_request_id ?? null,
@@ -53,19 +57,32 @@ export function fromPurchaseOrderResponse(raw: RawPurchaseOrder): PurchaseOrder 
   }
 }
 
-function toLinePayload(line: { product_id: number | null; description: string; quantity: number; unit_price: number; discount_percent: number }): PurchaseOrderLinePayload {
+interface PurchaseOrderLineInput {
+  product_id: number | null
+  description: string
+  quantity: number
+  unit_price: number
+  discount_percent: number
+  tax_percent: number
+  tax_id: number | null
+}
+
+function toLinePayload(line: PurchaseOrderLineInput): PurchaseOrderLinePayload {
   return {
     product_id: line.product_id,
     description: line.description,
     quantity: line.quantity,
     unit_price: line.unit_price,
-    discount_percent: line.discount_percent,
+    discount_type: 'percent',
+    discount_value: line.discount_percent,
+    tax_rate: line.tax_percent,
+    tax_id: line.tax_id,
   }
 }
 
 export function toPurchaseOrderPayload(
-  values: { vendor_id: number; date: string; payment_term_id?: number | null; expected_delivery_date?: string | null; notes?: string | null },
-  lines: Array<{ product_id: number | null; description: string; quantity: number; unit_price: number; discount_percent: number }>,
+  values: { vendor_id: number; date: string; payment_term_id?: number | null; expected_delivery_date?: string | null; notes?: string | null; is_taxable: boolean },
+  lines: PurchaseOrderLineInput[],
 ): CreatePurchaseOrderPayload {
   return {
     vendor_id: values.vendor_id,
@@ -73,6 +90,7 @@ export function toPurchaseOrderPayload(
     payment_term_id: values.payment_term_id ?? null,
     expected_date: values.expected_delivery_date || null,
     notes: values.notes || null,
+    is_taxable: values.is_taxable,
     lines: lines.map(toLinePayload),
   }
 }

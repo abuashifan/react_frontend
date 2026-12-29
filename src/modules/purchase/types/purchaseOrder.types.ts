@@ -8,6 +8,8 @@ export interface PurchaseOrderLine {
   quantity: number
   unit_price: number
   discount_percent: number
+  tax_percent: number
+  tax_id: number | null
   subtotal: number
   received_quantity: number
   billed_quantity: number
@@ -24,6 +26,7 @@ export interface PurchaseOrder {
   payment_term?: { id: number; name: string; days: number } | null
   expected_delivery_date?: string | null
   notes?: string | null
+  is_taxable: boolean
   status: PurchaseOrderStatus
   /** Dari backend: boleh diedit (draft, disetujui, atau dikonfirmasi tanpa dokumen turunan). */
   is_editable?: boolean
@@ -45,8 +48,11 @@ export interface RawPurchaseOrderLine {
   description: string
   quantity: number | string
   unit_price: number | string
-  discount_percent: number | string
-  subtotal: number | string
+  discount_type: 'percent' | 'fixed_amount' | null
+  discount_value: number | string | null
+  tax_rate: number | string | null
+  tax_id: number | null
+  line_total: number | string
   received_quantity: number | string
   billed_quantity: number | string
   returned_quantity: number | string
@@ -62,12 +68,14 @@ export interface RawPurchaseOrder {
   payment_term?: { id: number; name: string; days: number } | null
   expected_date?: string | null
   notes?: string | null
+  is_taxable: boolean
   status: PurchaseOrderStatus
   /** Dari backend: boleh diedit (draft, disetujui, atau dikonfirmasi tanpa dokumen turunan). */
   is_editable?: boolean
-  subtotal: number | string
-  discount_amount: number | string
-  tax_amount: number | string
+  subtotal_after_discount: number | string
+  line_discount_total: number | string
+  header_discount_amount: number | string
+  tax_total: number | string
   grand_total: number | string
   lines: RawPurchaseOrderLine[]
   purchase_request_id?: number | null
@@ -92,7 +100,10 @@ export interface PurchaseOrderLinePayload {
   description: string
   quantity: number
   unit_price: number
-  discount_percent?: number
+  discount_type: 'percent'
+  discount_value: number
+  tax_rate: number
+  tax_id: number | null
 }
 
 export interface CreatePurchaseOrderPayload {
@@ -101,6 +112,7 @@ export interface CreatePurchaseOrderPayload {
   payment_term_id?: number | null
   expected_date?: string | null
   notes?: string | null
+  is_taxable: boolean
   lines: PurchaseOrderLinePayload[]
 }
 

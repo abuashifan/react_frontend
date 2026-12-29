@@ -8,6 +8,8 @@ export interface SalesOrderLine {
   quantity: number
   unit_price: number
   discount_percent: number
+  tax_percent: number
+  tax_id?: number | null
   subtotal: number
   delivered_quantity: number
   invoiced_quantity: number
@@ -30,6 +32,7 @@ export interface SalesOrder {
   /** Dari backend: boleh diedit (draft, disetujui, atau dikonfirmasi tanpa dokumen turunan). */
   is_editable?: boolean
   notes?: string | null
+  is_taxable?: boolean
   subtotal: number
   discount_amount: number
   tax_amount: number
@@ -58,6 +61,8 @@ export interface SalesOrderLinePayload {
   quantity: number
   unit_price: number
   discount_percent?: number
+  tax_percent?: number
+  tax_id?: number | null
 }
 
 export interface CreateSalesOrderPayload {
@@ -66,6 +71,7 @@ export interface CreateSalesOrderPayload {
   payment_term_id?: number | null
   delivery_address?: string | null
   notes?: string | null
+  is_taxable?: boolean
   lines: SalesOrderLinePayload[]
 }
 
