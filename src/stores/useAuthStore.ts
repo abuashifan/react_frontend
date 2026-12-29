@@ -7,6 +7,8 @@ interface AuthState {
   user: User | null
   permissions: string[]
   permissionsLoaded: boolean
+  /** Fitur paket dan add-on perusahaan aktif. */
+  planFeatures: string[]
   companies: Company[]
   activeCompanyId: number | null
   rememberMe: boolean
@@ -19,7 +21,7 @@ interface AuthState {
     rememberMe?: boolean,
   ) => void
   setCompanies: (companies: Company[]) => void
-  setPermissions: (permissions: string[]) => void
+  setPermissions: (permissions: string[], planFeatures: string[]) => void
   setActiveCompany: (companyId: number) => void
   closeCompany: () => void
   logout: () => void
@@ -32,6 +34,7 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       permissions: [],
       permissionsLoaded: false,
+      planFeatures: [],
       companies: [],
       activeCompanyId: null,
       rememberMe: false,
@@ -42,6 +45,7 @@ export const useAuthStore = create<AuthState>()(
           user,
           permissions: permissions.length > 0 ? permissions : user.permissions ?? [],
           permissionsLoaded: permissions.length > 0 || Array.isArray(user.permissions),
+          planFeatures: [],
           companies,
           // `activeCompanyId` sengaja direset di sini juga (bukan cuma di
           // logout()/closeCompany()): field ini tersimpan permanen di
@@ -62,7 +66,7 @@ export const useAuthStore = create<AuthState>()(
 
       setCompanies: (companies) => set({ companies }),
 
-      setPermissions: (permissions) => set({ permissions, permissionsLoaded: true }),
+      setPermissions: (permissions, planFeatures) => set({ permissions, planFeatures, permissionsLoaded: true }),
 
       setActiveCompany: (companyId) => set({ activeCompanyId: companyId }),
 
@@ -84,6 +88,7 @@ export const useAuthStore = create<AuthState>()(
           activeCompanyId: null,
           permissions: [],
           permissionsLoaded: false,
+          planFeatures: [],
         }),
 
       logout: () => {
@@ -93,6 +98,7 @@ export const useAuthStore = create<AuthState>()(
           user: null,
           permissions: [],
           permissionsLoaded: false,
+          planFeatures: [],
           companies: [],
           activeCompanyId: null,
           rememberMe: false,
@@ -107,6 +113,7 @@ export const useAuthStore = create<AuthState>()(
         user: state.user,
         permissions: state.permissions,
         permissionsLoaded: state.permissionsLoaded,
+        planFeatures: state.planFeatures,
         companies: state.companies,
         activeCompanyId: state.activeCompanyId,
         rememberMe: state.rememberMe,

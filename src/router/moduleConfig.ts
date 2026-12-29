@@ -9,7 +9,7 @@ import {
   Landmark, Users, Ruler, Warehouse, CalendarClock, Building2,
   FolderKanban, Map, Building, RefreshCcw, UserCog, Star,
   Mail, Shield, Archive, Tags, CalendarRange, GitCompare, Upload,
-  Wallet, LayoutDashboard, FilePlus,
+  Wallet, LayoutDashboard, FilePlus, IdCard, Percent,
 } from 'lucide-react'
 import { REPORT_VIEW_PERMISSIONS } from '@/modules/reports/constants/reportPermissions'
 
@@ -205,6 +205,16 @@ export const MODULE_CONFIGS: ModuleConfig[] = [
       { id: 'depreciation-report', label: 'Penyusutan', icon: TrendingDown, path: '/fixed-assets/reports/depreciation', permission: 'reports.fixed_assets.view' },
       { id: 'disposals-report', label: 'Pelepasan Aset', icon: RotateCcw, path: '/fixed-assets/reports/disposals', permission: 'reports.fixed_assets.view' },
       { id: 'reconciliation-report', label: 'Rekonsiliasi Aset', icon: CheckSquare, path: '/fixed-assets/reports/reconciliation', permission: 'reports.fixed_assets.view' },
+    ],
+  },
+  {
+    // Add-on. Menunya tampil sebelum dibeli supaya ada tempat mengaktifkannya.
+    id: 'tax',
+    label: 'Pajak',
+    path: '/tax',
+    ribbonItems: [
+      { id: 'tax-profile', label: 'Profil Pajak', icon: IdCard, path: '/tax/profile', permission: 'tax.profile.view' },
+      { id: 'tax-rules', label: 'Tarif Pajak', icon: Percent, path: '/tax/rules', permission: 'tax.profile.view' },
     ],
   },
   {

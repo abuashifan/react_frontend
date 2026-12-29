@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Search } from 'lucide-react'
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
+import { usePermission } from '@/hooks/usePermission'
 import type { SelectOption } from '@/types/common.types'
 import { AccountPickerDialog } from './AccountPickerDialog'
 import { coaApi } from '../services/coaApi'
@@ -26,6 +27,7 @@ interface Props {
  * lupa filter `postable_only` seperti sebelumnya.
  */
 export function AccountMappingGroupedFields({ mappings, overrides, onOverrideChange, idPrefix }: Props) {
+  const { hasFeature } = usePermission()
   // Label akun yang dipilih lewat AccountPickerDialog -- SearchableSelect hanya tahu label dari
   // `selectedOptions` (data server) atau pilihannya sendiri; tanpa ini field akan menampilkan
   // fallback "#id" karena dipilih dari luar komponennya.
@@ -49,7 +51,9 @@ export function AccountMappingGroupedFields({ mappings, overrides, onOverrideCha
   const pickerAccountType: CoaType | undefined =
     pickerMapping?.account_types.length === 1 ? (pickerMapping.account_types[0] as CoaType) : undefined
 
-  const modules = ACCOUNT_MAPPING_MODULE_ORDER.filter((mod) => mappings.some((m) => m.module === mod))
+  // Akun pajak penghasilan hanya berguna bagi yang memakai add-on Pajak.
+  const modules = ACCOUNT_MAPPING_MODULE_ORDER.filter((mod) =>
+    (mod !== 'tax' || hasFeature('tax_income')) && mappings.some((m) => m.module === mod))
 
   return (
     <div className="space-y-6">

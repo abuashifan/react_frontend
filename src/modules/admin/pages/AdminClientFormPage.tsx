@@ -15,7 +15,7 @@ import { cn, fieldErrorClass } from '@/lib/utils'
 import { useAdminPlans, useClientUser, useClientUserMutations } from '../hooks/useClientUsers'
 import { ResetPasswordSection } from '../components/ResetPasswordSection'
 import { SubscriptionCycleSection } from '../components/SubscriptionCycleSection'
-import { PosSubscriptionSection } from '../components/PosSubscriptionSection'
+import { ProductSubscriptionSection } from '../components/ProductSubscriptionSection'
 import { StorageUsageSection } from '../components/StorageUsageSection'
 import {
   createClientSchema,
@@ -52,7 +52,7 @@ const TAB_FIELDS = {
   addons: ['extra_users'],
 } as const
 
-type TabKey = keyof typeof TAB_FIELDS | 'password' | 'penyimpanan' | 'kasir'
+type TabKey = keyof typeof TAB_FIELDS | 'password' | 'penyimpanan' | 'kasir' | 'pajak'
 
 const inputClass = 'h-9 text-[13px]'
 const selectClass =
@@ -308,6 +308,11 @@ export default function AdminClientFormPage() {
               </TabsTrigger>
             )}
             {isEdit && (
+              <TabsTrigger value="pajak" className={tabTriggerClass}>
+                Add-on Pajak
+              </TabsTrigger>
+            )}
+            {isEdit && (
               <TabsTrigger value="penyimpanan" className={tabTriggerClass}>
                 Penyimpanan
               </TabsTrigger>
@@ -326,7 +331,7 @@ export default function AdminClientFormPage() {
                 : createForm.handleSubmit(onCreate, focusTabWithError)
             }
           >
-            <div className="bg-white border border-[#d9e2e5] rounded-lg p-5 mt-3">
+            <div className={cn('bg-white border border-[#d9e2e5] rounded-lg p-5 mt-3', !(tab in TAB_FIELDS) && 'hidden')}>
               <TabsContent value="detail" className="mt-0 grid gap-4 sm:grid-cols-2">
                 <Field label="Nama" required error={errors.name?.message}>
                   <Input
@@ -578,7 +583,7 @@ export default function AdminClientFormPage() {
 
             {/* Tombol simpan di luar TabsContent supaya selalu terlihat di tab
                 mana pun yang isinya memang tersimpan bersama form ini. */}
-            {tab !== 'password' && tab !== 'kasir' && (
+            {tab in TAB_FIELDS && (
               <div className="flex justify-end gap-2 mt-4">
                 <Button
                   type="button"
@@ -601,19 +606,25 @@ export default function AdminClientFormPage() {
           </form>
 
           {isEdit && client && (
-            <TabsContent value="kasir" className="mt-0">
-              <PosSubscriptionSection client={client} />
+            <TabsContent value="kasir" className="mt-3">
+              <ProductSubscriptionSection client={client} product="pos" />
+            </TabsContent>
+          )}
+
+          {isEdit && client && (
+            <TabsContent value="pajak" className="mt-3">
+              <ProductSubscriptionSection client={client} product="tax" />
             </TabsContent>
           )}
 
           {isEdit && clientId && (
-            <TabsContent value="penyimpanan" className="mt-0">
+            <TabsContent value="penyimpanan" className="mt-3">
               <StorageUsageSection clientId={clientId} />
             </TabsContent>
           )}
 
           {isEdit && client && (
-            <TabsContent value="password" className="mt-0">
+            <TabsContent value="password" className="mt-3">
               <ResetPasswordSection client={client} />
             </TabsContent>
           )}

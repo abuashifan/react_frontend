@@ -49,6 +49,8 @@ export interface PermissionsResponse {
   role: string | null
   permission_mode: string
   permissions: string[]
+  /** Fitur paket dan add-on perusahaan, mis. `tax_income`. */
+  plan_features: string[]
 }
 
 /**

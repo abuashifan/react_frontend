@@ -371,7 +371,7 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | |____modules/
 | | |____admin/
 | | | |____components/
-| | | | |____PosSubscriptionSection.tsx
+| | | | |____ProductSubscriptionSection.tsx
 | | | | |____ResetPasswordSection.tsx
 | | | | |____StorageUsageSection.tsx
 | | | | |____SubscriptionCycleSection.tsx
@@ -1001,6 +1001,9 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | `modules/settings/components/TaxSettingsTab.tsx`, `TaxDialog.tsx` | Tab Pajak di Pengaturan Perusahaan: status PKP dan daftar tarif PPN bertanggal | `CompanySettingsPage` |
 | `modules/master-data/components/ProductTaxSection.tsx` | PPN khusus produk dan daftar harga acuan (HJE) bertanggal, untuk PPN LPG 3 kg | `ProdukFormPage` |
 | `modules/settings/services/taxApi.ts`, `hooks/useTaxes.ts` | API dan hook daftar tarif PPN | tab Pajak, `useDocumentTax` |
+| `modules/tax/pages/TaxProfilePage.tsx`, `TaxRulesPage.tsx` | Menu Pajak (add-on): layar mengaktifkan add-on, profil pajak perusahaan, status akun pajak, dan daftar tarif pajak penghasilan | `modules/tax/routes.tsx` |
+| `modules/tax/hooks/useTaxProfile.ts`, `services/taxProfileApi.ts`, `schemas/taxProfileSchema.ts`, `types/tax.types.ts` | API, hook, validasi, dan tipe add-on Pajak. `useTaxProfile` memuat ulang izin bila status add-on berubah | halaman modul Pajak |
+| `modules/admin/components/ProductSubscriptionSection.tsx` | Langganan produk selain paket akuntansi di halaman client admin: Finlite Kasir dan add-on Pajak (termasuk masa coba) | `AdminClientFormPage` |
 | `components/shared/document/ReturnSourceStart.tsx` | Layar awal Retur Penjualan/Pembelian baru: retur tidak punya form kosong, pengguna memilih dokumen sumber (faktur/tagihan, pengiriman/penerimaan) lewat `useSourceDocuments`, pemilih terbuka otomatis sekali, dan ada pesan bila belum ada dokumen yang bisa diretur | `SalesReturnFormPage`, `PurchaseReturnFormPage` |
 | `components/shared/document/useBulkDelete.tsx` | Hook aksi massal "Hapus Terpilih" untuk halaman daftar dokumen: menyaring baris terpilih dengan aturan mode Lock/Open (`useTransactionEditMode().canChange`), membuka `DeleteDocumentDialog` (alasan hanya bila dokumen sudah berefek), memanggil mutasi `remove` per dokumen, lalu menampilkan ringkasan berhasil/gagal (alasan penolakan backend ikut ditampilkan). Mengembalikan `action` untuk `bulkActions` dan `dialog` untuk dirender | Semua halaman daftar dokumen (Penjualan, Pembelian, Kas & Bank, Persediaan, Jurnal) |
 | `components/shared/document/SourceDocumentDialogs.tsx` | `SourceNotification` (kartu melayang, atau banner di halaman bila `inline`) dan `SourceDocumentDialog` (modal, atau panel di halaman bila `inline`: jenis sumber, cari, pilih dokumen, pratinjau baris, buat dokumen lewat endpoint `from-...` lalu buka tabnya) | `useSourceDocuments` |

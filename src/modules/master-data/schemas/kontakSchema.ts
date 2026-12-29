@@ -8,6 +8,8 @@ export const kontakSchema = z.object({
   email: z.string().email('Format email tidak valid').optional().or(z.literal('')),
   address: z.string().optional(),
   tax_number: z.string().optional(),
+  tax_id_type: z.enum(['npwp', 'nik']).nullable().optional(),
+  construction_certificate: z.enum(['none', 'small', 'medium_large']).nullable().optional(),
   payment_term_id: z.number().nullable().optional(),
 })
 
