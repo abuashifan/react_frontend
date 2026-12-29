@@ -16,8 +16,9 @@ export function useFiscalYearMutations() {
   const invalidate = () => qc.invalidateQueries({ queryKey: ['accounting', 'fiscal-year'] })
 
   return {
+    preview: useMutation({ mutationFn: (id: number) => fiscalYearApi.preview(id) }),
     close: useMutation({
-      mutationFn: ({ id, payload }: { id: number; payload: { closing_entry_date?: string; retained_earnings_account_id?: number } }) =>
+      mutationFn: ({ id, payload }: { id: number; payload: { closing_notes?: string } }) =>
         fiscalYearApi.close(id, payload),
       onSuccess: invalidate,
     }),

@@ -17,7 +17,7 @@ export default function FixedAssetRegisterReportPage() {
 
   return (
     <WorkspaceLayout
-      title="Laporan Daftar Aset Aset"
+      title="Laporan Daftar Aset"
       breadcrumb={[{ label: 'Aset Tetap' }, { label: 'Laporan Daftar Aset' }]}
       action={
         <div className="flex items-center gap-2">

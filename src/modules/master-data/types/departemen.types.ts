@@ -8,6 +8,7 @@ export interface Departemen {
 }
 
 export interface CreateDepartemenPayload {
+  code: string
   name: string
 }
 

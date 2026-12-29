@@ -68,13 +68,13 @@ export default function DepartemenPage() {
 
   const openCreate = () => {
     setEditingItem(null)
-    reset({ name: '' })
+    reset({ code: '', name: '' })
     setDialogOpen(true)
   }
 
   const openEdit = (item: Departemen) => {
     setEditingItem(item)
-    reset({ name: item.name })
+    reset({ code: item.code, name: item.name })
     setDialogOpen(true)
   }
 
@@ -226,9 +226,16 @@ export default function DepartemenPage() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-[15px]">{editingItem ? 'Edit Departemen' : 'Tambah Departemen'}</DialogTitle>
-            <DialogDescription className="text-[13px] text-[#64748b]">Lengkapi nama dan kode departemen.</DialogDescription>
+            <DialogDescription className="text-[13px] text-[#64748b]">Lengkapi kode dan nama departemen.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-3 pt-1">
+            <div className="flex flex-col gap-1">
+              <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">
+                Kode <span className="text-red-500">*</span>
+              </Label>
+              <Input {...register('code')} placeholder="KEU" className={cn('h-9 text-[13px]', fieldErrorClass(errors.code))} />
+              <FieldError message={errors.code?.message} />
+            </div>
             <div className="flex flex-col gap-1">
               <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">
                 Nama <span className="text-red-500">*</span>

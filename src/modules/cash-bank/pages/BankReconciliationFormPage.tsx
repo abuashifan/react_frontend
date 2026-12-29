@@ -47,7 +47,7 @@ function BankReconciliationFormPageContent() {
   const { create, update, refreshLines, markLines } = useBankReconciliationMutations()
   const [selectedLineIds, setSelectedLineIds] = useState<Set<number>>(new Set())
   const [clearedDate, setClearedDate] = useState(todayInputValue())
-  const { register, handleSubmit, control, getValues, setValue, watch, reset, setError, formState: { errors, isSubmitting } } = useForm<BankReconciliationFormValues>({ resolver: zodResolver(bankReconciliationSchema), defaultValues: { statement_start_date: todayInputValue(), statement_end_date: todayInputValue() } })
+  const { register, handleSubmit, control, getValues, setValue, watch, reset, setError, formState: { errors, isSubmitting } } = useForm<BankReconciliationFormValues>({ resolver: zodResolver(bankReconciliationSchema), defaultValues: { statement_start_date: todayInputValue(), statement_end_date: todayInputValue(), statement_opening_balance: 0 } })
   const status = (reconciliation?.status ?? 'draft') as DocumentStatus
   // Rekonsiliasi bank selalu berstatus draft di backend (tidak ada finalize/void).
   const isDraft = isCreate || reconciliation?.status === 'draft'
@@ -55,7 +55,7 @@ function BankReconciliationFormPageContent() {
 
   useEffect(() => {
     if (reconciliation) {
-      reset({ cash_bank_account_id: reconciliation.cash_bank_account_id, statement_start_date: toDateInputValue(reconciliation.statement_start_date), statement_end_date: toDateInputValue(reconciliation.statement_end_date), statement_ending_balance: reconciliation.statement_ending_balance, notes: reconciliation.notes ?? '' })
+      reset({ cash_bank_account_id: reconciliation.cash_bank_account_id, statement_start_date: toDateInputValue(reconciliation.statement_start_date), statement_end_date: toDateInputValue(reconciliation.statement_end_date), statement_opening_balance: reconciliation.statement_opening_balance, statement_ending_balance: reconciliation.statement_ending_balance, notes: reconciliation.notes ?? '' })
     }
   }, [reconciliation, reset])
 
@@ -120,6 +120,9 @@ function BankReconciliationFormPageContent() {
   const clearedLines = reconciliation?.lines.filter((l) => l.is_cleared) ?? []
   const clearedTotal = clearedLines.reduce((sum, l) => sum + (l.direction === 'in' ? l.amount : -l.amount), 0)
 
+  const openingBalance = reconciliation?.statement_opening_balance ?? 0
+  const difference = (reconciliation?.statement_ending_balance ?? 0) - openingBalance - clearedTotal
+
   const actions: DocumentActionButton[] = []
   if (isCreate && can('cash_bank.reconciliations.create')) actions.push({ id: 'save', label: 'Simpan & Tutup', variant: 'primary', onClick: saveAndClose, isLoading: isSubmitting })
   if (!isCreate && isDraft && can('cash_bank.reconciliations.edit')) actions.push({ id: 'update', label: 'Simpan & Tutup', variant: 'primary', onClick: saveAndClose, isLoading: isSubmitting || update.isPending })
@@ -141,6 +144,7 @@ function BankReconciliationFormPageContent() {
             <div className="flex flex-col gap-1"><Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Akun Bank <span className="text-red-500">*</span></Label><SearchableSelect cacheKey="coa" value={watch('cash_bank_account_id') ?? null} onChange={(v) => setValue('cash_bank_account_id', v as number)} onSearch={coaApi.search} placeholder="Pilih akun bank..." disabled={!isEditable} error={errors.cash_bank_account_id?.message} selectedOptions={reconciliation?.cash_bank_account ? [{ value: reconciliation.cash_bank_account.id, label: reconciliation.cash_bank_account.name }] : []} /></div>
             <div className="flex flex-col gap-1"><Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Tanggal Mulai <span className="text-red-500">*</span></Label><Input {...register('statement_start_date')} type="date" disabled={!isEditable} className={cn('h-9 text-[13px]', fieldErrorClass(errors.statement_start_date))} /><FieldError message={errors.statement_start_date?.message} /></div>
             <div className="flex flex-col gap-1"><Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Tanggal Akhir <span className="text-red-500">*</span></Label><Input {...register('statement_end_date')} type="date" disabled={!isEditable} className={cn('h-9 text-[13px]', fieldErrorClass(errors.statement_end_date))} /><FieldError message={errors.statement_end_date?.message} /></div>
+            <div className="flex flex-col gap-1"><Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Saldo Awal Rekening Koran</Label><Input {...register('statement_opening_balance', { valueAsNumber: true })} type="number" disabled={!isEditable} className={cn('h-9 text-[13px] text-right tabular-nums', fieldErrorClass(errors.statement_opening_balance))} /><FieldError message={errors.statement_opening_balance?.message} /></div>
             <div className="flex flex-col gap-1"><Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Saldo Akhir Rekening Koran <span className="text-red-500">*</span></Label><Input {...register('statement_ending_balance', { valueAsNumber: true })} type="number" disabled={!isEditable} className={cn('h-9 text-[13px] text-right tabular-nums', fieldErrorClass(errors.statement_ending_balance))} /><FieldError message={errors.statement_ending_balance?.message} /></div>
             <div className="flex flex-col gap-1 md:col-span-2"><Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Catatan</Label><Textarea {...register('notes')} disabled={!isEditable} placeholder="Catatan..." className={cn('resize-none text-[13px]', fieldErrorClass(errors.notes))} rows={2} /><FieldError message={errors.notes?.message} /></div>
           </FormSection>
@@ -196,8 +200,9 @@ function BankReconciliationFormPageContent() {
               <div className="mt-3 flex justify-end">
                 <div className="min-w-64 space-y-1 rounded-lg border border-[#e2e8f0] bg-[#f8fafc] p-3">
                   <div className="flex justify-between text-[12px]"><span className="text-[#64748b]">Saldo Akhir Rekening Koran</span><span className="tabular-nums font-medium">{formatCurrency(reconciliation?.statement_ending_balance ?? 0)}</span></div>
+                  <div className="flex justify-between text-[12px]"><span className="text-[#64748b]">Saldo Awal Rekening Koran</span><span className="tabular-nums font-medium">{formatCurrency(openingBalance)}</span></div>
                   <div className="flex justify-between text-[12px]"><span className="text-[#64748b]">Total Transaksi Cleared</span><span className="tabular-nums font-medium">{formatCurrency(clearedTotal)}</span></div>
-                  <div className="flex justify-between border-t border-[#e2e8f0] pt-1 text-[12px]"><span className="font-semibold text-[#334155]">Selisih</span><span className={`tabular-nums font-semibold ${Math.abs((reconciliation?.statement_ending_balance ?? 0) - clearedTotal) < 0.01 ? 'text-green-700' : 'text-red-600'}`}>{formatCurrency((reconciliation?.statement_ending_balance ?? 0) - clearedTotal)}</span></div>
+                  <div className="flex justify-between border-t border-[#e2e8f0] pt-1 text-[12px]"><span className="font-semibold text-[#334155]">Selisih</span><span className={`tabular-nums font-semibold ${Math.abs(difference) < 0.01 ? 'text-green-700' : 'text-red-600'}`}>{formatCurrency(difference)}</span></div>
                 </div>
               </div>
             </div>

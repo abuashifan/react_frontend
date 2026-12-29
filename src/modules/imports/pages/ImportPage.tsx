@@ -421,6 +421,14 @@ export default function ImportPage() {
       .filter((header): header is string => typeof header === 'string' && header !== ''),
   )
 
+  // Header kolom tanggal → nama field-nya. Sel tanggal asli Excel terbaca sebagai
+  // nomor seri (46376), jadi tanggal diambil dari nilai yang sudah dirapikan server.
+  const dateFields = new Map(
+    Object.entries(batch?.column_map ?? {}).flatMap(([field, header]) =>
+      field.endsWith('_date') && typeof header === 'string' ? [[header, field] as const] : [],
+    ),
+  )
+
   const previewColumns: ColumnDef<ImportRow>[] = [
     {
       id: '_row_number',
@@ -430,6 +438,7 @@ export default function ImportPage() {
     },
     ...fileHeaders.map((header): ColumnDef<ImportRow> => {
       const isMoney = moneyHeaders.has(header)
+      const dateField = dateFields.get(header)
 
       return {
         id: `col:${header}`,
@@ -438,7 +447,7 @@ export default function ImportPage() {
         // Memformat setiap sel yang kebetulan angka justru merusak data: kode
         // akun '1100' bukan seribu seratus rupiah, dan '01/07/2024' bukan angka.
         cell: ({ original }) => {
-          const value = original.raw?.[header] ?? ''
+          const value = (dateField ? original.normalized?.[dateField] : undefined) ?? original.raw?.[header] ?? ''
 
           return isMoney && value.trim() !== '' ? formatCurrency(value) : value
         },

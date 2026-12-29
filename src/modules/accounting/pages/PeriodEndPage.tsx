@@ -26,6 +26,14 @@ const STATUS_LABEL: Record<PeriodEndStatusCode, string> = {
 }
 
 const CHECKLIST_LABEL: Record<string, string> = {
+  accounting_period_exists: 'Periode akuntansi tersedia',
+  fiscal_year_open: 'Tahun buku masih terbuka',
+  period_not_locked: 'Periode tidak dikunci',
+  setup_finalized: 'Setup perusahaan selesai',
+  fixed_asset_account_mappings: 'Pemetaan akun aset tetap lengkap',
+  fixed_asset_depreciation_preview: 'Penyusutan aset tetap periode ini',
+  no_duplicate_completed_routine: 'Penyusutan periode ini belum pernah dijalankan',
+  no_failed_unreconciled_run: 'Tidak ada proses sebelumnya yang gagal',
   unposted_journals: 'Jurnal belum diposting',
   open_documents: 'Dokumen transaksi terbuka',
   inventory_closing: 'Penutupan persediaan',
@@ -56,6 +64,17 @@ function statusClass(status: PeriodEndStatusCode) {
   if (status === 'running') return 'border-blue-200 bg-blue-50 text-blue-700'
   if (status === 'reopened') return 'border-amber-200 bg-amber-50 text-amber-700'
   return 'border-[#d9e2e5] bg-white text-[#64748b]'
+}
+
+const CHECKLIST_STATUS_TEXT: Record<string, string> = {
+  ok: 'Sudah sesuai.',
+  passed: 'Sudah sesuai.',
+  ready: 'Siap diproses.',
+  idempotent: 'Sudah dijalankan, tidak akan dihitung dua kali.',
+  not_applicable: 'Tidak berlaku.',
+  zero_lines: 'Tidak ada yang perlu disusutkan.',
+  blocking: 'Harus dibereskan dulu.',
+  error: 'Harus dibereskan dulu.',
 }
 
 function checklistIcon(item: PeriodEndChecklistItem) {
@@ -240,7 +259,7 @@ export default function PeriodEndPage() {
                         {item.label ?? CHECKLIST_LABEL[item.key] ?? item.key}
                       </p>
                       <p className="mt-0.5 text-[12px] text-[#64748b]">
-                        {item.message ?? (item.status === 'ok' ? 'Siap diproses.' : 'Perlu ditinjau.')}
+                        {item.message ?? CHECKLIST_STATUS_TEXT[item.status] ?? 'Perlu ditinjau.'}
                       </p>
                     </div>
                     {typeof item.count === 'number' && (

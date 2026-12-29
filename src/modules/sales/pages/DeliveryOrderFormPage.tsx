@@ -29,7 +29,7 @@ import { useDeliveryOrder, useDeliveryOrderMutations } from '../hooks/useDeliver
 import { kontakApi } from '@/modules/master-data/services/kontakApi'
 import { ProductPickerDialog } from '@/modules/master-data/components/ProductPickerDialog'
 import { ProductPickCell } from '@/modules/master-data/components/ProductLinePicker'
-import { useProductLinePicker } from '@/modules/master-data/components/useProductLinePicker'
+import { toLineProduct, useProductLinePicker } from '@/modules/master-data/components/useProductLinePicker'
 import { gudangApi } from '@/modules/master-data/services/gudangApi'
 import { deliveryOrderSchema, type DeliveryOrderFormValues } from '../schemas/deliveryOrderSchema'
 import { deliveryOrderApi } from '../services/deliveryOrderApi'
@@ -108,7 +108,7 @@ function DeliveryOrderFormPageContent() {
       })
       setLines(order.lines.map((l) => ({
         product_id: l.product_id,
-        product: l.product,
+        product: l.product_id ? toLineProduct(l.product, l.product_id) : null,
         description: l.description,
         quantity: l.quantity,
       })))

@@ -1,30 +1,45 @@
 import { http } from '@/services/http'
+import { accountRef, type AccountRef } from '@/lib/accountRef'
 import type { ApiResponse, PaginatedResponse } from '@/types/api.types'
 import type { AdjacentRecords } from '@/types/common.types'
 import type {
-  CashReceipt, CashPayment, BankTransfer, BankReconciliation,
+  CashReceipt, CashPayment, BankTransfer, BankReconciliation, BankReconciliationLine,
   CashBankListParams, CreateCashReceiptPayload, CreateCashPaymentPayload,
   CreateBankTransferPayload, CreateBankReconciliationPayload,
 } from '../types/cashBank.types'
-
-type AccountRef = { id: number; code: string; name: string }
-type RawAccountRef = { id: number; code?: string; name?: string; account_code?: string; account_name?: string } | null | undefined
-
-/**
- * Backend mengirim akun COA dengan `account_code`/`account_name`, sedangkan form
- * Kas & Bank membaca `code`/`name`. Tanpa penyesuaian ini dokumen tersimpan
- * menampilkan "#id" dan "Pilih akun..." walau akunnya sudah terisi.
- */
-function accountRef(raw: RawAccountRef): AccountRef | undefined {
-  if (!raw) return undefined
-  return { id: raw.id, code: raw.code ?? raw.account_code ?? '', name: raw.name ?? raw.account_name ?? '' }
-}
 
 function withAccountRefs<T extends { cash_bank_account?: AccountRef; lines?: { account?: AccountRef }[] }>(document: T): T {
   return {
     ...document,
     cash_bank_account: accountRef(document.cash_bank_account),
     lines: document.lines?.map((line) => ({ ...line, account: accountRef(line.account) })),
+  }
+}
+
+type RawReconciliationLine = BankReconciliationLine & {
+  journal_date?: string
+  journal_number?: string
+  debit?: string | number
+  credit?: string | number
+}
+
+/** Baris rekonsiliasi dari backend berupa jurnal (`journal_date`, `debit`, `credit`); form membaca tanggal, arah, dan jumlah. */
+function fromBankReconciliation(raw: BankReconciliation): BankReconciliation {
+  return {
+    ...raw,
+    cash_bank_account: accountRef(raw.cash_bank_account),
+    statement_opening_balance: Number(raw.statement_opening_balance ?? 0),
+    statement_ending_balance: Number(raw.statement_ending_balance ?? 0),
+    lines: (raw.lines ?? []).map((line: RawReconciliationLine) => {
+      const net = Number(line.debit ?? 0) - Number(line.credit ?? 0)
+      return {
+        ...line,
+        transaction_date: line.transaction_date ?? line.journal_date ?? '',
+        source_number: line.source_number ?? line.journal_number ?? null,
+        direction: net >= 0 ? 'in' : 'out',
+        amount: Math.abs(net),
+      }
+    }),
   }
 }
 
@@ -115,8 +130,10 @@ export const bankReconciliationApi = {
   /** Tetangga record untuk navigasi Prev/Next di form — hanya id + label. */
   adjacent: (id?: number) =>
     http.get<unknown, ApiResponse<AdjacentRecords>>('/cash-bank/bank-reconciliations/adjacent', { params: { id } }),
-  get: (id: number) =>
-    http.get<unknown, ApiResponse<BankReconciliation>>(`/cash-bank/bank-reconciliations/${id}`),
+  get: async (id: number) => {
+    const response = await http.get<unknown, ApiResponse<BankReconciliation>>(`/cash-bank/bank-reconciliations/${id}`)
+    return { ...response, data: fromBankReconciliation(response.data) }
+  },
   create: (payload: CreateBankReconciliationPayload) =>
     http.post<unknown, ApiResponse<BankReconciliation>>('/cash-bank/bank-reconciliations', payload),
   update: (id: number, payload: Partial<CreateBankReconciliationPayload>) =>

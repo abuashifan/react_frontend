@@ -4,6 +4,9 @@ import type { StockBalance, StockBalanceListParams, StockBalancePolicy } from '.
 
 interface StockBalanceApiProduct {
   id: number
+  /** Laporan saldo stok mengirim `code`/`name`; master produk `product_code`/`product_name`. */
+  code?: string | null
+  name?: string | null
   product_code?: string | null
   product_name?: string | null
   description?: string | null
@@ -16,10 +19,10 @@ interface StockBalanceApiWarehouse {
 }
 
 interface StockBalanceApiItem {
-  id: number
-  product_id: number
+  id?: number
+  product_id?: number
   product?: StockBalanceApiProduct | null
-  warehouse_id: number
+  warehouse_id?: number
   warehouse?: StockBalanceApiWarehouse | null
   quantity_on_hand?: number | string | null
   quantity_reserved?: number | string | null
@@ -82,19 +85,22 @@ function extractPolicy(payload: unknown): StockBalancePolicy {
   }
 }
 
-function normalizeStockBalance(item: StockBalanceApiItem): StockBalance {
+/** Laporan tidak mengirim ID baris atau ID produk/gudang di tingkat baris, hanya di objek `product` dan `warehouse`. */
+function normalizeStockBalance(item: StockBalanceApiItem, index: number): StockBalance {
+  const productId = item.product_id ?? item.product?.id ?? 0
+  const warehouseId = item.warehouse_id ?? item.warehouse?.id ?? 0
   return {
-    id: item.id,
-    product_id: item.product_id,
+    id: item.id ?? index + 1,
+    product_id: productId,
     product: item.product
       ? {
           id: item.product.id,
-          code: item.product.product_code ?? null,
-          name: item.product.product_name ?? null,
+          code: item.product.code ?? item.product.product_code ?? null,
+          name: item.product.name ?? item.product.product_name ?? null,
           description: item.product.description ?? null,
         }
       : undefined,
-    warehouse_id: item.warehouse_id,
+    warehouse_id: warehouseId,
     warehouse: item.warehouse
       ? {
           id: item.warehouse.id,
@@ -145,10 +151,10 @@ export const stockBalanceApi = {
       },
     })
 
-    const rows = extractRows(response.data).map(normalizeStockBalance)
+    const rows = extractRows(response).map(normalizeStockBalance)
     return {
       ...paginate(rows, params.page, params.per_page),
-      policy: extractPolicy(response.data),
+      policy: extractPolicy(response),
     }
   },
 
@@ -160,15 +166,15 @@ export const stockBalanceApi = {
       },
     })
 
-    const found = extractRows(response.data).find(
-      (item) => item.product_id === productId && item.warehouse_id === warehouseId,
-    )
+    const found = extractRows(response)
+      .map(normalizeStockBalance)
+      .find((item) => item.product_id === productId && item.warehouse_id === warehouseId)
 
     return {
       success: true,
       message: 'Stock balance retrieved successfully',
-      data: found ? normalizeStockBalance(found) : null,
-      policy: extractPolicy(response.data),
+      data: found ?? null,
+      policy: extractPolicy(response),
     }
   },
 }

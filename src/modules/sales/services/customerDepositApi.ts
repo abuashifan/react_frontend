@@ -1,4 +1,5 @@
 import { http } from '@/services/http'
+import { accountRef } from '@/lib/accountRef'
 import type { ApiResponse, PaginatedResponse } from '@/types/api.types'
 import type { AdjacentRecords } from '@/types/common.types'
 import type {
@@ -25,8 +26,10 @@ export const customerDepositApi = {
   adjacent: (id?: number) =>
     http.get<unknown, ApiResponse<AdjacentRecords>>('/sales/customer-deposits/adjacent', { params: { id } }),
 
-  get: (id: number) =>
-    http.get<unknown, ApiResponse<CustomerDeposit>>(`/sales/customer-deposits/${id}`),
+  get: async (id: number) => {
+    const response = await http.get<unknown, ApiResponse<CustomerDeposit>>(`/sales/customer-deposits/${id}`)
+    return { ...response, data: { ...response.data, cash_bank_account: accountRef(response.data.cash_bank_account) } }
+  },
 
   /**
    * Uang muka pelanggan yang masih bersisa. Dengan `salesInvoiceId`, uang muka dari pesanan

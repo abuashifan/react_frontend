@@ -17,7 +17,7 @@ export default function PeriodLockPage() {
   const { data, isLoading } = usePeriodLockStatus()
   const { update } = usePeriodLockMutations()
 
-  const currentLockUntil = data?.data?.active_fiscal_year?.lock_until ?? null
+  const currentLockUntil = data?.data?.active_fiscal_year?.locked_until ?? null
   const [lockUntil, setLockUntil] = useState('')
   const [overrideReason, setOverrideReason] = useState('')
   // Halaman ini tidak memakai react-hook-form, jadi pesan error per field disimpan
