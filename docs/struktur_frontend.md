@@ -757,6 +757,8 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | |____reports/
 | | | |____components/
 | | | | |____ReportCompactBar.tsx
+| | | | |____IncomeVatDifferenceDocuments.tsx
+| | | | |____UntaxedReasonDialog.tsx
 | | | | |____ReportDomainPanel.tsx
 | | | | |____ReportParameterModal.tsx
 | | | | |____PeriodSelector.tsx
@@ -803,6 +805,7 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | | | |____ProfitLossMultiPeriodPage.tsx
 | | | | |____BalanceSheetMultiPeriodPage.tsx
 | | | | |____OutputVatReportPage.tsx
+| | | | |____IncomeVatDifferencePage.tsx
 | | | | |____InputVatReportPage.tsx
 | | | | |____EfakturExportPage.tsx
 | | | | |____FinancialSummaryPage.tsx
@@ -981,6 +984,7 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | `components/shared/table/tableSort.ts` | Tipe `SortState` + siklus asc→desc→default dan mapping ke `sort_by`/`sort_direction` | `DataTable`, `useListSort` |
 | `hooks/useListSort.ts` | State sorting halaman daftar; hasilnya disebar ke params query | `DataTable.sort` / `onSortChange` |
 | `shared/document/EditLockGate.tsx` + `hooks/useEditLock.ts` + `lib/editLocks.ts` + `services/editLockApi.ts` | Kunci formulir: yang membuka lebih dulu mengedit, pengguna lain hanya membaca. Kunci mengikuti tab yang terbuka, bukan komponen halaman | `AppShell`; dibaca `FormLayout`, `DocumentActionBar`, `FormSaveActions`, `useRecordFormNavigation`, `usePersistentFormDraft`, `SearchableSelect` |
+| `shared/document/UntaxedReasonInput.tsx` | Alasan faktur tanpa PPN (boleh dikosongkan) dengan pilihan cepat | `DocumentTaxField` di Faktur Penjualan, `UntaxedReasonDialog` di laporan Selisih PPN dan PPh |
 | `hooks/useBulkVoid.ts` | Alur void massal: saring dokumen eligible, konfirmasi, `allSettled`, rangkuman toast | `BulkActionBar`, `VoidConfirmDialog` |
 | `lib/exportXlsx.ts` | Penulis .xlsx satu-sheet tanpa dependency (ZIP store + SpreadsheetML); `toExcelDate()`/`toExcelNumber()` menormalkan nilai backend jadi tanggal & angka asli | `ListExportButton`, `ReportExportButton`, `BudgetAnalysisPage` |
 | `components/shared/auth/AuthCard.tsx` | Kartu satu kolom untuk layar di luar login: lupa/atur ulang kata sandi dan terima undangan | `ForgotPasswordPage`, `ResetPasswordPage`, `AcceptInvitationPage` |

@@ -51,6 +51,8 @@ import type {
   MultiPeriodRow,
   ProfitLossMultiPeriodReport,
   BalanceSheetMultiPeriodReport,
+  IncomeVatDifferenceDocuments,
+  IncomeVatDifferenceReport,
   OutputVatReport,
   OutputVatRow,
   InputVatReport,
@@ -1000,6 +1002,41 @@ function adaptOutputVat(raw: Raw): OutputVatReport {
   }
 }
 
+// Selisih PPN dan PPh.
+function adaptIncomeVatDifference(raw: Raw): IncomeVatDifferenceReport {
+  return {
+    is_taxable_company: Boolean(raw.is_taxable_company),
+    revenue: num(raw.revenue),
+    vat_base: num(raw.vat_base),
+    difference: num(raw.difference),
+    lines: asArray(raw.lines).map((l) => ({
+      key: str(l.key),
+      label: str(l.label),
+      amount: num(l.amount),
+      needs_check: Boolean(l.needs_check),
+      explanation: str(l.explanation),
+      document_count: num(l.document_count),
+    })),
+    unexplained: num(raw.unexplained),
+    notes: asArray(raw.notes).map((n) => ({ key: str(n.key), label: str(n.label), amount: num(n.amount), explanation: str(n.explanation) })),
+  }
+}
+
+function adaptIncomeVatDifferenceDocuments(raw: Raw): IncomeVatDifferenceDocuments {
+  return {
+    rows: asArray(raw.rows).map((r) => ({
+      type: r.type === 'invoice' ? 'invoice' : 'journal',
+      id: num(r.id),
+      number: str(r.number),
+      date: str(r.date),
+      description: r.description == null ? null : str(r.description),
+      untaxed_reason: r.untaxed_reason == null ? null : str(r.untaxed_reason),
+      amount: num(r.amount),
+    })),
+    total: num(raw.total),
+  }
+}
+
 // PPN Masukan (Fase 11 T11.2).
 function adaptInputVat(raw: Raw): InputVatReport {
   const totals = asRecord(raw.totals)
@@ -1179,6 +1216,16 @@ export const reportsApi = {
     http
       .get<unknown, ApiResponse<unknown>>('/reports/tax/output-vat', { params })
       .then((res) => adaptResponse(res, adaptOutputVat)),
+
+  // Selisih PPN dan PPh.
+  incomeVatDifference: (params: ReportParams) =>
+    http
+      .get<unknown, ApiResponse<unknown>>('/reports/tax/income-vat-difference', { params: { start_date: params.start_date, end_date: params.end_date } })
+      .then((res) => adaptResponse(res, adaptIncomeVatDifference)),
+  incomeVatDifferenceDocuments: (line: string, params: ReportParams) =>
+    http
+      .get<unknown, ApiResponse<unknown>>('/reports/tax/income-vat-difference/documents', { params: { line, start_date: params.start_date, end_date: params.end_date } })
+      .then((res) => adaptResponse(res, adaptIncomeVatDifferenceDocuments)),
 
   // PPN Masukan (Fase 11 T11.2).
   inputVat: (params: ReportParams) =>

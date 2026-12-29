@@ -44,6 +44,10 @@ export const salesInvoiceApi = {
   update: (id: number, payload: UpdateSalesInvoicePayload) =>
     http.patch<unknown, ApiResponse<SalesInvoice>>(`/sales/invoices/${id}`, toInvoicePayload(payload)),
 
+  /** Alasan tanpa PPN boleh diisi belakangan, juga setelah faktur diposting. */
+  updateUntaxedReason: (id: number, reason: string | null) =>
+    http.patch<unknown, ApiResponse<SalesInvoice>>(`/sales/invoices/${id}/untaxed-reason`, { untaxed_reason: reason }),
+
   approve: (id: number) =>
     http.patch<unknown, ApiResponse<SalesInvoice>>(`/sales/invoices/${id}/approve`),
 

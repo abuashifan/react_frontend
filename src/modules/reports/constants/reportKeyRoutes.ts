@@ -56,6 +56,7 @@ export const REPORT_KEY_META: Record<string, { path: string; label: string }> = 
   'purchase-summary': { path: '/reports/purchase/summary', label: 'Ringkasan Pembelian' },
   'purchase-by-vendor': { path: '/reports/purchase/by-vendor', label: 'Pembelian per Pemasok' },
   'purchase-by-product': { path: '/reports/purchase/by-product', label: 'Pembelian per Barang' },
+  'income-vat-difference': { path: '/reports/tax/income-vat-difference', label: 'Selisih PPN dan PPh' },
   'output-vat': { path: '/reports/tax/output-vat', label: 'PPN Keluaran' },
   'input-vat': { path: '/reports/tax/input-vat', label: 'PPN Masukan' },
 }

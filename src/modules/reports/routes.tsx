@@ -19,6 +19,7 @@ const RetainedEarningsReportPage = lazy(() => import('./pages/RetainedEarningsRe
 const EquityChangesReportPage = lazy(() => import('./pages/EquityChangesReportPage'))
 const ProfitLossMultiPeriodPage = lazy(() => import('./pages/ProfitLossMultiPeriodPage'))
 const BalanceSheetMultiPeriodPage = lazy(() => import('./pages/BalanceSheetMultiPeriodPage'))
+const IncomeVatDifferencePage = lazy(() => import('./pages/IncomeVatDifferencePage'))
 const OutputVatReportPage = lazy(() => import('./pages/OutputVatReportPage'))
 const InputVatReportPage = lazy(() => import('./pages/InputVatReportPage'))
 const EfakturExportPage = lazy(() => import('./pages/EfakturExportPage'))
@@ -74,6 +75,7 @@ export const reportsRoutes: RouteObject[] = [
   { path: '/reports/balance-sheet-multi', element: wrap(<BalanceSheetMultiPeriodPage />, `reports.${reportCategoryForPath('/reports/balance-sheet-multi')}.view`) },
   { path: '/reports/tax/output-vat', element: wrap(<OutputVatReportPage />, `reports.${reportCategoryForPath('/reports/tax/output-vat')}.view`) },
   { path: '/reports/tax/input-vat', element: wrap(<InputVatReportPage />, `reports.${reportCategoryForPath('/reports/tax/input-vat')}.view`) },
+  { path: '/reports/tax/income-vat-difference', element: wrap(<IncomeVatDifferencePage />, `reports.${reportCategoryForPath('/reports/tax/income-vat-difference')}.view`) },
   { path: '/reports/tax/efaktur', element: wrap(<EfakturExportPage />, `reports.${reportCategoryForPath('/reports/tax/efaktur')}.view`) },
   { path: '/reports/saved', element: wrap(<SavedReportsPage />, 'reports.saved.manage') },
   { path: '/reports/financial-summary', element: wrap(<FinancialSummaryPage />, `reports.${reportCategoryForPath('/reports/financial-summary')}.view`) },

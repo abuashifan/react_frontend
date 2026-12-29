@@ -405,6 +405,42 @@ export interface OutputVatReport {
   totals: { invoice_count: number; dpp: number; ppn: number; total: number }
 }
 
+/** Satu penyebab beda antara pendapatan Laba Rugi dan dasar PPN di faktur. */
+export interface IncomeVatDifferenceLine {
+  key: string
+  label: string
+  amount: number
+  /** Perlu dilihat lagi, bukan berarti salah. */
+  needs_check: boolean
+  explanation: string
+  document_count: number
+}
+
+export interface IncomeVatDifferenceReport {
+  is_taxable_company: boolean
+  revenue: number
+  vat_base: number
+  difference: number
+  lines: IncomeVatDifferenceLine[]
+  unexplained: number
+  notes: Array<{ key: string; label: string; amount: number; explanation: string }>
+}
+
+export interface IncomeVatDifferenceDocument {
+  type: 'invoice' | 'journal'
+  id: number
+  number: string
+  date: string
+  description: string | null
+  untaxed_reason: string | null
+  amount: number
+}
+
+export interface IncomeVatDifferenceDocuments {
+  rows: IncomeVatDifferenceDocument[]
+  total: number
+}
+
 export interface InputVatRow {
   id: number
   bill_number: string

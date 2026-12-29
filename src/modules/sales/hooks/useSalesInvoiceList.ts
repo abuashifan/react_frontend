@@ -33,6 +33,10 @@ export function useSalesInvoiceMutations() {
     createFromDeliveryOrder: useMutation({ mutationFn: (doId: number) => salesInvoiceApi.createFromDeliveryOrder(doId), onSuccess: invalidate }),
     createFromProforma: useMutation({ mutationFn: (proformaId: number) => salesInvoiceApi.createFromProforma(proformaId), onSuccess: invalidate }),
     update: useMutation({ mutationFn: ({ id, payload }: { id: number; payload: UpdateSalesInvoicePayload }) => salesInvoiceApi.update(id, payload), onSuccess: invalidate }),
+    updateUntaxedReason: useMutation({
+      mutationFn: ({ id, reason }: { id: number; reason: string | null }) => salesInvoiceApi.updateUntaxedReason(id, reason),
+      onSuccess: () => Promise.all([invalidate(), qc.invalidateQueries({ queryKey: ['reports', 'income-vat-difference'] })]),
+    }),
     approve: useMutation({ mutationFn: (id: number) => salesInvoiceApi.approve(id), onSuccess: invalidate }),
     post: useMutation({ mutationFn: (id: number) => salesInvoiceApi.post(id), onSuccess: invalidate }),
     void: useMutation({ mutationFn: ({ id, reason }: { id: number; reason: string }) => salesInvoiceApi.void(id, reason), onSuccess: invalidate }),

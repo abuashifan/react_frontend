@@ -28,6 +28,8 @@ interface UseDocumentTaxOptions<TLine> {
 export interface DocumentTax<TLine> {
   /** PPN dihitung otomatis; Pajak% per baris tidak bisa diketik. */
   isAuto: boolean
+  /** Perusahaan PKP: penjualan tanpa PPN perlu bisa dijelaskan. */
+  isTaxableCompany: boolean
   /** Ada baris yang jenis PPN-nya belum punya tarif pada tanggal dokumen. */
   missingRate: boolean
   isLoading: boolean
@@ -101,6 +103,7 @@ export function useDocumentTax<TLine extends TaxableLine>({
 
   return {
     isAuto,
+    isTaxableCompany: data?.data.is_taxable_company ?? false,
     missingRate: isCalculated && !isPending && lines.some((line) => !(kind === 'sales' && marginTaxOf(line)) && percentRateOf(line) === null),
     isLoading: isPending,
     isError,

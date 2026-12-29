@@ -8,6 +8,7 @@ export const salesInvoiceSchema = z.object({
   payment_term_id: z.number().nullable().optional(),
   notes: z.string().nullable().optional(),
   is_taxable: z.boolean().optional(),
+  untaxed_reason: z.string().max(255, 'Alasan maksimal 255 huruf').nullable().optional(),
 })
 
 export type SalesInvoiceFormValues = z.infer<typeof salesInvoiceSchema>
