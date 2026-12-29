@@ -182,6 +182,7 @@ export const REPORT_DOMAINS: ReportDomain[] = [
     reports: [
       { id: 'output-vat', title: 'PPN Keluaran', description: 'Daftar PPN keluaran dari faktur penjualan (DPP, PPN, Total)', path: '/reports/tax/output-vat' },
       { id: 'input-vat', title: 'PPN Masukan', description: 'Daftar PPN masukan dari faktur pembelian (DPP, PPN, Total)', path: '/reports/tax/input-vat' },
+      { id: 'income-vat-difference', title: 'Selisih PPN dan PPh', description: 'Kenapa pendapatan di Laba Rugi berbeda dengan dasar PPN, sampai daftar fakturnya', path: '/reports/tax/income-vat-difference' },
       { id: 'efaktur-export', title: 'Ekspor E-Faktur', description: 'Unduh CSV E-Faktur DJP untuk faktur penjualan & pembelian', path: '/reports/tax/efaktur' },
     ],
   },

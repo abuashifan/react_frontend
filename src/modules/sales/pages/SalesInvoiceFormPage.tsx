@@ -98,6 +98,7 @@ function SalesInvoiceFormPageContent() {
   })
   const customerId = useWatch({ control, name: 'customer_id' })
   const paymentTermId = useWatch({ control, name: 'payment_term_id' })
+  const untaxedReason = useWatch({ control, name: 'untaxed_reason' })
 
   const [lines, setLines] = useState<EditableLine[]>([DEFAULT_LINE])
   const sourceDocs = useSourceDocuments({ enabled: isCreate, sources: salesInvoiceSources, targetLabel: 'Faktur Penjualan', partyId: customerId ?? null, partyLabel: 'pelanggan', createPath: `${location.pathname}${location.search}`, targetPath: (newId) => `/sales/invoices/${newId}` })
@@ -147,7 +148,7 @@ function SalesInvoiceFormPageContent() {
         date: toDateInputValue(invoice.date),
         due_date: toDateInputValue(invoice.due_date),
         payment_term_id: invoice.payment_term_id,
-        notes: invoice.notes ?? '', ...documentTaxValues(invoice),
+        notes: invoice.notes ?? '', ...documentTaxValues(invoice), untaxed_reason: invoice.untaxed_reason ?? '',
       })
       const timer = window.setTimeout(() => {
         setLines(invoice.lines.map((l) => ({
@@ -182,7 +183,7 @@ function SalesInvoiceFormPageContent() {
         date: toDateInputValue(invoice.date),
         due_date: toDateInputValue(invoice.due_date),
         payment_term_id: invoice.payment_term_id,
-        notes: invoice.notes ?? '', ...documentTaxValues(invoice),
+        notes: invoice.notes ?? '', ...documentTaxValues(invoice), untaxed_reason: invoice.untaxed_reason ?? '',
       })
       setLines(invoice.lines.map((l) => ({
         product_id: l.product_id,
@@ -504,6 +505,7 @@ function SalesInvoiceFormPageContent() {
               tax={tax}
               disabled={!isEditable}
               onTaxableChange={(value) => setValue('is_taxable', value, { shouldDirty: true })}
+              untaxedReason={{ value: untaxedReason ?? '', onChange: (value) => setValue('untaxed_reason', value, { shouldDirty: true }) }}
             />
 
             <div className="flex flex-col gap-1 md:col-span-2">
