@@ -1,14 +1,17 @@
+import type { IncludedTax } from '@/types/tax.types'
 export type SalesInvoiceStatus = 'draft' | 'approved' | 'posted' | 'partially_paid' | 'paid' | 'returned' | 'void'
 
 export interface SalesInvoiceLine {
   id: number
   product_id: number | null
-  product?: { id: number; code: string; name: string } | null
+  product?: { id: number; code: string; name: string; tax_id?: number | null } | null
   description: string
   quantity: number
   unit_price: number
   discount_percent: number
   tax_percent: number
+  /** PPN yang sudah ada di dalam harga baris (LPG 3 kg); null bila tidak ada. */
+  included_tax?: IncludedTax | null
   tax_id?: number | null
   subtotal: number
   tax_amount: number
@@ -36,6 +39,8 @@ export interface SalesInvoice {
   subtotal: number
   discount_amount: number
   tax_amount: number
+  /** Bagian PPN yang sudah termasuk di dalam subtotal. */
+  included_tax_amount?: number
   grand_total: number
   paid_amount: number
   settlement_discount_amount?: number

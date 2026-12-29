@@ -11,6 +11,7 @@ import { FormSummary } from '@/components/shared/form/FormSummary'
 import { DocumentTaxField } from '@/components/shared/document/DocumentTaxField'
 import { useDocumentTax } from '@/components/shared/document/useDocumentTax'
 import { documentTaxValues } from '@/lib/tax'
+import type { IncludedTax } from '@/types/tax.types'
 import { LineItemsTable, type LineItemColumn, FLUSH_INPUT_CLASS } from '@/components/shared/form/LineItemsTable'
 import { AmountInput } from '@/components/shared/form/AmountInput'
 import { DocumentActionBar, type DocumentActionButton } from '@/components/shared/document/DocumentActionBar'
@@ -49,6 +50,7 @@ interface EditableLine {
   unit_price: number
   discount_percent: number
   tax_percent: number
+  included_tax?: IncludedTax | null
   delivered_quantity?: number
   invoiced_quantity?: number
 }
@@ -123,6 +125,7 @@ function SalesOrderFormPageContent() {
   const isEditable = isCreate || order?.status === 'draft' || (canEditExisting && editing)
   const subtotal = lines.reduce((s, l) => s + lineSubtotal(l), 0)
   const tax = useDocumentTax({
+    kind: 'sales',
     lines,
     lineBase: lineSubtotal,
     date: useWatch({ control, name: 'date' }),
@@ -160,7 +163,7 @@ function SalesOrderFormPageContent() {
           description: l.description,
           quantity: l.quantity,
           unit_price: l.unit_price,
-          discount_percent: l.discount_percent, tax_percent: l.tax_percent,
+          discount_percent: l.discount_percent, tax_percent: l.tax_percent, included_tax: l.included_tax,
           delivered_quantity: l.delivered_quantity,
           invoiced_quantity: l.invoiced_quantity,
         })))
@@ -480,7 +483,7 @@ function SalesOrderFormPageContent() {
             isReadOnly={!isEditable}
             addLabel="Tambah Item (pilih produk)"
           />
-          <FormSummary subtotal={subtotal} taxAmount={tax.taxAmount} grandTotal={subtotal + tax.taxAmount} />
+          <FormSummary subtotal={subtotal} taxAmount={tax.taxAmount} includedTaxAmount={tax.includedTaxAmount} dppAmount={tax.dppAmount} grandTotal={subtotal + tax.taxAmount} />
         </div>
       </div>
     </FormLayout>

@@ -17,6 +17,11 @@ export const produkSchema = z.object({
   inventory_account_id: z.number().nullable().optional(),
   inventory_interim_account_id: z.number().nullable().optional(),
   cogs_account_id: z.number().nullable().optional(),
+  tax_id: z.number().nullable().optional(),
+  reference_prices: z.array(z.object({
+    price: z.number().min(0, 'Harga tidak boleh negatif'),
+    effective_from: z.string().min(1, 'Tanggal wajib diisi'),
+  })).optional(),
 })
 
 export type ProdukFormValues = z.infer<typeof produkSchema>

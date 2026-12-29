@@ -16,7 +16,7 @@ function fromLine(line: RawPurchaseOrderLine): PurchaseOrderLine {
   return {
     id: line.id,
     product_id: line.product_id ?? null,
-    product: line.product ? { id: line.product.id, code: line.product.product_code, name: line.product.product_name } : null,
+    product: line.product ? { id: line.product.id, code: line.product.product_code, name: line.product.product_name, tax_id: line.product.tax_id } : null,
     description: line.description ?? '',
     quantity: num(line.quantity),
     unit_price: num(line.unit_price),
@@ -45,9 +45,10 @@ export function fromPurchaseOrderResponse(raw: RawPurchaseOrder): PurchaseOrder 
     is_taxable: raw.is_taxable ?? false,
     status: raw.status,
     is_editable: raw.is_editable,
-    subtotal: num(raw.subtotal_after_discount),
+    // PPN yang masuk harga pokok ditampilkan sebagai pajak, sama seperti di dokumen pemasok.
+    subtotal: num(raw.subtotal_after_discount) - num(raw.non_creditable_tax_total ?? 0),
     discount_amount: num(raw.header_discount_amount) + num(raw.line_discount_total),
-    tax_amount: num(raw.tax_total),
+    tax_amount: num(raw.tax_total) + num(raw.non_creditable_tax_total ?? 0),
     grand_total: num(raw.grand_total),
     lines: (raw.lines ?? []).map(fromLine),
     purchase_request_id: raw.purchase_request_id ?? null,

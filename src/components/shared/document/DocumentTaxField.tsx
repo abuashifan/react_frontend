@@ -16,9 +16,10 @@ export function DocumentTaxField<TLine>({ tax, disabled, onTaxableChange, onTaxC
   const missingRate = tax.isAuto && !disabled && !tax.isLoading && !tax.isError && !tax.rate
   let hint = 'PPN tidak dihitung otomatis. Bila perlu, isi Pajak% di tiap baris.'
   if (tax.isError) hint = 'Tarif pajak gagal dimuat. Muat ulang halaman sebelum menyimpan.'
+  else if (tax.missingReferencePrice) hint = 'Harga acuan (HJE) produk belum ada untuk tanggal ini. Tambahkan di Data Utama > Produk.'
   else if (missingRate) hint = 'Belum ada tarif yang berlaku pada tanggal ini. Tambahkan di Pengaturan Perusahaan, tab Pajak.'
   else if (tax.isAuto && disabled) hint = 'PPN dihitung otomatis untuk semua baris.'
-  else if (tax.isAuto && tax.rate) hint = `Tarif ${formatTaxRate(tax.rate.rate)}, berlaku sejak ${formatDate(tax.rate.effective_from)}. Dihitung otomatis untuk semua baris.`
+  else if (tax.isAuto && tax.rate) hint = `Tarif ${formatTaxRate(tax.rate.rate)}, berlaku sejak ${formatDate(tax.rate.effective_from)}. Dihitung otomatis untuk ${tax.dppAmount === undefined ? 'semua baris' : 'barang selain LPG 3 kg'}.`
 
   return (
     <div className="flex flex-col gap-1">
@@ -40,7 +41,8 @@ export function DocumentTaxField<TLine>({ tax, disabled, onTaxableChange, onTaxC
           </select>
         )}
       </div>
-      <p className={cn('text-[11px]', tax.isError || missingRate ? 'text-red-500' : 'text-[#64748b]')}>{hint}</p>
+      <p className={cn('text-[11px]', tax.isError || missingRate || tax.missingReferencePrice ? 'text-red-500' : 'text-[#64748b]')}>{hint}</p>
+      {tax.note && <p className="text-[11px] text-[#64748b]">{tax.note}</p>}
     </div>
   )
 }

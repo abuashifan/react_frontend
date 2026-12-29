@@ -1,3 +1,5 @@
+import type { ReferencePrice } from '@/types/tax.types'
+
 export type ProductType = 'goods' | 'service' | 'non_inventory'
 
 export interface Produk {
@@ -28,6 +30,10 @@ export interface Produk {
   inventory_interim_account?: { id: number; account_code: string; account_name: string }
   cogs_account_id: number | null
   cogs_account?: { id: number; account_code: string; account_name: string }
+  /** PPN khusus produk; null = mengikuti pilihan di dokumen. */
+  tax_id: number | null
+  /** Hanya ada di detail produk, terbaru lebih dulu. */
+  reference_prices?: ReferencePrice[]
   created_at: string
   updated_at: string
 }
@@ -60,6 +66,8 @@ export interface CreateProdukPayload {
   inventory_account_id?: number | null
   inventory_interim_account_id?: number | null
   cogs_account_id?: number | null
+  tax_id?: number | null
+  reference_prices?: ReferencePrice[]
 }
 
 export type UpdateProdukPayload = Partial<CreateProdukPayload>

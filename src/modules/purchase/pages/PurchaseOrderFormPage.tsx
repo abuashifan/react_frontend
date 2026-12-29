@@ -121,6 +121,7 @@ function PurchaseOrderFormPageContent() {
   const isEditable = isCreate || po?.status === 'draft' || (canEditExisting && editing)
   const subtotal = lines.reduce((s, l) => s + lineSubtotal(l), 0)
   const tax = useDocumentTax({
+    kind: 'purchase',
     lines,
     lineBase: lineSubtotal,
     date: useWatch({ control, name: 'date' }),

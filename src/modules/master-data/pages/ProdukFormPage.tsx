@@ -27,6 +27,8 @@ import { kategoriProdukApi } from '../services/kategoriProdukApi'
 import { produkApi } from '../services/produkApi'
 import { produkSchema, type ProdukFormValues } from '../schemas/produkSchema'
 import type { AccountMapping } from '../types/accountMapping.types'
+import type { Produk } from '../types/produk.types'
+import { ProductTaxSection } from '../components/ProductTaxSection'
 import { cn, fieldErrorClass } from '@/lib/utils'
 
 const PRODUCT_TYPE_OPTIONS = [
@@ -121,6 +123,29 @@ function AccountField({
   )
 }
 
+function toFormValues(produk: Produk): ProdukFormValues {
+  return {
+    product_code: produk.product_code ?? '',
+    product_name: produk.product_name,
+    product_type: produk.product_type,
+    product_category_id: produk.product_category_id,
+    unit_id: produk.unit_id,
+    is_stock_item: produk.is_stock_item,
+    description: produk.description ?? '',
+    purchase_price: produk.purchase_price ?? 0,
+    selling_price: produk.selling_price ?? 0,
+    sales_account_id: produk.sales_account_id,
+    sales_discount_account_id: produk.sales_discount_account_id,
+    sales_return_account_id: produk.sales_return_account_id,
+    purchase_return_account_id: produk.purchase_return_account_id,
+    inventory_account_id: produk.inventory_account_id,
+    inventory_interim_account_id: produk.inventory_interim_account_id,
+    cogs_account_id: produk.cogs_account_id,
+    tax_id: produk.tax_id,
+    reference_prices: produk.reference_prices ?? [],
+  }
+}
+
 export default function ProdukFormPage() {
   const { id } = useParams()
   // `/master-data/products/create` dan `/master-data/products/:id` merender komponen yang sama,
@@ -206,24 +231,7 @@ function ProdukFormPageContent() {
         produk.cogs_account_id,
       ].some((value) => value !== null && value !== undefined)
       setAccountMode(hasCustomAccount ? 'custom' : 'standard')
-      reset({
-        product_code: produk.product_code ?? '',
-        product_name: produk.product_name,
-        product_type: produk.product_type,
-        product_category_id: produk.product_category_id,
-        unit_id: produk.unit_id,
-        is_stock_item: produk.is_stock_item,
-        description: produk.description ?? '',
-        purchase_price: produk.purchase_price ?? 0,
-        selling_price: produk.selling_price ?? 0,
-        sales_account_id: produk.sales_account_id,
-        sales_discount_account_id: produk.sales_discount_account_id,
-        sales_return_account_id: produk.sales_return_account_id,
-        purchase_return_account_id: produk.purchase_return_account_id,
-        inventory_account_id: produk.inventory_account_id,
-        inventory_interim_account_id: produk.inventory_interim_account_id,
-        cogs_account_id: produk.cogs_account_id,
-      })
+      reset(toFormValues(produk))
     }
   }, [produk, reset])
 
@@ -269,27 +277,10 @@ function ProdukFormPageContent() {
     formDraft.discardDraft()
     if (produk) {
       setAccountMode('standard')
-      reset({
-        product_code: produk.product_code ?? '',
-        product_name: produk.product_name,
-        product_type: produk.product_type,
-        product_category_id: produk.product_category_id,
-        unit_id: produk.unit_id,
-        is_stock_item: produk.is_stock_item,
-        description: produk.description ?? '',
-        purchase_price: produk.purchase_price ?? 0,
-        selling_price: produk.selling_price ?? 0,
-        sales_account_id: produk.sales_account_id,
-        sales_discount_account_id: produk.sales_discount_account_id,
-        sales_return_account_id: produk.sales_return_account_id,
-        purchase_return_account_id: produk.purchase_return_account_id,
-        inventory_account_id: produk.inventory_account_id,
-        inventory_interim_account_id: produk.inventory_interim_account_id,
-        cogs_account_id: produk.cogs_account_id,
-      })
+      reset(toFormValues(produk))
     } else {
       setAccountMode('standard')
-      reset({ is_stock_item: true, product_type: 'goods', product_code: '', product_name: '', description: '', purchase_price: 0, selling_price: 0 })
+      reset({ is_stock_item: true, product_type: 'goods', product_code: '', product_name: '', description: '', purchase_price: 0, selling_price: 0, tax_id: null, reference_prices: [] })
     }
     toast.info('Draft dibuang.')
   }
@@ -440,6 +431,8 @@ function ProdukFormPageContent() {
             <FieldError message={errors.selling_price?.message} />
           </div>
         </FormSection>
+
+        <ProductTaxSection control={control} register={register} errors={errors} />
 
         <FormSection title="Akun Akuntansi">
           <div className="flex items-center justify-between md:col-span-2">

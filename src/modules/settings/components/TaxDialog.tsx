@@ -67,7 +67,7 @@ export function TaxDialog({ open, onClose, tax }: TaxDialogProps) {
               </div>
             )}
             <div className="flex flex-col gap-1">
-              <Label htmlFor="tax-rate" className={LABEL_CLASS}>Tarif dari harga jual (%)</Label>
+              <Label htmlFor="tax-rate" className={LABEL_CLASS}>{tax?.method === 'margin_included' ? 'Tarif (%)' : 'Tarif dari harga jual (%)'}</Label>
               <Controller
                 control={control}
                 name="rate"
