@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { umkmTaxApi } from '../services/umkmTaxApi'
+import { TAX_CALENDAR_KEY } from './useTaxCalendar'
 import type { RevenueAccountChoice, TurnoverLine, UmkmMonthPayload, TaxPaymentPayload, UmkmYearPayload } from '../types/umkmTax.types'
 
 const UMKM_KEY = ['tax', 'umkm']
@@ -22,7 +23,7 @@ export function useTurnoverTransactions(period: string, line: TurnoverLine, acco
 /** Omzet dihitung kumulatif, jadi satu perubahan bisa mengubah bulan lain: semua data PPh final dimuat ulang. */
 function useUmkmMutation<TVariables, TResult>(mutationFn: (variables: TVariables) => Promise<TResult>) {
   const queryClient = useQueryClient()
-  return useMutation({ mutationFn, onSuccess: () => queryClient.invalidateQueries({ queryKey: UMKM_KEY }) })
+  return useMutation({ mutationFn, onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: UMKM_KEY }), queryClient.invalidateQueries({ queryKey: TAX_CALENDAR_KEY })]) })
 }
 
 export const useSaveUmkmYear = (year: number) => useUmkmMutation((payload: UmkmYearPayload) => umkmTaxApi.saveYear(year, payload))

@@ -9,6 +9,7 @@ import { SalesPurchaseChart } from '../components/SalesPurchaseChart'
 import { CashFlowChart } from '../components/CashFlowChart'
 import { RecentActivity } from '../components/RecentActivity'
 import { OpeningBalanceAlert } from '../components/OpeningBalanceAlert'
+import { TaxReminderAlert } from '../components/TaxReminderAlert'
 
 export default function DashboardPage() {
   const { summary, pending, chart, activities } = useDashboardData()
@@ -43,6 +44,10 @@ export default function DashboardPage() {
         {/* Saldo awal yang belum tuntas — diam sendiri kalau sudah beres. */}
         <PermissionGuard permission="accounting.opening_balance.view" fallback={null}>
           <OpeningBalanceAlert />
+        </PermissionGuard>
+
+        <PermissionGuard permission="tax.calendar.view" fallback={null}>
+          <TaxReminderAlert />
         </PermissionGuard>
 
         {/* KPI Cards */}

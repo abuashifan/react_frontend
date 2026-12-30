@@ -9,7 +9,8 @@ export function formatRuleValue({ value, unit }: Pick<TaxRule, 'value' | 'unit'>
     case 'amount': return formatCurrency(value)
     case 'years': return `${value} tahun pajak`
     case 'year': return String(value)
-    case 'day': return `tanggal ${value}`
+    case 'day': return value >= 31 ? 'akhir bulan' : `tanggal ${value}`
+    case 'months': return `${value} bulan`
     default: return `${formatNumber(value)} kali`
   }
 }

@@ -98,7 +98,7 @@ function UmkmYearContent({ data }: { data: UmkmYear }) {
           </table>
         </div>
         <p className="text-[12px] text-[#64748b]">
-          Omzet dihitung dari tanggal faktur, bukan tanggal uang diterima. Batas setor yang jatuh di hari Sabtu atau Minggu sudah digeser ke Senin. Bila jatuh di hari libur nasional, batasnya hari kerja berikutnya.
+          Omzet dihitung dari tanggal faktur, bukan tanggal uang diterima. Batas setor yang jatuh di Sabtu, Minggu, libur nasional, dan cuti bersama yang tercatat di Finlite sudah digeser ke hari kerja berikutnya.
         </p>
       </FormSection>
 

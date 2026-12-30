@@ -7,11 +7,13 @@ const TaxProfilePage = lazy(() => import('./pages/TaxProfilePage'))
 const UmkmTaxPage = lazy(() => import('./pages/UmkmTaxPage'))
 const UmkmTaxMonthPage = lazy(() => import('./pages/UmkmTaxMonthPage'))
 const WithholdingPage = lazy(() => import('./pages/WithholdingPage'))
+const TaxCalendarPage = lazy(() => import('./pages/TaxCalendarPage'))
 const TaxRulesPage = lazy(() => import('./pages/TaxRulesPage'))
 
 export const taxRoutes: RouteObject[] = [
   { path: '/tax', element: <Navigate to="/tax/profile" replace /> },
   { path: '/tax/profile', element: <ProtectedRoute permission="tax.profile.view"><TaxProfilePage /></ProtectedRoute> },
+  { path: '/tax/calendar', element: <ProtectedRoute permission="tax.calendar.view"><TaxCalendarPage /></ProtectedRoute> },
   { path: '/tax/umkm', element: <ProtectedRoute permission="tax.umkm.view"><UmkmTaxPage /></ProtectedRoute> },
   { path: '/tax/umkm/:period', element: <ProtectedRoute permission="tax.umkm.view"><UmkmTaxMonthPage /></ProtectedRoute> },
   { path: '/tax/withholding', element: <ProtectedRoute permission="tax.withholding.view"><WithholdingPage /></ProtectedRoute> },

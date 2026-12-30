@@ -4,7 +4,8 @@ import { formatCurrency, formatDate } from '@/lib/utils'
 import type { TaxPayment } from '../types/umkmTax.types'
 
 interface TaxPaymentListProps {
-  payments: TaxPayment[]
+  /** `label` ditulis di depan tanggalnya, mis. masa pajaknya. */
+  payments: (TaxPayment & { label?: string })[]
   /** Kosong = pengguna tidak berhak membatalkan setoran. */
   onVoid?: (payment: TaxPayment) => void
 }
@@ -16,7 +17,7 @@ export function TaxPaymentList({ payments, onVoid }: TaxPaymentListProps) {
       {payments.map((item) => (
         <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
           <span className="text-[#24323a]">
-            <span className="tabular-nums">{formatDate(item.payment_date)}</span> dari {item.cash_bank_account_name ?? '-'}
+            {item.label && `${item.label}: `}<span className="tabular-nums">{formatDate(item.payment_date)}</span> dari {item.cash_bank_account_name ?? '-'}
             <span className="block text-[12px] tabular-nums text-[#64748b]">
               {[item.ntpn ? `NTPN ${item.ntpn}` : 'NTPN belum diisi', item.billing_code && `Kode billing ${item.billing_code}`, item.note].filter(Boolean).join(' · ')}
             </span>

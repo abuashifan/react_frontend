@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { withholdingApi } from '../services/withholdingApi'
+import { TAX_CALENDAR_KEY } from './useTaxCalendar'
 import type { TaxPaymentPayload } from '../types/umkmTax.types'
 import type { WithholdingProofPayload, WithholdingTaxType } from '../types/withholding.types'
 
@@ -21,7 +22,7 @@ export function useWithholdingYear(year: number) {
 
 function useWithholdingMutation<TVariables, TResult>(mutationFn: (variables: TVariables) => Promise<TResult>) {
   const queryClient = useQueryClient()
-  return useMutation({ mutationFn, onSuccess: () => queryClient.invalidateQueries({ queryKey: WITHHOLDING_KEY }) })
+  return useMutation({ mutationFn, onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: WITHHOLDING_KEY }), queryClient.invalidateQueries({ queryKey: TAX_CALENDAR_KEY })]) })
 }
 
 export const useSaveWithholdingProof = () => useWithholdingMutation(({ id, payload }: { id: number; payload: WithholdingProofPayload }) => withholdingApi.saveProof(id, payload))
