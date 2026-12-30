@@ -391,8 +391,13 @@ export interface CashFlowReport {
 
 // Pajak PPN (Fase 11) — /reports/tax/{output-vat,input-vat}.
 export interface OutputVatRow {
+  /** `return` = retur penjualan: angkanya minus, tanggalnya tanggal retur. */
+  type: 'invoice' | 'return'
   id: number
+  /** Nomor faktur, atau nomor retur. */
   invoice_number: string
+  /** Faktur asal dari baris retur. */
+  source_invoice_number: string | null
   invoice_date: string
   customer_name: string | null
   dpp: number
@@ -400,9 +405,16 @@ export interface OutputVatRow {
   total: number
 }
 
+export interface OutputVatSums {
+  dpp: number
+  ppn: number
+  total: number
+}
+
 export interface OutputVatReport {
   rows: OutputVatRow[]
-  totals: { invoice_count: number; dpp: number; ppn: number; total: number }
+  /** Total setelah dikurangi retur, beserta jumlah faktur dan returnya sendiri-sendiri. */
+  totals: OutputVatSums & { invoice_count: number; return_count: number; invoices: OutputVatSums; returns: OutputVatSums }
 }
 
 /** Satu penyebab beda antara pendapatan Laba Rugi dan dasar PPN di faktur. */

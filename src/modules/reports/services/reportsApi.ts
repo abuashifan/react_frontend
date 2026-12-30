@@ -982,9 +982,15 @@ function buildMultiPeriodQuery(params: { periods: MultiPeriodInput[]; department
 // PPN Keluaran (Fase 11 T11.1).
 function adaptOutputVat(raw: Raw): OutputVatReport {
   const totals = asRecord(raw.totals)
+  const sums = (value: unknown) => {
+    const record = asRecord(value)
+    return { dpp: num(record.dpp), ppn: num(record.ppn), total: num(record.total) }
+  }
   const rows: OutputVatRow[] = asArray(raw.rows).map((r) => ({
+    type: r.type === 'return' ? 'return' : 'invoice',
     id: num(r.id),
     invoice_number: str(r.invoice_number),
+    source_invoice_number: r.source_invoice_number == null ? null : str(r.source_invoice_number),
     invoice_date: str(r.invoice_date),
     customer_name: r.customer_name == null ? null : str(r.customer_name),
     dpp: num(r.dpp),
@@ -994,10 +1000,11 @@ function adaptOutputVat(raw: Raw): OutputVatReport {
   return {
     rows,
     totals: {
+      ...sums(totals),
       invoice_count: num(totals.invoice_count),
-      dpp: num(totals.dpp),
-      ppn: num(totals.ppn),
-      total: num(totals.total),
+      return_count: num(totals.return_count),
+      invoices: sums(totals.invoices),
+      returns: sums(totals.returns),
     },
   }
 }
