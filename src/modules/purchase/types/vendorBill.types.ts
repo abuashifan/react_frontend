@@ -1,3 +1,5 @@
+import type { IncludedTax } from '@/types/tax.types'
+
 export type VendorBillStatus = 'draft' | 'approved' | 'posted' | 'partially_paid' | 'paid' | 'returned' | 'void'
 
 export type VendorBillLineClassification = 'inventory' | 'fixed_asset'
@@ -15,6 +17,7 @@ export interface VendorBillLine {
   discount_percent: number
   tax_percent: number
   tax_id?: number | null
+  included_tax?: IncludedTax | null
   subtotal: number
   returned_quantity: number
 }
@@ -33,10 +36,13 @@ export interface VendorBill {
   applied_vendor_deposit_amount?: number
   notes?: string | null
   is_taxable: boolean
+  tax_included: boolean
   status: VendorBillStatus
   subtotal: number
   discount_amount: number
   tax_amount: number
+  /** PPN yang sudah ada di dalam `subtotal`. */
+  included_tax_amount: number
   grand_total: number
   paid_amount: number
   settlement_discount_amount?: number
@@ -101,6 +107,7 @@ export interface CreateVendorBillPayload {
   applied_vendor_deposit_amount?: number | null
   notes?: string | null
   is_taxable: boolean
+  tax_included: boolean
   lines: VendorBillLinePayload[]
 }
 
@@ -124,6 +131,8 @@ export interface RawVendorBillLine {
   tax_rate: number | string | null
   tax_id?: number | null
   subtotal_after_discount: number | string
+  tax_amount: number | string
+  non_creditable_tax_amount?: number | string | null
   line_total: number | string
 }
 
@@ -156,6 +165,7 @@ export interface RawVendorBill {
   goods_receipt?: { id: number; receipt_number: string } | null
   notes?: string | null
   is_taxable?: boolean
+  tax_included?: boolean
   lines: RawVendorBillLine[]
   created_at: string
   updated_at: string

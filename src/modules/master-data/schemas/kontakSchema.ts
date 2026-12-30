@@ -10,6 +10,7 @@ export const kontakSchema = z.object({
   tax_number: z.string().optional(),
   tax_id_type: z.enum(['npwp', 'nik']).nullable().optional(),
   construction_certificate: z.enum(['none', 'small', 'medium_large']).nullable().optional(),
+  price_includes_tax: z.boolean().optional(),
   payment_term_id: z.number().nullable().optional(),
 })
 

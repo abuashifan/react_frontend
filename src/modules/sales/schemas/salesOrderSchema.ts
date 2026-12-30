@@ -7,6 +7,7 @@ export const salesOrderSchema = z.object({
   delivery_address: z.string().nullable().optional(),
   notes: z.string().nullable().optional(),
   is_taxable: z.boolean().optional(),
+  tax_included: z.boolean().optional(),
 })
 
 export type SalesOrderFormValues = z.infer<typeof salesOrderSchema>

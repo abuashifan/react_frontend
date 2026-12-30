@@ -15,6 +15,8 @@ export interface Kontak {
   tax_id_type: 'npwp' | 'nik' | null
   /** Sertifikat jasa konstruksi, menentukan tarif PPh 4(2). null = bukan jasa konstruksi. */
   construction_certificate: 'none' | 'small' | 'medium_large' | null
+  /** Isian awal dokumen baru: harga dengan kontak ini sudah termasuk PPN. */
+  price_includes_tax: boolean
   payment_term_id: number | null
   payment_term?: { id: number; name: string; days: number }
   is_customer: boolean
@@ -46,6 +48,7 @@ export interface CreateKontakPayload {
   tax_number?: string
   tax_id_type?: Kontak['tax_id_type']
   construction_certificate?: Kontak['construction_certificate']
+  price_includes_tax?: boolean
   payment_term_id?: number | null
 }
 

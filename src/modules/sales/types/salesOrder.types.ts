@@ -36,6 +36,7 @@ export interface SalesOrder {
   is_editable?: boolean
   notes?: string | null
   is_taxable?: boolean
+  tax_included?: boolean
   subtotal: number
   discount_amount: number
   tax_amount: number
@@ -77,6 +78,7 @@ export interface CreateSalesOrderPayload {
   delivery_address?: string | null
   notes?: string | null
   is_taxable?: boolean
+  tax_included?: boolean
   lines: SalesOrderLinePayload[]
 }
 

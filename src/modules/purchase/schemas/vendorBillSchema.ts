@@ -10,6 +10,7 @@ export const vendorBillSchema = z.object({
   applied_vendor_deposit_amount: z.number().nullable().optional(),
   notes: z.string().optional(),
   is_taxable: z.boolean().optional(),
+  tax_included: z.boolean().optional(),
 }).superRefine((values, ctx) => {
   if (values.due_date && values.date && values.due_date < values.date) {
     ctx.addIssue({ code: 'custom', path: ['due_date'], message: 'Jatuh tempo harus sama atau setelah tanggal faktur' })

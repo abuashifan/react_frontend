@@ -27,6 +27,7 @@ export interface ProformaInvoice {
   status: ProformaStatus
   notes?: string | null
   is_taxable?: boolean
+  tax_included?: boolean
   subtotal: number
   discount_amount: number
   tax_amount: number
@@ -65,6 +66,7 @@ export interface CreateProformaPayload {
   sales_order_id?: number | null
   notes?: string | null
   is_taxable?: boolean
+  tax_included?: boolean
   lines: ProformaLinePayload[]
 }
 

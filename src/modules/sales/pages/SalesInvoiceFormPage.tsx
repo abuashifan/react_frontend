@@ -136,6 +136,8 @@ function SalesInvoiceFormPageContent() {
     lineBase: lineBase,
     date: useWatch({ control, name: 'date' }),
     isTaxable: useWatch({ control, name: 'is_taxable' }),
+    isTaxIncluded: useWatch({ control, name: 'tax_included' }),
+    contactId: customerId,
     isEditable,
     followCompany: isCreate,
   })
@@ -503,8 +505,10 @@ function SalesInvoiceFormPageContent() {
 
             <DocumentTaxField
               tax={tax}
+              partyLabel="pelanggan"
               disabled={!isEditable}
               onTaxableChange={(value) => setValue('is_taxable', value, { shouldDirty: true })}
+              onTaxIncludedChange={(value) => setValue('tax_included', value, { shouldDirty: true })}
               untaxedReason={{ value: untaxedReason ?? '', onChange: (value) => setValue('untaxed_reason', value, { shouldDirty: true }) }}
             />
 
@@ -530,7 +534,7 @@ function SalesInvoiceFormPageContent() {
             />
             <FormSummary
               subtotal={subtotal}
-              taxAmount={tax.taxAmount} includedTaxAmount={tax.includedTaxAmount} dppAmount={tax.dppAmount}
+              taxAmount={tax.taxAmount} includedTaxAmount={tax.includedTaxAmount} isTaxIncluded={tax.isTaxIncluded} dppAmount={tax.dppAmount}
               grandTotal={subtotal + tax.taxAmount}
               paidAmount={invoice?.paid_amount} settlementDiscountAmount={Number(invoice?.settlement_discount_amount ?? 0)} withheldAmount={Number(invoice?.withheld_amount ?? 0)}
               balanceDue={invoice?.balance_due}

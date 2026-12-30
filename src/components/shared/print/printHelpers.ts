@@ -40,6 +40,15 @@ export function contactParty(label: string, contact: unknown, extraLines: Array<
 export const lineAmount = (l: { quantity: number; unit_price: number; discount_percent?: number | null }) =>
   printMoney(Number(l.quantity) * Number(l.unit_price) * (1 - Number(l.discount_percent || 0) / 100))
 
+/** Rincian PPN yang sudah ada di dalam total; kosong bila tidak ada. */
+export const includedTaxTotals = (d: { included_tax_amount?: number; tax_included?: boolean; grand_total: number }) =>
+  d.included_tax_amount
+    ? [
+        ...(d.tax_included ? [{ label: 'Harga sebelum PPN', value: printMoney(d.grand_total - d.included_tax_amount) }] : []),
+        { label: 'PPN di dalam harga', value: printMoney(d.included_tax_amount) },
+      ]
+    : []
+
 /** Nama produk baris dokumen: nama produk bila ada, deskripsi sebagai keterangan. */
 export function lineItem(product: { name?: string | null; code?: string | null } | null | undefined, description: string | null | undefined): string {
   const name = product?.name?.trim()

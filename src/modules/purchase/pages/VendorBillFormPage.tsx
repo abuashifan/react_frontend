@@ -10,6 +10,7 @@ import { FormSummary } from '@/components/shared/form/FormSummary'
 import { DocumentTaxField } from '@/components/shared/document/DocumentTaxField'
 import { useDocumentTax } from '@/components/shared/document/useDocumentTax'
 import { documentTaxValues } from '@/lib/tax'
+import type { IncludedTax } from '@/types/tax.types'
 import { LineItemsTable, type LineItemColumn, FLUSH_INPUT_CLASS } from '@/components/shared/form/LineItemsTable'
 import { AmountInput } from '@/components/shared/form/AmountInput'
 import { DocumentActionBar, type DocumentActionButton } from '@/components/shared/document/DocumentActionBar'
@@ -64,6 +65,7 @@ interface EditableLine {
   unit_price: number
   discount_percent: number
   tax_percent: number
+  included_tax?: IncludedTax | null
 }
 
 const DEFAULT_LINE: EditableLine = { product_id: null, product: null, line_classification: 'inventory', fixed_asset_category_id: null, fixed_asset_category: null, description: '', quantity: 1, unit_price: 0, discount_percent: 0, tax_percent: 0 }
@@ -137,6 +139,8 @@ function VendorBillFormPageContent() {
     lineBase: lineBase,
     date: useWatch({ control, name: 'date' }),
     isTaxable: useWatch({ control, name: 'is_taxable' }),
+    isTaxIncluded: useWatch({ control, name: 'tax_included' }),
+    contactId: vendorId,
     isEditable,
   })
 
@@ -163,7 +167,7 @@ function VendorBillFormPageContent() {
           quantity: l.quantity,
           unit_price: l.unit_price,
           discount_percent: l.discount_percent,
-          tax_percent: l.tax_percent,
+          tax_percent: l.tax_percent, included_tax: l.included_tax,
         })))
       }, 0)
       return () => window.clearTimeout(timer)
@@ -202,7 +206,7 @@ function VendorBillFormPageContent() {
         quantity: l.quantity,
         unit_price: l.unit_price,
         discount_percent: l.discount_percent,
-        tax_percent: l.tax_percent,
+        tax_percent: l.tax_percent, included_tax: l.included_tax,
       })))
     } else {
       reset({ date: todayInputValue(), applied_vendor_deposit_amount: 0 })
@@ -236,7 +240,7 @@ function VendorBillFormPageContent() {
       setLineErrors({})
 
       const taxed = tax.toPayload()
-      const payload = toVendorBillPayload({ ...values, is_taxable: taxed.is_taxable }, taxed.lines)
+      const payload = toVendorBillPayload({ ...values, is_taxable: taxed.is_taxable, tax_included: taxed.tax_included }, taxed.lines)
       if (creating) await create.mutateAsync(payload)
       else await update.mutateAsync({ id: Number(id), payload })
     },
@@ -473,8 +477,10 @@ function VendorBillFormPageContent() {
             )}
             <DocumentTaxField
               tax={tax}
+              partyLabel="pemasok"
               disabled={!isEditable}
               onTaxableChange={(value) => setValue('is_taxable', value, { shouldDirty: true })}
+              onTaxIncludedChange={(value) => setValue('tax_included', value, { shouldDirty: true })}
             />
 
             <div className="flex flex-col gap-1 md:col-span-2">
@@ -532,7 +538,7 @@ function VendorBillFormPageContent() {
               }}
               getSubtotal={lineBase} isReadOnly={!isEditable} addLabel="Tambah Item"
             />
-            <FormSummary subtotal={subtotal} taxAmount={tax.taxAmount} grandTotal={subtotal + tax.taxAmount} paidAmount={bill?.paid_amount} settlementDiscountAmount={Number(bill?.settlement_discount_amount ?? 0)} balanceDue={bill?.balance_due} />
+            <FormSummary subtotal={subtotal} taxAmount={tax.taxAmount} includedTaxAmount={tax.includedTaxAmount} isTaxIncluded={tax.isTaxIncluded} dppAmount={tax.dppAmount} grandTotal={subtotal + tax.taxAmount} paidAmount={bill?.paid_amount} settlementDiscountAmount={Number(bill?.settlement_discount_amount ?? 0)} balanceDue={bill?.balance_due} />
           </div>
           </>
         </div>

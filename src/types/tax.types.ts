@@ -27,7 +27,7 @@ export interface ProductTax {
 /** PPN yang sudah termasuk di dalam harga satu baris dokumen. */
 export interface IncludedTax {
   amount: number
-  /** DPP: selisih harga jual di atas harga acuan. */
+  /** DPP: harga sebelum PPN, atau selisih harga jual di atas harga acuan (LPG 3 kg). */
   base: number
 }
 

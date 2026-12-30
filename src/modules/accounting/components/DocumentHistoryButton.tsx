@@ -174,7 +174,7 @@ const FIELD_LABELS: Record<string, string> = {
   department_id: 'Departemen', project_id: 'Proyek', payment_term_id: 'Syarat Pembayaran',
   status: 'Status', description: 'Deskripsi', notes: 'Catatan', internal_notes: 'Catatan Internal', reference: 'Referensi', reason: 'Alasan',
   quantity: 'Qty', unit_price: 'Harga', unit_cost: 'Biaya Satuan', discount_percent: 'Diskon %', discount_amount: 'Diskon', tax_percent: 'Pajak %',
-  tax_amount: 'Pajak', subtotal: 'Subtotal', total: 'Total', grand_total: 'Total', amount: 'Jumlah', debit: 'Debit', credit: 'Kredit',
+  tax_included: 'Harga termasuk PPN', tax_amount: 'Pajak', subtotal: 'Subtotal', total: 'Total', grand_total: 'Total', amount: 'Jumlah', debit: 'Debit', credit: 'Kredit',
   invoice_date: 'Tanggal', bill_date: 'Tanggal', receipt_date: 'Tanggal', payment_date: 'Tanggal', deposit_date: 'Tanggal',
   transfer_date: 'Tanggal', return_date: 'Tanggal', delivery_date: 'Tanggal', adjustment_date: 'Tanggal', movement_date: 'Tanggal',
   opname_date: 'Tanggal', journal_date: 'Tanggal', due_date: 'Jatuh Tempo', physical_quantity: 'Qty Fisik', system_quantity: 'Qty Sistem',

@@ -28,6 +28,7 @@ export interface SalesQuotation {
   status: QuotationStatus
   notes?: string | null
   is_taxable?: boolean
+  tax_included?: boolean
   subtotal: number
   discount_amount: number
   tax_amount: number
@@ -66,6 +67,7 @@ export interface CreateQuotationPayload {
   expiry_date?: string | null
   notes?: string | null
   is_taxable?: boolean
+  tax_included?: boolean
   lines: QuotationLinePayload[]
 }
 

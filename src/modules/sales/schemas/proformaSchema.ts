@@ -5,6 +5,7 @@ export const proformaSchema = z.object({
   date: z.string().min(1, 'Tanggal wajib diisi'),
   notes: z.string().nullable().optional(),
   is_taxable: z.boolean().optional(),
+  tax_included: z.boolean().optional(),
 })
 
 export type ProformaFormValues = z.infer<typeof proformaSchema>

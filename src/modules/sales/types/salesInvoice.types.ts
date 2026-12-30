@@ -36,6 +36,7 @@ export interface SalesInvoice {
   status: SalesInvoiceStatus
   notes?: string | null
   is_taxable?: boolean
+  tax_included?: boolean
   /** Alasan tanpa PPN; server mengosongkannya bila fakturnya kena PPN. */
   untaxed_reason?: string | null
   subtotal: number
@@ -90,6 +91,7 @@ export interface CreateSalesInvoicePayload {
   proforma_id?: number | null
   notes?: string | null
   is_taxable?: boolean
+  tax_included?: boolean
   /** Alasan tanpa PPN; server mengosongkannya bila fakturnya kena PPN. */
   untaxed_reason?: string | null
   lines: SalesInvoiceLinePayload[]
