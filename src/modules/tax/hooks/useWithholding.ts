@@ -20,11 +20,16 @@ export function useWithholdingYear(year: number) {
   return useQuery({ queryKey: [...WITHHOLDING_KEY, year], queryFn: () => withholdingApi.year(year) })
 }
 
+export function useCoretaxMonth(period: string) {
+  return useQuery({ queryKey: [...WITHHOLDING_KEY, 'coretax', period], queryFn: () => withholdingApi.coretax(period) })
+}
+
 function useWithholdingMutation<TVariables, TResult>(mutationFn: (variables: TVariables) => Promise<TResult>) {
   const queryClient = useQueryClient()
   return useMutation({ mutationFn, onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: WITHHOLDING_KEY }), queryClient.invalidateQueries({ queryKey: TAX_CALENDAR_KEY })]) })
 }
 
 export const useSaveWithholdingProof = () => useWithholdingMutation(({ id, payload }: { id: number; payload: WithholdingProofPayload }) => withholdingApi.saveProof(id, payload))
+export const useSaveTaxObject = () => useWithholdingMutation(({ id, code }: { id: number; code: string }) => withholdingApi.saveObject(id, code))
 export const usePayWithholding = (period: string, type: WithholdingTaxType) => useWithholdingMutation((payload: TaxPaymentPayload) => withholdingApi.pay(period, type, payload))
 export const useVoidWithholdingPayment = () => useWithholdingMutation(({ id, reason }: { id: number; reason: string }) => withholdingApi.voidPayment(id, reason))
