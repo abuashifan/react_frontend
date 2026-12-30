@@ -1,3 +1,5 @@
+import type { IncludedTax } from '@/types/tax.types'
+
 export type PurchaseOrderStatus = 'draft' | 'approved' | 'confirmed' | 'cancelled' | 'closed'
 
 export interface PurchaseOrderLine {
@@ -9,6 +11,7 @@ export interface PurchaseOrderLine {
   unit_price: number
   discount_percent: number
   tax_percent: number
+  included_tax?: IncludedTax | null
   tax_id: number | null
   subtotal: number
   received_quantity: number
@@ -27,12 +30,15 @@ export interface PurchaseOrder {
   expected_delivery_date?: string | null
   notes?: string | null
   is_taxable: boolean
+  tax_included: boolean
   status: PurchaseOrderStatus
   /** Dari backend: boleh diedit (draft, disetujui, atau dikonfirmasi tanpa dokumen turunan). */
   is_editable?: boolean
   subtotal: number
   discount_amount: number
   tax_amount: number
+  /** PPN yang sudah ada di dalam `subtotal`. */
+  included_tax_amount: number
   grand_total: number
   lines: PurchaseOrderLine[]
   purchase_request_id?: number | null
@@ -52,6 +58,9 @@ export interface RawPurchaseOrderLine {
   discount_value: number | string | null
   tax_rate: number | string | null
   tax_id: number | null
+  subtotal_after_discount: number | string
+  tax_amount: number | string
+  non_creditable_tax_amount?: number | string | null
   line_total: number | string
   received_quantity: number | string
   billed_quantity: number | string
@@ -69,6 +78,7 @@ export interface RawPurchaseOrder {
   expected_date?: string | null
   notes?: string | null
   is_taxable: boolean
+  tax_included: boolean
   status: PurchaseOrderStatus
   /** Dari backend: boleh diedit (draft, disetujui, atau dikonfirmasi tanpa dokumen turunan). */
   is_editable?: boolean
@@ -114,6 +124,7 @@ export interface CreatePurchaseOrderPayload {
   expected_date?: string | null
   notes?: string | null
   is_taxable: boolean
+  tax_included: boolean
   lines: PurchaseOrderLinePayload[]
 }
 

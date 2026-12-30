@@ -80,6 +80,7 @@ function KontakFormPageContent() {
         tax_number: kontak.tax_number ?? '',
         tax_id_type: kontak.tax_id_type,
         construction_certificate: kontak.construction_certificate,
+        price_includes_tax: kontak.price_includes_tax,
         payment_term_id: kontak.payment_term_id,
       })
     }
@@ -248,6 +249,19 @@ function KontakFormPageContent() {
             <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">NPWP / Tax Number</Label>
             <Input {...register('tax_number')} placeholder="00.000.000.0-000.000" className={cn('h-9 text-[13px]', fieldErrorClass(errors.tax_number))} />
             <FieldError message={errors.tax_number?.message} />
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="contact-price_includes_tax" className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Harga dan PPN</Label>
+            <select
+              id="contact-price_includes_tax"
+              {...register('price_includes_tax', { setValueAs: (value: string | boolean) => value === true || value === 'true' })}
+              className="h-9 rounded-md border border-input bg-background px-3 text-[13px] focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              <option value="false">Harga belum termasuk PPN</option>
+              <option value="true">Harga sudah termasuk PPN</option>
+            </select>
+            <p className="text-[11px] text-[#64748b]">Isian awal untuk dokumen baru yang kena PPN. Bisa diubah di tiap dokumen.</p>
           </div>
 
           {hasFeature('tax_income') && (

@@ -1,5 +1,5 @@
 import type { TransactionPrintData } from '@/components/shared/print/TransactionDocumentPrint'
-import { contactParty, lineAmount, lineItem, printDate, printMoney, printQty } from '@/components/shared/print/printHelpers'
+import { contactParty, includedTaxTotals, lineAmount, lineItem, printDate, printMoney, printQty } from '@/components/shared/print/printHelpers'
 import { terbilang } from '@/lib/terbilang'
 import type { PurchaseOrder } from '../types/purchaseOrder.types'
 import type { PurchaseRequest } from '../types/purchaseRequest.types'
@@ -40,6 +40,7 @@ export function purchaseOrderPrint(po: PurchaseOrder): TransactionPrintData {
       ...(po.discount_amount ? [{ label: 'Diskon', value: printMoney(po.discount_amount) }] : []),
       ...(po.tax_amount ? [{ label: 'Pajak', value: printMoney(po.tax_amount) }] : []),
       { label: 'Total', value: printMoney(po.grand_total), strong: true },
+      ...includedTaxTotals(po),
     ],
     amountInWords: terbilang(po.grand_total),
     notes: po.notes,
@@ -124,7 +125,7 @@ export function vendorBillPrint(b: VendorBill): TransactionPrintData {
       qty: printQty(l.quantity),
       price: printMoney(l.unit_price),
       disc: l.discount_percent ? `${printQty(l.discount_percent)}%` : '-',
-      tax: l.tax_percent ? `${printQty(l.tax_percent)}%` : '-',
+      tax: l.included_tax ? 'Termasuk' : l.tax_percent ? `${printQty(l.tax_percent)}%` : '-',
       total: lineAmount(l),
     })),
     totals: [
@@ -132,6 +133,7 @@ export function vendorBillPrint(b: VendorBill): TransactionPrintData {
       ...(b.discount_amount ? [{ label: 'Diskon', value: printMoney(b.discount_amount) }] : []),
       ...(b.tax_amount ? [{ label: 'Pajak', value: printMoney(b.tax_amount) }] : []),
       { label: 'Total', value: printMoney(b.grand_total), strong: true },
+      ...includedTaxTotals(b),
       ...(b.paid_amount ? [{ label: 'Dibayar', value: printMoney(b.paid_amount) }] : []),
       ...(Number(b.settlement_discount_amount) > 0 ? [{ label: 'Potongan pelunasan', value: printMoney(Number(b.settlement_discount_amount)) }] : []),
       ...(b.paid_amount ? [{ label: 'Sisa utang', value: printMoney(b.balance_due), strong: true }] : []),

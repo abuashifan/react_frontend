@@ -743,6 +743,7 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | | | |____purchaseRequestApi.ts
 | | | | |____purchaseReturnApi.ts
 | | | | |____vendorBillApi.ts
+| | | | |____purchaseTaxAmounts.ts
 | | | | |____vendorBillAdapter.ts
 | | | | |____vendorBillSourceApi.ts
 | | | | |____vendorDepositApi.ts
@@ -1002,9 +1003,10 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | `components/shared/document/DepositRefundDialog.tsx` | Dialog "Refund Sisa" uang muka: tanggal uang keluar/masuk (tidak boleh sebelum tanggal uang muka), akun kas/bank (bawaan akun uang muka), jumlah maksimum sisa, catatan. RHF + Zod | `CustomerDepositFormPage`, `VendorDepositFormPage` |
 | `components/shared/document/DepositUsageSection.tsx` | Daftar pemakaian satu uang muka (faktur/tagihan dan refund) dengan tombol "Batal Pakai" dan "Batalkan Refund" per baris, beralasan. Tidak tampil bila belum dipakai | `CustomerDepositFormPage`, `VendorDepositFormPage` |
 | `types/deposit.types.ts` | Tipe baris pemakaian dan refund uang muka, dipakai bersama oleh penjualan dan pembelian | dialog, bagian, dan service uang muka |
-| `components/shared/document/useDocumentTax.ts` | Pajak satu dokumen: PPN menurut Jenis PPN tiap produk (dicentang) atau Pajak% manual per baris, total pajak, dan payload simpan | form Penawaran, Pesanan, Faktur Sementara, Faktur Penjualan, Pesanan Pembelian, Faktur Pembelian |
-| `components/shared/document/DocumentTaxField.tsx` | Centang "Kena PPN" di header dokumen | keenam form di atas |
-| `lib/tax.ts`, `types/tax.types.ts` | Tarif yang berlaku pada satu tanggal, format persen, dan tipe pajak | form dokumen, tab Pajak |
+| `components/shared/document/useDocumentTax.ts` | Pajak satu dokumen: PPN menurut Jenis PPN tiap produk (dicentang) atau Pajak% manual per baris, harga belum/sudah termasuk PPN (isian awal dari kontak), total pajak, dan payload simpan | form Penawaran, Pesanan, Faktur Sementara, Faktur Penjualan, Pesanan Pembelian, Faktur Pembelian |
+| `components/shared/document/DocumentTaxField.tsx` | Centang "Kena PPN" di header dokumen, lalu pilihan harga belum/sudah termasuk PPN untuk seluruh dokumen | keenam form di atas |
+| `lib/tax.ts`, `types/tax.types.ts` | Tarif yang berlaku pada satu tanggal, PPN di dalam harga, format persen, dan tipe pajak | form dokumen, tab Pajak |
+| `modules/purchase/services/purchaseTaxAmounts.ts` | Subtotal, diskon, dan pajak dokumen pembelian dari kolom backend, termasuk bila harganya sudah termasuk PPN | `purchaseOrderAdapter`, `vendorBillAdapter` |
 | `modules/settings/components/TaxSettingsTab.tsx` | Tab Pajak di Pengaturan Perusahaan: hanya status PKP | `CompanySettingsPage` |
 | `modules/master-data/components/TaxRatesDialog.tsx`, `TaxDialog.tsx` | Dialog jenis PPN dan tarif bertanggal, dibuka dari data produk | `ProductTaxSection` |
 | `modules/master-data/components/ProductTaxSection.tsx` | Jenis PPN produk (biasa, barang mewah, LPG 3 kg) dan daftar harga acuan (HJE) bertanggal | `ProdukFormPage` |

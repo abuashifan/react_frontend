@@ -11,6 +11,7 @@ import type {
   CreateVendorBillPayload,
   VendorBillLinePayload,
 } from '../types/vendorBill.types'
+import { purchaseIncludedTax, purchaseTaxAmounts } from './purchaseTaxAmounts'
 
 function num(value: unknown): number {
   const n = typeof value === 'string' ? Number(value) : (value as number)
@@ -22,7 +23,7 @@ function toDiscountPercent(line: RawVendorBillLine): number {
   return line.discount_type === 'percent' ? num(line.discount_value) : 0
 }
 
-function fromLine(line: RawVendorBillLine): VendorBillLine {
+function fromLine(line: RawVendorBillLine, isTaxIncluded: boolean | undefined): VendorBillLine {
   return {
     id: line.id,
     product_id: line.product_id ?? null,
@@ -39,6 +40,7 @@ function fromLine(line: RawVendorBillLine): VendorBillLine {
     unit_price: num(line.unit_price),
     discount_percent: toDiscountPercent(line),
     tax_percent: num(line.tax_rate),
+    included_tax: purchaseIncludedTax(line, isTaxIncluded),
     tax_id: line.tax_id ?? null,
     subtotal: num(line.line_total ?? line.subtotal_after_discount),
     returned_quantity: num(line.returned_quantity),
@@ -61,17 +63,15 @@ export function fromVendorBillResponse(raw: RawVendorBill): VendorBill {
     applied_vendor_deposit_amount: raw.applied_vendor_deposit_amount == null ? undefined : num(raw.applied_vendor_deposit_amount),
     notes: raw.notes ?? null,
     is_taxable: raw.is_taxable ?? false,
+    tax_included: raw.tax_included ?? false,
     status: raw.status,
-    // PPN yang masuk harga pokok ditampilkan sebagai pajak, sama seperti di dokumen pemasok.
-    subtotal: num(raw.subtotal_after_discount) - num(raw.non_creditable_tax_total ?? 0),
-    discount_amount: num(raw.header_discount_amount) + num(raw.line_discount_total),
-    tax_amount: num(raw.tax_total) + num(raw.non_creditable_tax_total ?? 0),
+    ...purchaseTaxAmounts(raw),
     grand_total: num(raw.grand_total),
     paid_amount: num(raw.paid_amount),
     settlement_discount_amount: num(raw.settlement_discount_amount),
     returned_amount: num(raw.returned_amount),
     balance_due: num(raw.balance_due),
-    lines: (raw.lines ?? []).map(fromLine),
+    lines: (raw.lines ?? []).map((line) => fromLine(line, raw.tax_included)),
     purchase_order_id: raw.purchase_order_id ?? null,
     purchase_order_number: raw.purchase_order?.order_number ?? null,
     goods_receipt_id: raw.goods_receipt_id ?? null,
@@ -99,7 +99,7 @@ function toLinePayload(line: VendorBillLineInput): VendorBillLinePayload {
 
 /** Form UI → payload backend. `date` → `bill_date`, diskon/pajak line → kontrak backend. */
 export function toVendorBillPayload(
-  values: { bill_number?: string | null; vendor_invoice_number?: string | null; vendor_id: number; date: string; due_date?: string; payment_term_id?: number | null; applied_vendor_deposit_amount?: number | null; notes?: string; is_taxable: boolean },
+  values: { bill_number?: string | null; vendor_invoice_number?: string | null; vendor_id: number; date: string; due_date?: string; payment_term_id?: number | null; applied_vendor_deposit_amount?: number | null; notes?: string; is_taxable: boolean; tax_included: boolean },
   lines: VendorBillLineInput[],
 ): CreateVendorBillPayload {
   return {
@@ -112,6 +112,7 @@ export function toVendorBillPayload(
     applied_vendor_deposit_amount: values.applied_vendor_deposit_amount ?? null,
     notes: values.notes || null,
     is_taxable: values.is_taxable,
+    tax_included: values.tax_included,
     lines: lines.map(toLinePayload),
   }
 }

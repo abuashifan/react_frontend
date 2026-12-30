@@ -5,6 +5,8 @@ interface FormSummaryProps {
   taxAmount?: number
   /** Pajak yang sudah ada di dalam subtotal; hanya ditampilkan, tidak menambah total. */
   includedTaxAmount?: number
+  /** Harga di dokumen sudah termasuk PPN: rincian memperlihatkan harga sebelum PPN. */
+  isTaxIncluded?: boolean
   discountAmount?: number
   dppAmount?: number
   grandTotal: number
@@ -42,6 +44,7 @@ export function FormSummary({
   subtotal,
   taxAmount = 0,
   includedTaxAmount = 0,
+  isTaxIncluded = false,
   discountAmount = 0,
   dppAmount,
   grandTotal,
@@ -54,6 +57,11 @@ export function FormSummary({
   const hasDiscount = discountAmount > 0
   const hasTax = taxAmount > 0
   const hasPayment = paidAmount !== undefined
+  const dpp = dppAmount ?? subtotal - discountAmount
+  const priceBeforeTax = subtotal - discountAmount - includedTaxAmount
+  const showPriceBeforeTax = isTaxIncluded && includedTaxAmount > 0
+  // Berbeda hanya bila ada LPG 3 kg atau barang tanpa PPN di dokumen yang sama.
+  const showDpp = (hasTax || includedTaxAmount > 0) && !(showPriceBeforeTax && Math.abs(dpp - priceBeforeTax) < 0.005)
 
   return (
     <div className="flex justify-end pt-3">
@@ -67,9 +75,8 @@ export function FormSummary({
             valueClassName="text-[#991B1B]"
           />
         )}
-        {(hasTax || includedTaxAmount > 0) && (
-          <SummaryRow label="DPP" value={dppAmount ?? subtotal - discountAmount} currency={currency} />
-        )}
+        {showPriceBeforeTax && <SummaryRow label="Harga sebelum PPN" value={priceBeforeTax} currency={currency} />}
+        {showDpp && <SummaryRow label="DPP" value={dpp} currency={currency} />}
         {hasTax && <SummaryRow label="Pajak" value={taxAmount} currency={currency} />}
         {includedTaxAmount > 0 && <SummaryRow label="PPN di dalam harga" value={includedTaxAmount} currency={currency} />}
 

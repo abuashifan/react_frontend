@@ -6,13 +6,14 @@ import type {
   RawPurchaseOrder,
   RawPurchaseOrderLine,
 } from '../types/purchaseOrder.types'
+import { purchaseIncludedTax, purchaseTaxAmounts } from './purchaseTaxAmounts'
 
 function num(value: unknown): number {
   const parsed = typeof value === 'string' ? Number(value) : (value as number)
   return Number.isFinite(parsed) ? parsed : 0
 }
 
-function fromLine(line: RawPurchaseOrderLine): PurchaseOrderLine {
+function fromLine(line: RawPurchaseOrderLine, isTaxIncluded: boolean | undefined): PurchaseOrderLine {
   return {
     id: line.id,
     product_id: line.product_id ?? null,
@@ -23,6 +24,7 @@ function fromLine(line: RawPurchaseOrderLine): PurchaseOrderLine {
     // Diskon nominal tidak punya padanan persen di form; hanya `percent` yang dipetakan.
     discount_percent: line.discount_type === 'percent' ? num(line.discount_value) : 0,
     tax_percent: num(line.tax_rate),
+    included_tax: purchaseIncludedTax(line, isTaxIncluded),
     tax_id: line.tax_id ?? null,
     subtotal: num(line.line_total),
     received_quantity: num(line.received_quantity),
@@ -43,14 +45,12 @@ export function fromPurchaseOrderResponse(raw: RawPurchaseOrder): PurchaseOrder 
     expected_delivery_date: raw.expected_date ?? null,
     notes: raw.notes ?? null,
     is_taxable: raw.is_taxable ?? false,
+    tax_included: raw.tax_included ?? false,
     status: raw.status,
     is_editable: raw.is_editable,
-    // PPN yang masuk harga pokok ditampilkan sebagai pajak, sama seperti di dokumen pemasok.
-    subtotal: num(raw.subtotal_after_discount) - num(raw.non_creditable_tax_total ?? 0),
-    discount_amount: num(raw.header_discount_amount) + num(raw.line_discount_total),
-    tax_amount: num(raw.tax_total) + num(raw.non_creditable_tax_total ?? 0),
+    ...purchaseTaxAmounts(raw),
     grand_total: num(raw.grand_total),
-    lines: (raw.lines ?? []).map(fromLine),
+    lines: (raw.lines ?? []).map((line) => fromLine(line, raw.tax_included)),
     purchase_request_id: raw.purchase_request_id ?? null,
     purchase_request_number: raw.purchase_request?.request_number ?? null,
     created_at: raw.created_at,
@@ -82,7 +82,7 @@ function toLinePayload(line: PurchaseOrderLineInput): PurchaseOrderLinePayload {
 }
 
 export function toPurchaseOrderPayload(
-  values: { vendor_id: number; date: string; payment_term_id?: number | null; expected_delivery_date?: string | null; notes?: string | null; is_taxable: boolean },
+  values: { vendor_id: number; date: string; payment_term_id?: number | null; expected_delivery_date?: string | null; notes?: string | null; is_taxable: boolean; tax_included: boolean },
   lines: PurchaseOrderLineInput[],
 ): CreatePurchaseOrderPayload {
   return {
@@ -92,6 +92,7 @@ export function toPurchaseOrderPayload(
     expected_date: values.expected_delivery_date || null,
     notes: values.notes || null,
     is_taxable: values.is_taxable,
+    tax_included: values.tax_included,
     lines: lines.map(toLinePayload),
   }
 }

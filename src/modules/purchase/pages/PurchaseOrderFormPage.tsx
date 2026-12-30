@@ -10,6 +10,7 @@ import { FormSummary } from '@/components/shared/form/FormSummary'
 import { DocumentTaxField } from '@/components/shared/document/DocumentTaxField'
 import { useDocumentTax } from '@/components/shared/document/useDocumentTax'
 import { documentTaxValues } from '@/lib/tax'
+import type { IncludedTax } from '@/types/tax.types'
 import { LineItemsTable, type LineItemColumn, FLUSH_INPUT_CLASS } from '@/components/shared/form/LineItemsTable'
 import { AmountInput } from '@/components/shared/form/AmountInput'
 import { DocumentActionBar, type DocumentActionButton } from '@/components/shared/document/DocumentActionBar'
@@ -49,6 +50,7 @@ interface EditableLine {
   unit_price: number
   discount_percent: number
   tax_percent: number
+  included_tax?: IncludedTax | null
   received_quantity?: number
   billed_quantity?: number
 }
@@ -126,6 +128,8 @@ function PurchaseOrderFormPageContent() {
     lineBase: lineSubtotal,
     date: useWatch({ control, name: 'date' }),
     isTaxable: useWatch({ control, name: 'is_taxable' }),
+    isTaxIncluded: useWatch({ control, name: 'tax_included' }),
+    contactId: useWatch({ control, name: 'vendor_id' }),
     isEditable,
   })
   const showTracking = !isCreate && po
@@ -141,7 +145,7 @@ function PurchaseOrderFormPageContent() {
         product: l.product ?? null,
         description: l.description,
         quantity: l.quantity,
-        unit_price: l.unit_price, discount_percent: l.discount_percent, tax_percent: l.tax_percent,
+        unit_price: l.unit_price, discount_percent: l.discount_percent, tax_percent: l.tax_percent, included_tax: l.included_tax,
         received_quantity: l.received_quantity, billed_quantity: l.billed_quantity,
       })))
     }
@@ -170,7 +174,7 @@ function PurchaseOrderFormPageContent() {
     handleSubmit,
     save: async (values, creating) => {
       const taxed = tax.toPayload()
-      const payload = toPurchaseOrderPayload({ ...values, is_taxable: taxed.is_taxable }, taxed.lines.map(toPurchaseOrderLine))
+      const payload = toPurchaseOrderPayload({ ...values, is_taxable: taxed.is_taxable, tax_included: taxed.tax_included }, taxed.lines.map(toPurchaseOrderLine))
       if (creating) await create.mutateAsync(payload)
       else await update.mutateAsync({ id: Number(id), payload })
     },
@@ -367,8 +371,10 @@ function PurchaseOrderFormPageContent() {
 
           <DocumentTaxField
             tax={tax}
+            partyLabel="pemasok"
             disabled={!isEditable}
             onTaxableChange={(value) => setValue('is_taxable', value, { shouldDirty: true })}
+            onTaxIncludedChange={(value) => setValue('tax_included', value, { shouldDirty: true })}
           />
 
           <div className="flex flex-col gap-1 md:col-span-2">
@@ -391,7 +397,7 @@ function PurchaseOrderFormPageContent() {
             isReadOnly={!isEditable}
             addLabel="Tambah Item"
           />
-          <FormSummary subtotal={subtotal} taxAmount={tax.taxAmount} grandTotal={subtotal + tax.taxAmount} />
+          <FormSummary subtotal={subtotal} taxAmount={tax.taxAmount} includedTaxAmount={tax.includedTaxAmount} isTaxIncluded={tax.isTaxIncluded} dppAmount={tax.dppAmount} grandTotal={subtotal + tax.taxAmount} />
         </div>
       </div>
     <ProductPickerDialog {...productPicker.dialogProps} />

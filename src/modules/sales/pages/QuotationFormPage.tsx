@@ -100,6 +100,8 @@ function QuotationFormPageContent() {
     lineBase: lineSubtotal,
     date: useWatch({ control, name: 'date' }),
     isTaxable: useWatch({ control, name: 'is_taxable' }),
+    isTaxIncluded: useWatch({ control, name: 'tax_included' }),
+    contactId: useWatch({ control, name: 'customer_id' }),
     isEditable,
     followCompany: isCreate,
   })
@@ -370,8 +372,10 @@ function QuotationFormPageContent() {
 
           <DocumentTaxField
             tax={tax}
+            partyLabel="pelanggan"
             disabled={!isEditable}
             onTaxableChange={(value) => setValue('is_taxable', value, { shouldDirty: true })}
+            onTaxIncludedChange={(value) => setValue('tax_included', value, { shouldDirty: true })}
           />
 
           <div className="flex flex-col gap-1 md:col-span-2">
@@ -395,7 +399,7 @@ function QuotationFormPageContent() {
             addLabel="Tambah Item (pilih produk)"
             emptyLabel="Belum ada item"
           />
-          <FormSummary subtotal={subtotal} taxAmount={tax.taxAmount} includedTaxAmount={tax.includedTaxAmount} dppAmount={tax.dppAmount} grandTotal={subtotal + tax.taxAmount} />
+          <FormSummary subtotal={subtotal} taxAmount={tax.taxAmount} includedTaxAmount={tax.includedTaxAmount} isTaxIncluded={tax.isTaxIncluded} dppAmount={tax.dppAmount} grandTotal={subtotal + tax.taxAmount} />
         </div>
       </div>
     </FormLayout>

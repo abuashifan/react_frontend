@@ -23,10 +23,18 @@ export function includedTaxOf(payable: number, quantity: number, referencePrice:
   return { base, amount: Math.round(Number(((base * rate) / (100 + rate) * 100).toFixed(4))) / 100 }
 }
 
+/** Harga sudah termasuk PPN: PPN = harga x tarif/(100+tarif), sisanya harga sebelum PPN. Yang dibayar tidak berubah. */
+export function priceWithoutTaxOf(payable: number, rate: number): IncludedTax {
+  const { amount } = includedTaxOf(payable, 0, 0, rate)
+  return { amount, base: payable - amount }
+}
+
 /**
  * Isian pajak form dari dokumen tersimpan. Dokumen bertanda kena PPN yang barisnya tidak punya jenis PPN (mis.
- * hasil impor) dibuka sebagai isian manual supaya persennya tidak berubah sendiri.
+ * hasil impor) dibuka sebagai isian manual supaya persennya tidak berubah sendiri. Pilihan harga dokumen yang belum
+ * kena PPN dibiarkan kosong, supaya ikut data kontak bila nanti dicentang.
  */
-export function documentTaxValues(document: { is_taxable?: boolean; lines: Array<{ tax_id?: number | null }> }): { is_taxable: boolean } {
-  return { is_taxable: Boolean(document.is_taxable) && document.lines.some((line) => line.tax_id) }
+export function documentTaxValues(document: { is_taxable?: boolean; tax_included?: boolean; lines: Array<{ tax_id?: number | null }> }): { is_taxable: boolean; tax_included?: boolean } {
+  const isTaxable = Boolean(document.is_taxable) && document.lines.some((line) => line.tax_id)
+  return { is_taxable: isTaxable, tax_included: isTaxable ? Boolean(document.tax_included) : undefined }
 }
