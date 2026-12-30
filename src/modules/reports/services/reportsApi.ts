@@ -55,6 +55,7 @@ import type {
   IncomeVatDifferenceReport,
   OutputVatReport,
   OutputVatRow,
+  VatSums,
   InputVatReport,
   InputVatRow,
   TrialBalanceReport,
@@ -979,13 +980,14 @@ function buildMultiPeriodQuery(params: { periods: MultiPeriodInput[]; department
   return usp.toString()
 }
 
+function vatSums(value: unknown): VatSums {
+  const record = asRecord(value)
+  return { dpp: num(record.dpp), ppn: num(record.ppn), total: num(record.total) }
+}
+
 // PPN Keluaran (Fase 11 T11.1).
 function adaptOutputVat(raw: Raw): OutputVatReport {
   const totals = asRecord(raw.totals)
-  const sums = (value: unknown) => {
-    const record = asRecord(value)
-    return { dpp: num(record.dpp), ppn: num(record.ppn), total: num(record.total) }
-  }
   const rows: OutputVatRow[] = asArray(raw.rows).map((r) => ({
     type: r.type === 'return' ? 'return' : 'invoice',
     id: num(r.id),
@@ -1000,11 +1002,11 @@ function adaptOutputVat(raw: Raw): OutputVatReport {
   return {
     rows,
     totals: {
-      ...sums(totals),
+      ...vatSums(totals),
       invoice_count: num(totals.invoice_count),
       return_count: num(totals.return_count),
-      invoices: sums(totals.invoices),
-      returns: sums(totals.returns),
+      invoices: vatSums(totals.invoices),
+      returns: vatSums(totals.returns),
     },
   }
 }
@@ -1048,8 +1050,10 @@ function adaptIncomeVatDifferenceDocuments(raw: Raw): IncomeVatDifferenceDocumen
 function adaptInputVat(raw: Raw): InputVatReport {
   const totals = asRecord(raw.totals)
   const rows: InputVatRow[] = asArray(raw.rows).map((r) => ({
+    type: r.type === 'return' ? 'return' : 'bill',
     id: num(r.id),
     bill_number: str(r.bill_number),
+    source_bill_number: r.source_bill_number == null ? null : str(r.source_bill_number),
     bill_date: str(r.bill_date),
     vendor_invoice_number: r.vendor_invoice_number == null ? null : str(r.vendor_invoice_number),
     vendor_name: r.vendor_name == null ? null : str(r.vendor_name),
@@ -1060,10 +1064,11 @@ function adaptInputVat(raw: Raw): InputVatReport {
   return {
     rows,
     totals: {
+      ...vatSums(totals),
       bill_count: num(totals.bill_count),
-      dpp: num(totals.dpp),
-      ppn: num(totals.ppn),
-      total: num(totals.total),
+      return_count: num(totals.return_count),
+      bills: vatSums(totals.bills),
+      returns: vatSums(totals.returns),
     },
   }
 }

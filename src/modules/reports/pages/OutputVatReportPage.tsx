@@ -11,24 +11,10 @@ import { cn, formatCurrency, todayInputValue } from '@/lib/utils'
 import { ReportExportButton } from '../components/ReportExportButton'
 import { toExcelDate, toExcelNumber } from '@/lib/exportXlsx'
 import { useReportParams } from '../hooks/useReportParams'
-import type { OutputVatSums } from '../types/reports.types'
+import { VatSumRow } from '../components/VatSumRow'
 
 const today = todayInputValue()
 const firstOfMonth = today.slice(0, 8) + '01'
-
-function SumRow({ label, sums, strong = false }: { label: string; sums: OutputVatSums; strong?: boolean }) {
-  const amount = (value: number) => (
-    <td className={cn('whitespace-nowrap px-3 py-2 text-right tabular-nums text-[#1e293b]', strong && 'font-bold', value < 0 && 'text-red-600')}>{formatCurrency(value)}</td>
-  )
-  return (
-    <tr>
-      <td colSpan={3} className={cn('px-3 py-2 text-[11px] uppercase tracking-wide text-[#334155]', strong ? 'font-bold' : 'font-medium')}>{label}</td>
-      {amount(sums.dpp)}
-      {amount(sums.ppn)}
-      {amount(sums.total)}
-    </tr>
-  )
-}
 
 export default function OutputVatReportPage() {
   const { params, setParams, activeParams, setActiveParams, showFilter, setShowFilter } = useReportParams({ start_date: firstOfMonth, end_date: today })
@@ -109,11 +95,11 @@ export default function OutputVatReportPage() {
                 <tfoot className="border-t-2 border-[#cbd5e1] bg-[#f1f5f9]">
                   {totals.return_count > 0 && (
                     <>
-                      <SumRow label={`Faktur (${totals.invoice_count})`} sums={totals.invoices} />
-                      <SumRow label={`Retur (${totals.return_count})`} sums={totals.returns} />
+                      <VatSumRow labelSpan={3} label={`Faktur (${totals.invoice_count})`} sums={totals.invoices} />
+                      <VatSumRow labelSpan={3} label={`Retur (${totals.return_count})`} sums={totals.returns} />
                     </>
                   )}
-                  <SumRow strong label={totals.return_count > 0 ? 'Total setelah retur' : `Total (${totals.invoice_count} faktur)`} sums={totals} />
+                  <VatSumRow labelSpan={3} strong label={totals.return_count > 0 ? 'Total setelah retur' : `Total (${totals.invoice_count} faktur)`} sums={totals} />
                 </tfoot>
               )}
             </table>
