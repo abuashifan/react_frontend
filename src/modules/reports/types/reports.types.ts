@@ -405,7 +405,7 @@ export interface OutputVatRow {
   total: number
 }
 
-export interface OutputVatSums {
+export interface VatSums {
   dpp: number
   ppn: number
   total: number
@@ -414,7 +414,7 @@ export interface OutputVatSums {
 export interface OutputVatReport {
   rows: OutputVatRow[]
   /** Total setelah dikurangi retur, beserta jumlah faktur dan returnya sendiri-sendiri. */
-  totals: OutputVatSums & { invoice_count: number; return_count: number; invoices: OutputVatSums; returns: OutputVatSums }
+  totals: VatSums & { invoice_count: number; return_count: number; invoices: VatSums; returns: VatSums }
 }
 
 /** Satu penyebab beda antara pendapatan Laba Rugi dan dasar PPN di faktur. */
@@ -454,8 +454,13 @@ export interface IncomeVatDifferenceDocuments {
 }
 
 export interface InputVatRow {
+  /** `return` = retur pembelian: angkanya minus, tanggalnya tanggal retur. */
+  type: 'bill' | 'return'
   id: number
+  /** Nomor faktur pembelian, atau nomor retur. */
   bill_number: string
+  /** Faktur asal dari baris retur. */
+  source_bill_number: string | null
   bill_date: string
   vendor_invoice_number: string | null
   vendor_name: string | null
@@ -466,7 +471,8 @@ export interface InputVatRow {
 
 export interface InputVatReport {
   rows: InputVatRow[]
-  totals: { bill_count: number; dpp: number; ppn: number; total: number }
+  /** Total setelah dikurangi retur, beserta jumlah faktur dan returnya sendiri-sendiri. */
+  totals: VatSums & { bill_count: number; return_count: number; bills: VatSums; returns: VatSums }
 }
 
 // Multi-Periode (Fase 10) — /reports/{profit-loss,balance-sheet}/multi-period.

@@ -759,6 +759,7 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | | | |____ReportCompactBar.tsx
 | | | | |____IncomeVatDifferenceDocuments.tsx
 | | | | |____UntaxedReasonDialog.tsx
+| | | | |____VatSumRow.tsx
 | | | | |____ReportDomainPanel.tsx
 | | | | |____ReportParameterModal.tsx
 | | | | |____PeriodSelector.tsx
