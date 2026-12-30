@@ -30,17 +30,19 @@ export const salesReceiptApi = {
       cash_bank_account: accountRef(receipt.cash_bank_account),
       amount: Number(receipt.amount),
       lines: receipt.lines.map((line) => {
-        const invoice = line.sales_invoice ?? line.invoice
+        const invoice = line.sales_invoice
         return {
           ...line,
           amount: Number(line.amount),
           settlement_discount_amount: Number(line.settlement_discount_amount ?? 0),
           invoice: invoice ? {
             id: invoice.id,
-            number: invoice.number ?? String(invoice.id),
+            number: invoice.number ?? invoice.invoice_number ?? String(invoice.id),
             grand_total: Number(invoice.grand_total),
             balance_due: Number(invoice.balance_due),
-          } : undefined,
+            tax_base: Number((Number(invoice.grand_total) - Number(invoice.tax_total ?? 0)).toFixed(2)),
+            withheld_amount: Number(invoice.withheld_amount ?? 0),
+          } : line.invoice,
         }
       }),
     } }

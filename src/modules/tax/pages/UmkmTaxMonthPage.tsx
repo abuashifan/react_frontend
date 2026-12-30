@@ -10,6 +10,7 @@ import { useRecordTab } from '@/hooks/useRecordTab'
 import { useToast } from '@/hooks/useToast'
 import { getApiErrorMessage } from '@/lib/apiError'
 import { formatCurrency, formatDate } from '@/lib/utils'
+import { TaxPaymentList, VoidTaxPaymentDialog } from '../components/TaxPaymentList'
 import { TurnoverBreakdownList } from '../components/TurnoverBreakdownList'
 import { UmkmCalculationSteps } from '../components/UmkmCalculationSteps'
 import { UmkmAdjustmentDialog, UmkmPaymentDialog } from '../components/UmkmMonthDialogs'
@@ -17,9 +18,9 @@ import { UmkmProblemState } from '../components/UmkmProblemState'
 import { UmkmStatusBadge } from '../components/UmkmStatusBadge'
 import { usePostUmkmMonth, useRecalculateUmkmMonth, useUmkmMonth, useVoidUmkmMonth, useVoidUmkmPayment } from '../hooks/useUmkmTax'
 import { formatPeriod } from '../lib/taxFormat'
-import type { UmkmMonth, UmkmPayment } from '../types/umkmTax.types'
+import type { TaxPayment, UmkmMonth } from '../types/umkmTax.types'
 
-type OpenDialog = 'adjust' | 'post' | 'recalculate' | 'void' | 'pay' | UmkmPayment | null
+type OpenDialog = 'adjust' | 'post' | 'recalculate' | 'void' | 'pay' | TaxPayment | null
 
 /** Satu bulan PPh final UMKM: asal angka, transaksi yang dihitung, posting, dan setorannya. */
 export default function UmkmTaxMonthPage() {
@@ -105,22 +106,7 @@ function UmkmMonthContent({ month }: { month: UmkmMonth }) {
       {posted && (
         <FormSection title="Setoran" columns={1}>
           {month.payments.length === 0 ? <p className="text-[13px] text-[#64748b]">Belum ada setoran yang dicatat.</p> : (
-            <ul className="divide-y divide-[#f1f5f9] text-[13px]">
-              {month.payments.map((item) => (
-                <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
-                  <span className="text-[#24323a]">
-                    <span className="tabular-nums">{formatDate(item.payment_date)}</span> dari {item.cash_bank_account_name ?? '-'}
-                    <span className="block text-[12px] tabular-nums text-[#64748b]">
-                      {[item.ntpn ? `NTPN ${item.ntpn}` : 'NTPN belum diisi', item.billing_code && `Kode billing ${item.billing_code}`, item.note].filter(Boolean).join(' · ')}
-                    </span>
-                  </span>
-                  <span className="flex items-center gap-2">
-                    <span className="font-medium tabular-nums text-[#24323a]">{formatCurrency(item.amount)}</span>
-                    {canApprove && <Button type="button" variant="outline" size="sm" className="h-8 text-[12px]" onClick={() => setDialog(item)}>Batalkan</Button>}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <TaxPaymentList payments={month.payments} onVoid={canApprove ? setDialog : undefined} />
           )}
           <p className="text-[12px] text-[#64748b]">Setoran yang sudah mendapat NTPN dianggap sudah dilaporkan untuk bulan itu (PMK 164/2023 Pasal 7).</p>
         </FormSection>
@@ -159,19 +145,7 @@ function UmkmMonthContent({ month }: { month: UmkmMonth }) {
         loadingLabel="Membatalkan..."
         isLoading={voidPosting.isPending}
       />
-      <VoidConfirmDialog
-        isOpen={payment !== null}
-        onClose={() => setDialog(null)}
-        onConfirm={(reason) => payment && void run(voidPayment.mutateAsync({ id: payment.id, reason }), 'Catatan setoran dibatalkan.')}
-        documentNumber={`catatan setoran ${formatCurrency(payment?.amount)}`}
-        title="Batalkan Setoran"
-        warning="Hanya catatan di Finlite yang dibatalkan. Uang yang sudah disetor ke negara tidak ikut kembali."
-        reasonLabel="Alasan"
-        reasonPlaceholder="Tulis alasannya..."
-        confirmLabel="Batalkan Setoran"
-        loadingLabel="Membatalkan..."
-        isLoading={voidPayment.isPending}
-      />
+      <VoidTaxPaymentDialog payment={payment} onClose={() => setDialog(null)} onConfirm={(id, reason) => void run(voidPayment.mutateAsync({ id, reason }), 'Catatan setoran dibatalkan.')} isLoading={voidPayment.isPending} />
     </div>
   )
 }

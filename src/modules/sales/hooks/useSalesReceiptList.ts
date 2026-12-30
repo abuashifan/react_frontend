@@ -36,6 +36,7 @@ export function useSalesReceiptMutations() {
     qc.invalidateQueries({ queryKey: ['sales', 'ar'] }),
     qc.invalidateQueries({ queryKey: ['reports'] }),
     qc.invalidateQueries({ queryKey: ['cash-bank'] }),
+    qc.invalidateQueries({ queryKey: ['tax'] }),
   ])
 
   return {

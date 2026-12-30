@@ -1,11 +1,13 @@
+import type { WithholdingLine } from '@/modules/tax/types/withholding.types'
+
 export type SalesReceiptStatus = 'draft' | 'posted' | 'void'
 
-export interface SalesReceiptLine {
+export interface SalesReceiptLine extends WithholdingLine {
   settlement_discount_account?: { id: number; account_code: string; account_name: string } | null
   id: number
   sales_invoice_id: number
-  invoice?: { id: number; number: string; grand_total: number; balance_due: number }
-  sales_invoice?: { id: number; number?: string; invoice_number?: string; grand_total: number | string; balance_due: number | string }
+  invoice?: { id: number; number: string; grand_total: number; balance_due: number; tax_base: number; withheld_amount: number }
+  sales_invoice?: { id: number; number?: string; invoice_number?: string; grand_total: number | string; balance_due: number | string; tax_total?: number | string; withheld_amount?: number | string }
   amount: number
   settlement_discount_amount?: number
   settlement_discount_account_id?: number | null
@@ -47,6 +49,8 @@ export interface SalesReceiptLinePayload {
   settlement_discount_amount?: number
   settlement_discount_account_id?: number | null
   settlement_discount_note?: string | null
+  withholding_code?: string | null
+  withholding_amount?: number
 }
 
 export interface CreateSalesReceiptPayload {

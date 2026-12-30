@@ -82,6 +82,7 @@ export function deliveryOrderPrint(d: DeliveryOrder): TransactionPrintData {
 
 export function salesReceiptPrint(r: SalesReceipt): TransactionPrintData {
   const discount = r.lines.reduce((sum, line) => sum + (line.settlement_discount_amount ?? 0), 0)
+  const withheld = r.lines.reduce((sum, line) => sum + (line.withholding_amount ?? 0), 0)
   return {
     title: 'Kwitansi',
     number: r.number,
@@ -103,10 +104,9 @@ export function salesReceiptPrint(r: SalesReceipt): TransactionPrintData {
     })),
     totals: [
       { label: 'Total diterima', value: printMoney(r.amount), strong: true },
-      ...(discount > 0 ? [
-        { label: 'Potongan pelunasan', value: printMoney(discount) },
-        { label: 'Total mengurangi tagihan', value: printMoney(Number(r.amount) + discount) },
-      ] : []),
+      ...(discount > 0 ? [{ label: 'Potongan pelunasan', value: printMoney(discount) }] : []),
+      ...(withheld > 0 ? [{ label: 'PPh dipotong pelanggan', value: printMoney(withheld) }] : []),
+      ...(discount + withheld > 0 ? [{ label: 'Total mengurangi tagihan', value: printMoney(Number(r.amount) + discount + withheld) }] : []),
     ],
     amountInWords: terbilang(r.amount),
     notes: r.notes,

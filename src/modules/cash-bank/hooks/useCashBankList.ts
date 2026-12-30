@@ -34,6 +34,7 @@ export function useCashPaymentMutations() {
   const inv = () => Promise.all([
     qc.invalidateQueries({ queryKey: ['cash-bank', 'payments'] }),
     qc.invalidateQueries({ queryKey: ['cash-bank', 'workspace-disbursements'] }),
+    qc.invalidateQueries({ queryKey: ['tax'] }),
   ])
   return {
     create: useMutation({ mutationFn: (p: CreateCashPaymentPayload) => cashPaymentApi.create(p), onSuccess: inv }),
