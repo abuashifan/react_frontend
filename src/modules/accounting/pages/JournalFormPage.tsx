@@ -31,6 +31,11 @@ import { DocumentHistoryButton } from '@/modules/accounting/components/DocumentH
 import { DocumentPrintDialog } from '@/components/shared/print/DocumentPrintDialog'
 import { journalEntryPrint } from '../print/journalPrint'
 
+/** Jurnal buatan sistem hanya berubah lewat sumbernya; server menolak void langsung. */
+const systemJournalReason = (sourceType: string | null | undefined) => (sourceType === 'closing_entry'
+  ? 'Jurnal penutup tahun buku dibuat otomatis. Untuk membatalkannya, buka kembali tahunnya di menu Tahun Buku.'
+  : 'Jurnal ini dibuat otomatis dari dokumen lain. Untuk mengubahnya, ubah atau batalkan dokumen sumbernya.')
+
 interface EditableLine {
   account_id: number | null
   /**
@@ -360,7 +365,7 @@ function JournalFormPageContent() {
     if (['draft', 'approved'].includes(journal?.status ?? '') && can('accounting.journals.approve')) {
       actions.push({ id: 'post', label: 'Post', variant: 'primary', onClick: () => void handlePost(), isLoading: post.isPending })
     }
-    if (['draft', 'approved', 'posted'].includes(journal?.status ?? '') && can('accounting.journals.delete')) {
+    if (isManualJournal && ['draft', 'approved', 'posted'].includes(journal?.status ?? '') && can('accounting.journals.delete')) {
       actions.push({ id: 'void', label: 'Void', variant: 'destructive', onClick: () => setVoidOpen(true) })
     }
   }
@@ -380,6 +385,7 @@ function JournalFormPageContent() {
         documentNumber={journal?.journal_number}
         status={status}
         readOnly={!isEditable}
+        readOnlyReason={journal && !isManualJournal && journal.status !== 'void' ? systemJournalReason(journal.source_type) : undefined}
         breadcrumb={[{ label: 'Akuntansi' }, { label: 'Jurnal', path: '/accounting/journals' }, { label: isCreate ? 'Buat Jurnal' : (journal?.journal_number ?? '') }]}
         headerActions={
           <>

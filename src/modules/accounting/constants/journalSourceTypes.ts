@@ -35,6 +35,7 @@ export type JournalSourceType =
   | 'fixed_asset_depreciation'
   | 'fixed_asset_disposal'
   | 'period_end'
+  | 'closing_entry'
   | 'opening_balance'
   | 'opening_fixed_assets'
   | 'pos_shift'
@@ -120,6 +121,7 @@ export const JOURNAL_SOURCE_TYPE_GROUPS: MultiSelectModalGroup<JournalSourceType
     label: 'Periode & Saldo Awal',
     options: [
       { value: 'period_end', label: 'Tutup Periode' },
+      { value: 'closing_entry', label: 'Penutupan Tahun Buku' },
       { value: 'opening_balance', label: 'Saldo Awal' },
       { value: 'opening_fixed_assets', label: 'Saldo Awal Aset Tetap' },
     ],
