@@ -5,6 +5,7 @@ import { authApi } from '@/modules/auth/services/authApi'
 import { useAuthStore } from '@/stores/useAuthStore'
 import type { TaxProfile } from '../types/tax.types'
 import { taxProfileApi } from '../services/taxProfileApi'
+import { TAX_CALENDAR_KEY } from './useTaxCalendar'
 
 const TAX_PROFILE_KEY = ['tax', 'profile']
 
@@ -31,8 +32,10 @@ export function useUpdateTaxProfile() {
     mutationFn: (payload: TaxProfile) => taxProfileApi.update(payload),
     onSuccess: (response) => {
       queryClient.setQueryData(TAX_PROFILE_KEY, response)
-      // Bentuk usaha dan skema mengubah cara menghitung PPh final.
+      // Bentuk usaha dan skema mengubah hitungan PPh final, tenggat, dan kelengkapan bukti potong.
       void queryClient.invalidateQueries({ queryKey: ['tax', 'umkm'] })
+      void queryClient.invalidateQueries({ queryKey: ['tax', 'withholding'] })
+      void queryClient.invalidateQueries({ queryKey: TAX_CALENDAR_KEY })
     },
   })
 }

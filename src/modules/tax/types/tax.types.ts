@@ -36,7 +36,7 @@ export interface TaxProfileData {
   accounts: TaxAccount[]
 }
 
-export type TaxRuleCategory = 'pph_final_umkm' | 'pph_23' | 'pph_4_2' | 'pph_badan'
+export type TaxRuleCategory = 'pph_final_umkm' | 'pph_23' | 'pph_4_2' | 'pph_badan' | 'spt'
 
 export interface TaxRule {
   id: number
@@ -44,7 +44,7 @@ export interface TaxRule {
   category: TaxRuleCategory
   name: string
   value: number
-  unit: 'percent' | 'amount' | 'factor' | 'years' | 'year' | 'day'
+  unit: 'percent' | 'amount' | 'factor' | 'years' | 'year' | 'day' | 'months'
   conditions: { entity_types?: TaxEntityType[]; construction_certificate?: string } | null
   effective_from: string
   source: string

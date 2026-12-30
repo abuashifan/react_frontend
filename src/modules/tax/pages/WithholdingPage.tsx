@@ -114,12 +114,21 @@ function MadeTab({ data }: { data: WithholdingYear }) {
           </div>
         )}
         <p className="text-[12px] text-[#64748b]">
-          Disetor paling lambat tanggal 15 bulan berikutnya. Sabtu dan Minggu sudah digeser ke Senin. Bila jatuh di hari libur nasional, batasnya hari kerja berikutnya. Setelah menyetor, pemotongannya dilaporkan di Coretax.
+          Disetor paling lambat tanggal 15 bulan berikutnya. Sabtu, Minggu, libur nasional, dan cuti bersama yang tercatat di Finlite sudah digeser ke hari kerja berikutnya. Setelah menyetor, pemotongannya dilaporkan di Coretax.
           {data.obligations.some((item) => item.overpaid > 0) && ' Lebih setor terjadi bila Kas Keluar dibatalkan setelah pajaknya disetor. Tanyakan ke konsultan pajak cara memakainya.'}
         </p>
       </FormSection>
 
       <FormSection title="Daftar Bukti Potong" columns={1}>
+        {(data.company_issues.length > 0 || data.made.some((slip) => slip.issues.length > 0)) && (
+          <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-800">
+            <p className="font-semibold">Lengkapi dulu sebelum membuat bukti potong di Coretax</p>
+            <ul className="mt-1 list-inside list-disc space-y-0.5">
+              {data.company_issues.map((issue) => <li key={issue}>{issue}</li>)}
+              {data.made.some((slip) => slip.issues.length > 0) && <li>{data.made.filter((slip) => slip.issues.length > 0).length} bukti potong datanya perlu dicek. Sebabnya tertulis di barisnya.</li>}
+            </ul>
+          </div>
+        )}
         <SlipTable slips={data.made} received={false} />
       </FormSection>
 
@@ -204,7 +213,7 @@ function SlipTable({ slips, received }: { slips: WithholdingSlip[]; received: bo
             {slips.map((slip) => (
               <tr key={slip.id} className="border-b border-[#f1f5f9] align-top text-[#24323a]">
                 <td className="whitespace-nowrap py-2 pr-3 tabular-nums">{formatDate(slip.withheld_on)}</td>
-                <td className="py-2 pr-3">{slip.contact_name}{!received && <span className="block text-[12px] tabular-nums text-[#64748b]">{slip.contact_tax_number ?? 'Tanpa NPWP'}</span>}</td>
+                <td className="py-2 pr-3">{slip.contact_name}{!received && <span className="block text-[12px] tabular-nums text-[#64748b]">{slip.contact_tax_number ?? 'Tanpa NPWP'}</span>}{slip.issues.map((issue) => <span key={issue} className="block max-w-[260px] text-[12px] text-amber-700">{issue}</span>)}</td>
                 <td className="py-2 pr-3">{WITHHOLDING_LABELS[slip.tax_type]} {formatTaxRate(slip.rate)}<span className="block text-[12px] text-[#64748b]">{slip.name}</span></td>
                 <td className="py-2 pr-4 text-right tabular-nums">{formatCurrency(slip.base_amount)}</td>
                 <td className="py-2 pr-4 text-right tabular-nums">{formatCurrency(slip.tax_amount)}</td>

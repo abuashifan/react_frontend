@@ -503,11 +503,13 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | |____dashboard/
 | | | |____components/
 | | | | |____CashFlowChart.tsx
+| | | | |____DashboardAlert.tsx
 | | | | |____KpiCards.tsx
 | | | | |____PendingDocumentAlerts.tsx
 | | | | |____RecentActivity.tsx
 | | | | |____OpeningBalanceAlert.tsx
 | | | | |____SalesPurchaseChart.tsx
+| | | | |____TaxReminderAlert.tsx
 | | | |____hooks/
 | | | | |____useDashboardData.ts
 | | | |____pages/
@@ -1015,6 +1017,9 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | `modules/tax/hooks/useUmkmTax.ts`, `services/umkmTaxApi.ts`, `schemas/umkmTaxSchema.ts`, `types/umkmTax.types.ts`, `lib/taxFormat.ts` | API, hook, validasi, tipe PPh final UMKM, dan format nilai aturan serta nama bulan | modul Pajak |
 | `modules/tax/pages/WithholdingPage.tsx`, `components/WithholdingProofDialog.tsx` | Bukti Potong PPh: yang kita potong dan harus disetor, yang dipotong pelanggan, dan nomor buktinya | `modules/tax/routes.tsx` |
 | `modules/tax/components/WithholdingDialog.tsx`, `hooks/useWithholding.ts`, `lib/withholding.ts`, `services/withholdingApi.ts`, `types/withholding.types.ts` | Sel dan dialog potong PPh dengan rumusnya, pilihan jenis menurut tanggal, API, dan tipe | `CashPaymentFormPage`, `SalesReceiptFormPage`, `WithholdingPage` |
+| `modules/tax/pages/TaxCalendarPage.tsx`, `components/TaxFilingDialog.tsx` | Kalender Pajak: yang harus disetor dan dilaporkan, tenggat, catat setoran semua jenis PPh, dan tanda sudah lapor | `modules/tax/routes.tsx` |
+| `modules/tax/hooks/useTaxCalendar.ts`, `services/taxCalendarApi.ts`, `types/taxCalendar.types.ts`, `lib/taxCalendar.ts` | API, hook, tipe, dan teks Kalender Pajak | `TaxCalendarPage`, `TaxReminderAlert` |
+| `modules/dashboard/components/TaxReminderAlert.tsx`, `DashboardAlert.tsx` | Pengingat tenggat pajak di Dashboard, dan kotak peringatan bersama | `DashboardPage`, `OpeningBalanceAlert` |
 | `modules/tax/components/TaxPaymentDialog.tsx`, `TaxPaymentList.tsx`, `schemas/taxPaymentSchema.ts` | Catat, daftar, dan batalkan setoran pajak, sama untuk semua jenis pajak | PPh Final UMKM, Bukti Potong PPh |
 | `modules/admin/components/ProductSubscriptionSection.tsx` | Langganan produk selain paket akuntansi di halaman client admin: Finlite Kasir dan add-on Pajak (termasuk masa coba) | `AdminClientFormPage` |
 | `components/shared/document/ReturnSourceStart.tsx` | Layar awal Retur Penjualan/Pembelian baru: retur tidak punya form kosong, pengguna memilih dokumen sumber (faktur/tagihan, pengiriman/penerimaan) lewat `useSourceDocuments`, pemilih terbuka otomatis sekali, dan ada pesan bila belum ada dokumen yang bisa diretur | `SalesReturnFormPage`, `PurchaseReturnFormPage` |

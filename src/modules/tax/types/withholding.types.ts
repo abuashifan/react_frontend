@@ -48,6 +48,8 @@ export interface WithholdingSlip {
   description: string | null
   proof_number: string | null
   proof_date: string | null
+  /** Data yang masih kurang untuk membuat bukti potongnya. */
+  issues: string[]
 }
 
 /** Yang harus disetor untuk satu bulan dan satu jenis PPh. */
@@ -66,6 +68,8 @@ export interface WithholdingObligation {
 export interface WithholdingYear {
   year: number
   obligations: WithholdingObligation[]
+  /** Data perusahaan yang masih kurang untuk membuat bukti potong. */
+  company_issues: string[]
   made: WithholdingSlip[]
   received: WithholdingSlip[]
 }

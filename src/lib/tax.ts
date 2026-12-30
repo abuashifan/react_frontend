@@ -17,10 +17,10 @@ export function referencePriceOn(prices: ReferencePrice[], date: string | undefi
   return prices.find((price) => price.effective_from <= date)?.price ?? null
 }
 
-/** PPN di dalam harga: tarif/(100+tarif) dari selisih di atas harga acuan, dibulatkan ke bawah seperti server. */
+/** PPN di dalam harga: tarif/(100+tarif) dari selisih di atas harga acuan, dibulatkan ke dua angka di belakang koma seperti server. */
 export function includedTaxOf(payable: number, quantity: number, referencePrice: number, rate: number): IncludedTax {
   const base = Math.max(0, payable - quantity * referencePrice)
-  return { base, amount: Math.floor(Number(((base * rate) / (100 + rate)).toFixed(6))) }
+  return { base, amount: Math.round(Number(((base * rate) / (100 + rate) * 100).toFixed(4))) / 100 }
 }
 
 /**

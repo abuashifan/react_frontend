@@ -10,6 +10,7 @@ const CATEGORIES: { key: TaxRuleCategory; title: string }[] = [
   { key: 'pph_23', title: 'PPh 23' },
   { key: 'pph_4_2', title: 'PPh 4(2)' },
   { key: 'pph_badan', title: 'PPh Badan' },
+  { key: 'spt', title: 'Batas Setor PPN dan Lapor SPT' },
 ]
 
 /** Tarif pajak penghasilan yang berlaku hari ini, sama untuk semua perusahaan. */
