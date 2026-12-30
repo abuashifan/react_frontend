@@ -214,6 +214,7 @@ export const MODULE_CONFIGS: ModuleConfig[] = [
     path: '/tax',
     ribbonItems: [
       { id: 'tax-profile', label: 'Profil Pajak', icon: IdCard, path: '/tax/profile', permission: 'tax.profile.view' },
+      { id: 'tax-umkm', label: 'PPh Final UMKM', icon: Receipt, path: '/tax/umkm', permission: 'tax.umkm.view' },
       { id: 'tax-rules', label: 'Tarif Pajak', icon: Percent, path: '/tax/rules', permission: 'tax.profile.view' },
     ],
   },

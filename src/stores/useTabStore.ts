@@ -25,6 +25,7 @@ export type ModuleKey =
   | 'inventory'
   | 'fixed-assets'
   | 'budget'
+  | 'tax'
   | 'reports'
   | 'settings'
 

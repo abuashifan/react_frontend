@@ -29,7 +29,11 @@ export function useUpdateTaxProfile() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (payload: TaxProfile) => taxProfileApi.update(payload),
-    onSuccess: (response) => queryClient.setQueryData(TAX_PROFILE_KEY, response),
+    onSuccess: (response) => {
+      queryClient.setQueryData(TAX_PROFILE_KEY, response)
+      // Bentuk usaha dan skema mengubah cara menghitung PPh final.
+      void queryClient.invalidateQueries({ queryKey: ['tax', 'umkm'] })
+    },
   })
 }
 
