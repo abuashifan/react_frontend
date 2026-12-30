@@ -41,6 +41,8 @@ export type JournalSourceType =
   | 'pos_purchase'
   | 'pos_supplier_payment'
   | 'pos_stock_count'
+  | 'tax_umkm'
+  | 'tax_payment'
 
 /**
  * Dikelompokkan per modul asal supaya mudah dipindai di modal filter.
@@ -105,6 +107,13 @@ export const JOURNAL_SOURCE_TYPE_GROUPS: MultiSelectModalGroup<JournalSourceType
       { value: 'pos_purchase', label: 'Stok Masuk Kasir' },
       { value: 'pos_supplier_payment', label: 'Bayar Utang Kasir' },
       { value: 'pos_stock_count', label: 'Selisih Stok Kasir' },
+    ],
+  },
+  {
+    label: 'Pajak',
+    options: [
+      { value: 'tax_umkm', label: 'PPh Final UMKM' },
+      { value: 'tax_payment', label: 'Setoran Pajak' },
     ],
   },
   {

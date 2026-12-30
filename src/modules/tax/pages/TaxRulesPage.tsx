@@ -1,9 +1,9 @@
 import { WorkspaceLayout } from '@/components/shared/layout/WorkspaceLayout'
 import { FormSection } from '@/components/shared/form/FormSection'
-import { formatTaxRate } from '@/lib/tax'
-import { formatCurrency, formatDate, formatNumber } from '@/lib/utils'
+import { formatDate } from '@/lib/utils'
 import { useTaxRules } from '../hooks/useTaxProfile'
-import type { TaxRule, TaxRuleCategory } from '../types/tax.types'
+import { formatRuleValue } from '../lib/taxFormat'
+import type { TaxRuleCategory } from '../types/tax.types'
 
 const CATEGORIES: { key: TaxRuleCategory; title: string }[] = [
   { key: 'pph_final_umkm', title: 'PPh Final UMKM' },
@@ -11,12 +11,6 @@ const CATEGORIES: { key: TaxRuleCategory; title: string }[] = [
   { key: 'pph_4_2', title: 'PPh 4(2)' },
   { key: 'pph_badan', title: 'PPh Badan' },
 ]
-
-function formatValue(rule: TaxRule): string {
-  if (rule.unit === 'percent') return formatTaxRate(rule.value)
-  if (rule.unit === 'amount') return formatCurrency(rule.value)
-  return `${formatNumber(rule.value)} kali`
-}
 
 /** Tarif pajak penghasilan yang berlaku hari ini, sama untuk semua perusahaan. */
 export default function TaxRulesPage() {
@@ -53,7 +47,7 @@ export default function TaxRulesPage() {
                     {rules.filter((rule) => rule.category === key).map((rule) => (
                       <tr key={rule.id} className="border-b border-[#f1f5f9] text-[#24323a] last:border-0">
                         <td className="py-2 pr-3">{rule.name}</td>
-                        <td className="py-2 pr-6 text-right font-medium tabular-nums">{formatValue(rule)}</td>
+                        <td className="py-2 pr-6 text-right font-medium tabular-nums">{formatRuleValue(rule)}</td>
                         <td className="py-2 pr-3 tabular-nums">{formatDate(rule.effective_from)}</td>
                         <td className="py-2 text-[#64748b]">{rule.source}</td>
                       </tr>
