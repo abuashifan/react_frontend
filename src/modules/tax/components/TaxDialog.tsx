@@ -14,23 +14,25 @@ interface TaxDialogProps {
   onSubmit: FormEventHandler<HTMLFormElement>
   isSubmitting: boolean
   submitLabel: string
+  submitDisabled?: boolean
+  cancelLabel?: string
   wide?: boolean
   children: ReactNode
 }
 
 /** Kerangka dialog isian modul Pajak: judul, isi yang bisa digulir, lalu Batal dan Simpan. */
-export function TaxDialog({ title, onClose, onSubmit, isSubmitting, submitLabel, wide, children }: TaxDialogProps) {
+export function TaxDialog({ title, onClose, onSubmit, isSubmitting, submitLabel, submitDisabled, cancelLabel = 'Batal', wide, children }: TaxDialogProps) {
   return (
     <Dialog open onOpenChange={(next) => !next && !isSubmitting && onClose()}>
       <DialogContent aria-describedby={undefined} className={cn('max-h-[calc(100dvh-48px)] w-[calc(100vw-32px)] gap-0 overflow-y-auto p-0', wide ? 'max-w-[640px]' : 'max-w-[480px]')}>
         <DialogHeader className="border-b border-[#d9e2e5] bg-[#326273] px-4 py-2.5">
           <DialogTitle className="pr-6 text-[14px] font-semibold text-white">{title}</DialogTitle>
         </DialogHeader>
-        <form onSubmit={onSubmit} noValidate>
-          <div className="grid gap-4 p-4">{children}</div>
+        <form onSubmit={onSubmit} noValidate className="min-w-0">
+          <div className="grid grid-cols-1 gap-4 p-4">{children}</div>
           <DialogFooter className="border-t border-[#d9e2e5] px-4 py-3">
-            <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>Batal</Button>
-            <Button type="submit" disabled={isSubmitting}>{isSubmitting ? 'Menyimpan...' : submitLabel}</Button>
+            <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>{cancelLabel}</Button>
+            <Button type="submit" disabled={isSubmitting || submitDisabled}>{isSubmitting ? 'Menyimpan...' : submitLabel}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

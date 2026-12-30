@@ -659,6 +659,7 @@ function adaptRetainedEarnings(raw: Raw): RetainedEarningsReport {
   return {
     beginning_retained_earnings: num(raw.beginning_retained_earnings),
     net_income: num(raw.net_income),
+    other_changes: num(raw.other_changes),
     ending_retained_earnings: num(raw.ending_retained_earnings),
   }
 }

@@ -39,6 +39,7 @@ export default function RetainedEarningsReportPage() {
           rows={() => [
             ['Laba Ditahan Awal Periode', toExcelNumber(report.beginning_retained_earnings)],
             ['Laba / Rugi Periode Berjalan', toExcelNumber(report.net_income)],
+            ['Perubahan Lain (saldo awal, dividen, koreksi)', toExcelNumber(report.other_changes)],
             ['Laba Ditahan Akhir Periode', toExcelNumber(report.ending_retained_earnings)],
           ]}
           formats={['text', 'currency']}
@@ -72,6 +73,12 @@ export default function RetainedEarningsReportPage() {
                   <td className="px-2 py-1.5 text-[#334155]">Laba / Rugi Periode Berjalan</td>
                   <td className={`px-2 py-1.5 text-right tabular-nums font-medium ${report.net_income < 0 ? 'text-red-600' : 'text-green-700'}`}>{formatCurrency(report.net_income)}</td>
                 </tr>
+                {report.other_changes !== 0 && (
+                  <tr>
+                    <td className="px-2 py-1.5 text-[#334155]">Perubahan Lain (saldo awal, dividen, koreksi)</td>
+                    <td className="px-2 py-1.5 text-right tabular-nums font-medium text-[#334155]">{formatCurrency(report.other_changes)}</td>
+                  </tr>
+                )}
               </tbody>
               <tfoot>
                 <tr className="report-print-avoid-break border-t-2 border-[#cbd5e1] bg-[#f1f5f9]">

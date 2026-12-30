@@ -9,6 +9,7 @@ import { FieldError } from '@/components/shared/form/FieldError'
 import { useToast } from '@/hooks/useToast'
 import { usePermission } from '@/hooks/usePermission'
 import { cn, fieldErrorClass, formatCurrency, formatDate } from '@/lib/utils'
+import { useRecordTab } from '@/hooks/useRecordTab'
 import { getApiErrorMessage, getApiValidationErrors } from '@/lib/apiError'
 import { useFiscalYearStatus, useFiscalYearMutations } from '../hooks/useFiscalYear'
 import type { FiscalYear, FiscalYearClosingPreview } from '../types/fiscalYear.types'
@@ -32,11 +33,14 @@ function Info({ label, children, className }: { label: string; children: React.R
   )
 }
 
+const profitWord = (amount: number) => (amount < 0 ? 'Rugi' : 'Laba')
+
 const periodText = (fy: FiscalYear) => `${formatDate(fy.start_date)} – ${formatDate(fy.end_date)}`
 
 export default function FiscalYearPage() {
   const { toast } = useToast()
   const { can } = usePermission()
+  const { openRecordTab } = useRecordTab()
   const { data, isLoading } = useFiscalYearStatus()
   const { preview, close, reopen } = useFiscalYearMutations()
 
@@ -127,6 +131,7 @@ export default function FiscalYearPage() {
               <Input id="closing-notes" value={closingNotes} onChange={(e) => setClosingNotes(e.target.value)} placeholder="Catatan penutupan (boleh kosong)..." className="h-9 text-[13px]" />
             </div>
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-[12px] text-amber-800 md:col-span-2">
+              Laba atau rugi tahun {fy.year} dipindahkan ke akun Laba Ditahan lewat jurnal penutup, lalu akun pendapatan dan beban mulai dari nol di tahun berikutnya. Laporan tahun {fy.year} tidak berubah.
               Setelah ditutup, transaksi tahun {fy.year} tidak bisa ditambah atau diubah, dan tahun berikutnya mulai bisa dipakai.
               {isRunning && ` Tahun ini belum berakhir (sampai ${formatDate(fy.end_date)}), sebaiknya tunggu sampai semua transaksi masuk.`}
             </div>
@@ -148,8 +153,25 @@ export default function FiscalYearPage() {
             <Info label="Tahun" className="text-[15px] font-semibold tabular-nums">{lastClosed.year}</Info>
             <Info label="Periode" className="tabular-nums">{periodText(lastClosed)}</Info>
             <Info label="Ditutup Pada" className="tabular-nums">{lastClosed.closed_at ? formatDate(lastClosed.closed_at) : '-'}</Info>
+            {lastClosed.closing && (
+              <Info label={`${profitWord(lastClosed.closing.amount)} Masuk Laba Ditahan`} className="tabular-nums">
+                {formatCurrency(Math.abs(lastClosed.closing.amount))}
+                {lastClosed.closing.journal_entry_id && can('accounting.journals.view') && (
+                  <button
+                    type="button"
+                    className="ml-2 text-[#5c9ead] hover:underline"
+                    onClick={() => openRecordTab({ label: lastClosed.closing?.journal_number ?? 'Jurnal Penutup', path: `/accounting/journals/${lastClosed.closing?.journal_entry_id}` })}
+                  >
+                    Lihat jurnal {lastClosed.closing.journal_number}
+                  </button>
+                )}
+              </Info>
+            )}
             {can('accounting.fiscal_year.reopen') && (
               <>
+                <p className="text-[12px] text-[#64748b] md:col-span-2">
+                  Bila dibuka kembali, jurnal penutupnya dibatalkan. Tutup lagi setelah selesai supaya labanya dihitung ulang.
+                </p>
                 <div className="flex flex-col gap-1 md:col-span-2">
                   <Label htmlFor="reopen-reason" className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Alasan Dibuka Kembali <span className="text-red-500">*</span></Label>
                   <Input id="reopen-reason" value={reopenReason} onChange={(e) => { setReopenReason(e.target.value); setReopenError(undefined) }} placeholder={`Alasan membuka kembali tahun ${lastClosed.year}...`} className={cn('h-9 text-[13px]', fieldErrorClass(reopenError))} />
@@ -173,8 +195,10 @@ export default function FiscalYearPage() {
         title={`Tutup tahun buku ${fy?.year ?? ''}?`}
         description={closingPreview && (
           <span className="tabular-nums">
-            {closingPreview.net_profit_loss < 0 ? 'Rugi' : 'Laba'} bersih tahun ini {formatCurrency(Math.abs(closingPreview.net_profit_loss))} dari {closingPreview.journal_count} jurnal.
-            Transaksi tahun ini tidak bisa diubah lagi setelah ditutup.
+            {profitWord(closingPreview.net_profit_loss)} bersih tahun ini {formatCurrency(Math.abs(closingPreview.net_profit_loss))} dari {closingPreview.journal_count} jurnal.
+            {closingPreview.prior_years_profit_loss !== 0 && ` ${profitWord(closingPreview.prior_years_profit_loss)} tahun sebelumnya yang belum dipindahkan ${formatCurrency(Math.abs(closingPreview.prior_years_profit_loss))}.`}
+            {closingPreview.transferred_amount !== 0 && ` ${profitWord(closingPreview.transferred_amount)} ${formatCurrency(Math.abs(closingPreview.transferred_amount))} akan dipindahkan ke akun ${[closingPreview.retained_earnings_account.account_code, closingPreview.retained_earnings_account.account_name].filter(Boolean).join(' ')}.`}
+            {' '}Transaksi tahun ini tidak bisa diubah lagi setelah ditutup.
           </span>
         )}
         confirmLabel="Ya, Tutup Tahun"

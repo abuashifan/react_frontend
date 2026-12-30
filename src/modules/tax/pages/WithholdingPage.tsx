@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/useToast'
 import { getApiErrorMessage } from '@/lib/apiError'
 import { formatTaxRate } from '@/lib/tax'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
+import { CoretaxExportDialog } from '../components/CoretaxExportDialog'
 import { TaxPaymentDialog } from '../components/TaxPaymentDialog'
 import { TaxPaymentList, VoidTaxPaymentDialog } from '../components/TaxPaymentList'
 import { WithholdingProofDialog } from '../components/WithholdingProofDialog'
@@ -60,9 +61,11 @@ function MadeTab({ data }: { data: WithholdingYear }) {
   const { can } = usePermission()
   const { toast } = useToast()
   const [paying, setPaying] = useState<WithholdingObligation | null>(null)
+  const [exporting, setExporting] = useState<string | null>(null)
   const [voiding, setVoiding] = useState<TaxPayment | null>(null)
   const voidPayment = useVoidWithholdingPayment()
   const canApprove = can('tax.withholding.approve')
+  const pendingPeriods = [...new Set(data.made.filter((slip) => !slip.proof_number).map((slip) => slip.period))].sort().reverse()
   const payments = data.obligations.flatMap((item) => item.payments)
 
   const confirmVoid = async (id: number, reason: string) => {
@@ -129,6 +132,12 @@ function MadeTab({ data }: { data: WithholdingYear }) {
             </ul>
           </div>
         )}
+        {pendingPeriods.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#475569]">
+            <span>Buat berkas untuk Coretax:</span>
+            {pendingPeriods.map((period) => <Button key={period} type="button" variant="outline" size="sm" className="h-8 text-[12px]" onClick={() => setExporting(period)}>{formatPeriod(period)}</Button>)}
+          </div>
+        )}
         <SlipTable slips={data.made} received={false} />
       </FormSection>
 
@@ -138,6 +147,7 @@ function MadeTab({ data }: { data: WithholdingYear }) {
         </FormSection>
       )}
 
+      {exporting && <CoretaxExportDialog period={exporting} onClose={() => setExporting(null)} />}
       {paying && <PayDialog item={paying} onClose={() => setPaying(null)} />}
       <VoidTaxPaymentDialog payment={voiding} onClose={() => setVoiding(null)} onConfirm={(id, reason) => void confirmVoid(id, reason)} isLoading={voidPayment.isPending} />
     </>

@@ -78,3 +78,29 @@ export interface WithholdingProofPayload {
   proof_number: string | null
   proof_date: string | null
 }
+
+/** Kode objek pajak menurut daftar DJP. */
+export interface TaxObject {
+  code: string
+  name: string
+  rate: number
+  tax_type: WithholdingTaxType
+}
+
+export interface CoretaxSlip extends Pick<WithholdingSlip, 'id' | 'source_id' | 'source_number' | 'contact_name' | 'contact_tax_number' | 'withheld_on' | 'tax_type' | 'name' | 'description' | 'base_amount' | 'rate' | 'tax_amount' | 'issues'> {
+  object_code: string | null
+  /** Kodenya usulan Finlite, belum dipilih orang. */
+  object_is_suggested: boolean
+  /** Tarif kode yang boleh dipilih untuk bukti ini. */
+  object_rate: number
+}
+
+/** Bukti potong sebulan yang belum bernomor, dan berkas XML untuk diimpor ke Coretax. */
+export interface CoretaxMonth {
+  period: string
+  company_issues: string[]
+  numbered_count: number
+  slips: CoretaxSlip[]
+  objects: TaxObject[]
+  file: { name: string; count: number; content: string } | null
+}

@@ -13,7 +13,8 @@ export function useFiscalYearStatus() {
 
 export function useFiscalYearMutations() {
   const qc = useQueryClient()
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['accounting', 'fiscal-year'] })
+  // Jurnal penutup mengubah daftar jurnal dan semua laporan, bukan hanya status tahun buku.
+  const invalidate = () => qc.invalidateQueries()
 
   return {
     preview: useMutation({ mutationFn: (id: number) => fiscalYearApi.preview(id) }),

@@ -536,6 +536,8 @@ export interface BalanceSheetMultiPeriodReport {
 export interface RetainedEarningsReport {
   beginning_retained_earnings: number
   net_income: number
+  /** Perubahan langsung di akun Laba Ditahan: saldo awal, dividen, koreksi. */
+  other_changes: number
   ending_retained_earnings: number
 }
 
