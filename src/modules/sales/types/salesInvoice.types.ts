@@ -46,6 +46,10 @@ export interface SalesInvoice {
   grand_total: number
   paid_amount: number
   settlement_discount_amount?: number
+  /** PPh yang dipotong pelanggan saat membayar. */
+  withheld_amount?: number
+  /** Nilai tanpa PPN; hanya di daftar faktur terbuka. */
+  tax_base?: number
   returned_amount: number
   balance_due: number
   lines: SalesInvoiceLine[]

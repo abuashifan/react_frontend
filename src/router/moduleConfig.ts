@@ -9,7 +9,7 @@ import {
   Landmark, Users, Ruler, Warehouse, CalendarClock, Building2,
   FolderKanban, Map, Building, RefreshCcw, UserCog, Star,
   Mail, Shield, Archive, Tags, CalendarRange, GitCompare, Upload,
-  Wallet, LayoutDashboard, FilePlus, IdCard, Percent,
+  Wallet, LayoutDashboard, FilePlus, IdCard, Percent, Scissors,
 } from 'lucide-react'
 import { REPORT_VIEW_PERMISSIONS } from '@/modules/reports/constants/reportPermissions'
 
@@ -215,6 +215,7 @@ export const MODULE_CONFIGS: ModuleConfig[] = [
     ribbonItems: [
       { id: 'tax-profile', label: 'Profil Pajak', icon: IdCard, path: '/tax/profile', permission: 'tax.profile.view' },
       { id: 'tax-umkm', label: 'PPh Final UMKM', icon: Receipt, path: '/tax/umkm', permission: 'tax.umkm.view' },
+      { id: 'tax-withholding', label: 'Bukti Potong PPh', icon: Scissors, path: '/tax/withholding', permission: 'tax.withholding.view' },
       { id: 'tax-rules', label: 'Tarif Pajak', icon: Percent, path: '/tax/rules', permission: 'tax.profile.view' },
     ],
   },

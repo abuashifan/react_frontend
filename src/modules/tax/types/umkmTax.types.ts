@@ -24,6 +24,8 @@ export interface UmkmMonthSummary extends UmkmCalculation {
   /** YYYY-MM */
   period: string
   over_withheld: number
+  /** Bagian `withheld_tax` yang datang dari Penerimaan Penjualan. */
+  withheld_recorded: number
   opening_revenue: number
   due_date: string | null
   status: UmkmMonthStatus
@@ -73,7 +75,7 @@ export interface TurnoverBreakdown {
   amount: number
 }
 
-export interface UmkmPayment {
+export interface TaxPayment {
   id: number
   payment_date: string
   amount: number
@@ -90,12 +92,14 @@ export interface UmkmMonth extends UmkmMonthSummary {
   breakdown: TurnoverBreakdown[]
   outside_turnover: number
   excluded_turnover: number
+  /** Potongan yang diisi sendiri, di luar yang dicatat di Penerimaan Penjualan. */
+  withheld_manual: number
   note: string | null
   notes: { key: string; text: string }[]
   rules: Pick<TaxRule, 'name' | 'value' | 'unit' | 'source' | 'effective_from' | 'reviewed_at'>[]
   posted_calculation: UmkmCalculation | null
   journal_entry_id: number | null
-  payments: UmkmPayment[]
+  payments: TaxPayment[]
 }
 
 export interface TurnoverTransaction {
@@ -118,7 +122,7 @@ export interface UmkmMonthPayload {
   note: string | null
 }
 
-export interface UmkmPaymentPayload {
+export interface TaxPaymentPayload {
   payment_date: string
   amount: number
   cash_bank_account_id: number

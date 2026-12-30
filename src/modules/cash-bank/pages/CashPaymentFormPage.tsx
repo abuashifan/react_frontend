@@ -33,8 +33,12 @@ import { usePersistentFormDraft } from '@/hooks/usePersistentFormDraft'
 import { DocumentHistoryButton } from '@/modules/accounting/components/DocumentHistoryButton'
 import { DocumentPrintDialog } from '@/components/shared/print/DocumentPrintDialog'
 import { cashPaymentPrint } from '../print/cashBankPrint'
+import { MadeWithholdingDialog, WithholdingCell } from '@/modules/tax/components/WithholdingDialog'
+import { useWithholdingOptions } from '@/modules/tax/hooks/useWithholding'
+import { madeWithholding } from '@/modules/tax/lib/withholding'
+import type { WithholdingLine } from '@/modules/tax/types/withholding.types'
 
-interface EditableLine { account_id: number | null; account?: { id: number; code: string; name: string } | null; amount: number; description: string }
+interface EditableLine extends WithholdingLine { account_id: number | null; account?: { id: number; code: string; name: string } | null; amount: number; description: string }
 const DEFAULT_LINE: EditableLine = { account_id: null, account: null, amount: 0, description: '' }
 
 export default function CashPaymentFormPage() {
@@ -61,6 +65,7 @@ function CashPaymentFormPageContent() {
   const { register, handleSubmit, control, getValues, setValue, watch, reset, setError, formState: { errors, isSubmitting } } = useForm<CashPaymentFormValues>({ resolver: zodResolver(cashPaymentSchema), defaultValues: { payment_date: todayInputValue() } })
   const [lines, setLines] = useState<EditableLine[]>([DEFAULT_LINE])
   const [pickerRow, setPickerRow] = useState<number | null>(null)
+  const [withholdingRow, setWithholdingRow] = useState<number | null>(null)
   // Error per baris dari backend (mis. lines.0.quantity) supaya baris yang
   // ditolak ikut ditandai, bukan cuma toast.
   const [lineErrors, setLineErrors] = useState<LineItemErrorMap>({})
@@ -75,17 +80,29 @@ function CashPaymentFormPageContent() {
   useEffect(() => {
     if (payment) {
       reset({ payment_date: toDateInputValue(payment.payment_date), cash_bank_account_id: payment.cash_bank_account_id, contact_id: payment.contact_id, amount: payment.amount, notes: payment.notes ?? '' })
-      setLines(payment.lines.map((l) => ({ account_id: l.account_id, account: l.account, amount: l.amount, description: l.description ?? '' })))
+      setLines(payment.lines.map((l) => ({
+        account_id: l.account_id, account: l.account, amount: Number(l.amount), description: l.description ?? '',
+        withholding_code: l.withholding_code, withholding_amount: l.withholding_amount,
+        withholding_base: l.withholding_base === Math.round(Number(l.amount)) ? null : l.withholding_base,
+      })))
     }
   }, [payment, reset])
 
-  // Auto-sum: "Jumlah" header adalah total dari seluruh baris alokasi.
+  // PPh yang kita potong dari penerima (add-on Pajak): uang yang keluar berkurang sebesar itu.
+  const withholdingQuery = useWithholdingOptions(watch('payment_date'), watch('contact_id'))
+  const withholdingOptions = withholdingQuery.data?.data
+  const withheldOf = (line: EditableLine) => isEditable ? madeWithholding(line, withholdingOptions) : line.withholding_amount ?? 0
+  const allocated = Number(lines.reduce((sum, line) => sum + (line.amount || 0), 0).toFixed(2))
+  const withheld = lines.reduce((sum, line) => sum + withheldOf(line), 0)
+  const cashOut = Number((allocated - withheld).toFixed(2))
+  const showWithholding = lines.some((line) => line.withholding_code) || (isEditable && withholdingOptions?.active === true)
+
+  // Auto-sum: "Jumlah" header adalah total dari seluruh baris alokasi dikurangi PPh yang dipotong.
   // Setiap kali baris berubah (tambah, hapus, edit nominal), nilai amount
   // di form header ikut diperbarui otomatis — user tidak perlu input manual.
   useEffect(() => {
-    const total = lines.reduce((s, l) => s + (l.amount || 0), 0)
-    setValue('amount', total)
-  }, [lines, setValue])
+    setValue('amount', cashOut)
+  }, [cashOut, setValue])
 
 
   // Form ini di-remount saat tab record/create berpindah (lihat `key` di wrapper
@@ -109,7 +126,7 @@ function CashPaymentFormPageContent() {
     fetchAdjacent: async (recordId) => (await cashPaymentApi.adjacent(recordId)).data,
     handleSubmit,
     save: async (values, creating) => {
-      const linePayloads = lines.filter((l) => l.account_id).map((l) => ({ account_id: l.account_id!, amount: l.amount, description: l.description || null }))
+      const linePayloads = lines.filter((l) => l.account_id).map((l) => ({ account_id: l.account_id!, amount: l.amount, description: l.description || null, withholding_code: l.withholding_code ?? null, withholding_base: l.withholding_base ?? null }))
       const payload = { ...values, lines: linePayloads.length ? linePayloads : undefined }
       if (creating) await create.mutateAsync(payload)
       else await update.mutateAsync({ id: Number(id), payload })
@@ -188,6 +205,12 @@ function CashPaymentFormPageContent() {
       ),
     },
     { id: 'amount', header: 'Jumlah', width: 130, align: 'right', render: ({ item, isReadOnly, onUpdate }) => <AmountInput value={item.amount} onChange={(v) => onUpdate('amount', v)} disabled={isReadOnly} decimals={2} ariaLabel="Jumlah" className={cn(FLUSH_INPUT_CLASS, 'text-right')} /> },
+    ...(showWithholding ? [{
+      id: 'withholding', header: 'PPh Dipotong', width: 130, align: 'right' as const,
+      render: ({ item, index, isReadOnly }: { item: EditableLine; index: number; isReadOnly?: boolean }) => (
+        <WithholdingCell label={item.account?.name ?? `baris ${index + 1}`} line={item} amount={withheldOf(item)} readOnly={isReadOnly || !withholdingOptions} onOpen={() => setWithholdingRow(index)} />
+      ),
+    }] : []),
     { id: 'description', header: 'Keterangan', width: 180, render: ({ item, isReadOnly, onUpdate }) => <Input value={item.description} onChange={(e) => onUpdate('description', e.target.value)} disabled={isReadOnly} placeholder="Keterangan..." className={cn('h-8 text-[12px]', FLUSH_INPUT_CLASS)} /> },
   ]
 
@@ -297,19 +320,17 @@ function CashPaymentFormPageContent() {
             <div className="h-fit rounded-lg border border-[#d9e2e5] bg-[#f8fafc] px-3 py-2 text-[12px]">
               <div className="flex items-center justify-between gap-3 py-0.5">
                 <span className="text-[#64748b]">Total Alokasi</span>
-                <span className="font-semibold tabular-nums text-[#334155]">{formatCurrency(lines.reduce((s, l) => s + (l.amount || 0), 0))}</span>
+                <span className="font-semibold tabular-nums text-[#334155]">{formatCurrency(allocated)}</span>
               </div>
-              <div className="flex items-center justify-between gap-3 py-0.5">
-                <span className="text-[#64748b]">Jumlah</span>
-                <span className="font-semibold tabular-nums text-[#334155]">{formatCurrency(watch('amount') ?? 0)}</span>
-              </div>
+              {withheld > 0 && (
+                <div className="flex items-center justify-between gap-3 py-0.5">
+                  <span className="text-[#64748b]">PPh dipotong</span>
+                  <span className="font-semibold tabular-nums text-[#334155]">-{formatCurrency(withheld)}</span>
+                </div>
+              )}
               <div className="mt-1 flex items-center justify-between gap-3 border-t border-[#e2e8f0] pt-1.5">
-                <span className={cn('font-medium', lines.reduce((s, l) => s + (l.amount || 0), 0) === (watch('amount') ?? 0) ? 'text-[#15803d]' : 'text-red-600')}>
-                  {lines.reduce((s, l) => s + (l.amount || 0), 0) === (watch('amount') ?? 0) ? 'Seimbang' : 'Selisih'}
-                </span>
-                <span className={cn('font-semibold tabular-nums', lines.reduce((s, l) => s + (l.amount || 0), 0) === (watch('amount') ?? 0) ? 'text-[#15803d]' : 'text-red-600')}>
-                  {lines.reduce((s, l) => s + (l.amount || 0), 0) === (watch('amount') ?? 0) ? '✓' : formatCurrency(Math.abs((lines.reduce((s, l) => s + (l.amount || 0), 0)) - (watch('amount') ?? 0)))}
-                </span>
+                <span className="text-[#64748b]">Jumlah kas keluar</span>
+                <span className="font-semibold tabular-nums text-[#334155]">{formatCurrency(cashOut)}</span>
               </div>
             </div>
           </div>
@@ -323,6 +344,18 @@ function CashPaymentFormPageContent() {
           setPickerRow(null)
         }}
       />
+
+      {withholdingRow !== null && withholdingOptions && (
+        <MadeWithholdingDialog
+          options={withholdingOptions}
+          line={lines[withholdingRow]}
+          onClose={() => setWithholdingRow(null)}
+          onSave={(value) => {
+            setLines((prev) => prev.map((line, index) => index === withholdingRow ? { ...line, ...value } : line))
+            setWithholdingRow(null)
+          }}
+        />
+      )}
 
       <DeleteDocumentDialog isOpen={isDeleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={(reason) => void handleDelete(reason)} documentNumber={payment?.number ?? ''} hasEffects={payment?.status === 'posted'} isLoading={remove.isPending} />
       <VoidConfirmDialog isOpen={isVoidOpen} onClose={() => setVoidOpen(false)} onConfirm={(reason) => void handleVoid(reason)} documentNumber={payment?.number ?? ''} isLoading={voidPayment.isPending} />

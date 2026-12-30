@@ -35,6 +35,8 @@ import { usePersistentFormDraft } from '@/hooks/usePersistentFormDraft'
 import { DocumentHistoryButton } from '@/modules/accounting/components/DocumentHistoryButton'
 import { DocumentPrintDialog } from '@/components/shared/print/DocumentPrintDialog'
 import { salesReceiptPrint } from '../print/salesPrint'
+import { ReceivedWithholdingDialog, WithholdingCell } from '@/modules/tax/components/WithholdingDialog'
+import { useWithholdingOptions } from '@/modules/tax/hooks/useWithholding'
 
 interface ReceiptLine extends SettlementDiscount {
   sales_invoice_id: number
@@ -42,6 +44,23 @@ interface ReceiptLine extends SettlementDiscount {
   balance_due: number
   amount: number
   grand_total?: number
+  /** Nilai faktur tanpa PPN, untuk memperkirakan PPh yang dipotong. */
+  tax_base?: number
+  /** PPh faktur ini yang dipotong di penerimaan lain. */
+  other_withheld?: number
+  withholding_code?: string | null
+  withholding_amount?: number
+}
+
+/** Yang mengurangi tagihan selain kas: potongan pelunasan dan PPh yang dipotong pelanggan. */
+const nonCash = (line: ReceiptLine) => (line.settlement_discount_amount ?? 0) + (line.withholding_amount ?? 0)
+
+/** Baris yang tadinya melunasi penuh tetap melunasi penuh saat potongan atau PPh-nya diubah. */
+function withNonCash(line: ReceiptLine, change: Partial<ReceiptLine>): ReceiptLine {
+  const next = { ...line, ...change }
+  const left = Math.max(0, Number((line.balance_due - nonCash(next)).toFixed(2)))
+  const settlesInFull = Number((line.amount + nonCash(line)).toFixed(2)) >= line.balance_due
+  return { ...next, amount: settlesInFull ? left : Math.min(line.amount, left) }
 }
 
 export default function SalesReceiptFormPage() {
@@ -75,6 +94,8 @@ function SalesReceiptFormPageContent() {
   const [lines, setLines] = useState<ReceiptLine[]>([])
   const [discountSelection, setDiscountSelection] = useState<SettlementDiscountSelection>()
   const discountLine = lines.find((line) => line.sales_invoice_id === discountSelection?.id)
+  const [withholdingId, setWithholdingId] = useState<number | null>(null)
+  const withholdingLine = lines.find((line) => line.sales_invoice_id === withholdingId)
   const [isVoidOpen, setVoidOpen] = useState(false)
   const [isDeleteOpen, setDeleteOpen] = useState(false)
   // Draft selalu bisa diedit; yang sudah posted (mode open) dibuka lewat tombol Edit.
@@ -95,7 +116,11 @@ function SalesReceiptFormPageContent() {
   const unusedDeposit = Number(availableDeposits?.data.unapplied_total ?? 0)
   const totalAmount = Number(lines.reduce((sum, line) => sum + line.amount, 0).toFixed(2))
   const totalDiscount = Number(lines.reduce((sum, line) => sum + (line.settlement_discount_amount ?? 0), 0).toFixed(2))
-  const totalSettled = Number((totalAmount + totalDiscount).toFixed(2))
+  const totalWithheld = Number(lines.reduce((sum, line) => sum + (line.withholding_amount ?? 0), 0).toFixed(2))
+  const totalSettled = Number((totalAmount + totalDiscount + totalWithheld).toFixed(2))
+  const withholdingQuery = useWithholdingOptions(watch('date'))
+  const withholdingOptions = withholdingQuery.data?.data
+  const showWithholding = totalWithheld > 0 || (isEditable && withholdingOptions?.active === true)
 
   useEffect(() => {
     if (receipt) {
@@ -111,7 +136,7 @@ function SalesReceiptFormPageContent() {
         invoice_number: l.invoice?.number ?? String(l.sales_invoice_id),
         // Penerimaan posted sudah mengurangi sisa tagihan; saat diedit, jumlah
         // miliknya sendiri dikembalikan supaya batas bayarnya benar.
-        balance_due: (l.invoice?.balance_due ?? 0) + (receipt.status === 'posted' ? l.amount + (l.settlement_discount_amount ?? 0) : 0),
+        balance_due: (l.invoice?.balance_due ?? 0) + (receipt.status === 'posted' ? l.amount + (l.settlement_discount_amount ?? 0) + (l.withholding_amount ?? 0) : 0),
         amount: l.amount,
         settlement_discount_amount: l.settlement_discount_amount ?? 0,
         settlement_discount_account_id: l.settlement_discount_account_id,
@@ -122,6 +147,10 @@ function SalesReceiptFormPageContent() {
           sublabel: l.settlement_discount_account.account_code,
         } : undefined,
         grand_total: l.invoice?.grand_total,
+        tax_base: l.invoice?.tax_base,
+        other_withheld: (l.invoice?.withheld_amount ?? 0) - (receipt.status === 'posted' ? l.withholding_amount ?? 0 : 0),
+        withholding_code: l.withholding_code,
+        withholding_amount: l.withholding_amount ?? 0,
       })))
     }
   }, [receipt, reset])
@@ -155,17 +184,18 @@ function SalesReceiptFormPageContent() {
     handleSubmit,
     save: async (values, creating) => {
       const invalid = lines.find((line) =>
-        line.amount <= 0 || Number((line.amount + (line.settlement_discount_amount ?? 0)).toFixed(2)) > Number(line.balance_due.toFixed(2)),
+        line.amount <= 0 || Number((line.amount + nonCash(line)).toFixed(2)) > Number(line.balance_due.toFixed(2)),
       )
       if (invalid) {
-        const message = `Periksa ${invalid.invoice_number}. Jumlah kas harus positif dan kas ditambah potongan tidak boleh melebihi sisa tagihan.`
+        const message = `Periksa ${invalid.invoice_number}. Jumlah kas harus positif dan kas ditambah potongan serta PPh tidak boleh melebihi sisa tagihan.`
         setError('amount', { type: 'manual', message })
         throw new Error(message)
       }
       const payload = {
         ...values,
-        lines: lines.map(({ sales_invoice_id, amount, settlement_discount_amount, settlement_discount_account_id, settlement_discount_note }) => ({
+        lines: lines.map(({ sales_invoice_id, amount, settlement_discount_amount, settlement_discount_account_id, settlement_discount_note, withholding_code, withholding_amount }) => ({
           sales_invoice_id, amount, ...(settlement_discount_amount ? { settlement_discount_amount, settlement_discount_account_id, settlement_discount_note } : {}),
+          ...(withholding_amount ? { withholding_code, withholding_amount } : {}),
         })),
       }
       if (creating) await create.mutateAsync(payload)
@@ -244,6 +274,8 @@ function SalesReceiptFormPageContent() {
       balance_due: inv.balance_due,
       amount: inv.balance_due,
       grand_total: inv.grand_total === undefined ? undefined : Number(inv.grand_total),
+      tax_base: inv.tax_base === undefined ? undefined : Number(inv.tax_base),
+      other_withheld: Number(inv.withheld_amount ?? 0),
       settlement_discount_amount: 0,
     }])
   }
@@ -292,6 +324,15 @@ function SalesReceiptFormPageContent() {
         />
       ) : <span className="text-[12px]">{formatCurrency(0)}</span>,
     },
+    ...(showWithholding ? [{
+      id: 'withholding',
+      header: 'PPh Dipotong',
+      width: 120,
+      align: 'right' as const,
+      render: ({ item }: { item: ReceiptLine }) => (
+        <WithholdingCell label={item.invoice_number} line={item} amount={item.withholding_amount ?? 0} readOnly={!canAllocate || !withholdingOptions} onOpen={() => setWithholdingId(item.sales_invoice_id)} />
+      ),
+    }] : []),
     {
       id: 'balance_due',
       header: 'Sisa Tagihan',
@@ -300,7 +341,7 @@ function SalesReceiptFormPageContent() {
       render: ({ item }) => {
         const remaining = status === 'void'
           ? item.balance_due
-          : Math.max(0, Number((item.balance_due - item.amount - (item.settlement_discount_amount ?? 0)).toFixed(2)))
+          : Math.max(0, Number((item.balance_due - item.amount - nonCash(item)).toFixed(2)))
 
         return <span className="text-[12px]">{formatCurrency(remaining)}</span>
       },
@@ -445,6 +486,7 @@ function SalesReceiptFormPageContent() {
             <div className="mt-3 flex flex-col items-end gap-1 text-[13px] text-[#24323a]">
               <p>Kas diterima: <span className="font-semibold tabular-nums">{formatCurrency(totalAmount)}</span></p>
               <p>Potongan: <span className="tabular-nums">{formatCurrency(totalDiscount)}</span></p>
+              {totalWithheld > 0 && <p>PPh dipotong pelanggan: <span className="tabular-nums">{formatCurrency(totalWithheld)}</span></p>}
               <p>Total mengurangi tagihan: <span className="font-semibold tabular-nums">{formatCurrency(totalSettled)}</span></p>
               <FieldError message={errors.amount?.message} />
             </div>
@@ -465,7 +507,7 @@ function SalesReceiptFormPageContent() {
           key={discountLine.sales_invoice_id}
           documentNumber={discountLine.invoice_number}
           grandTotal={discountLine.grand_total}
-          balanceDue={discountLine.balance_due}
+          balanceDue={Number((discountLine.balance_due - (discountLine.withholding_amount ?? 0)).toFixed(2))}
           cashAmount={discountLine.amount}
           value={discountLine}
           readOnly={!canAllocate}
@@ -475,6 +517,22 @@ function SalesReceiptFormPageContent() {
           onSave={(discount, amount) => {
             setLines((rows) => rows.map((row) => row.sales_invoice_id === discountLine.sales_invoice_id ? { ...row, ...discount, amount } : row))
             setDiscountSelection(undefined)
+          }}
+        />
+      )}
+      {withholdingLine && withholdingOptions && (
+        <ReceivedWithholdingDialog
+          key={withholdingLine.sales_invoice_id}
+          options={withholdingOptions}
+          invoiceNumber={withholdingLine.invoice_number}
+          taxBase={withholdingLine.tax_base}
+          alreadyWithheld={withholdingLine.other_withheld ?? 0}
+          available={Number((withholdingLine.balance_due - (withholdingLine.settlement_discount_amount ?? 0)).toFixed(2))}
+          line={withholdingLine}
+          onClose={() => setWithholdingId(null)}
+          onSave={(value) => {
+            setLines((rows) => rows.map((row) => row.sales_invoice_id === withholdingLine.sales_invoice_id ? withNonCash(row, value) : row))
+            setWithholdingId(null)
           }}
         />
       )}

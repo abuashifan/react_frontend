@@ -1,4 +1,5 @@
 import type { SortDirection } from '@/types/common.types'
+import type { WithholdingLine } from '@/modules/tax/types/withholding.types'
 
 export type CashBankStatus = 'draft' | 'posted' | 'void'
 
@@ -39,7 +40,7 @@ export interface CashPayment {
   amount: number
   notes?: string | null
   status: CashBankStatus
-  lines: CashBankLine[]
+  lines: (CashBankLine & WithholdingLine)[]
   /** Nama pembuat, dilampirkan backend dari database pusat (`users`). */
   created_by_name?: string | null
   created_at: string
@@ -117,6 +118,8 @@ export interface CashBankLinePayload {
   description?: string | null
 }
 
+export type CashPaymentLinePayload = CashBankLinePayload & Pick<WithholdingLine, 'withholding_code' | 'withholding_base'>
+
 export interface CreateCashReceiptPayload {
   /** Kosong/`undefined` -> nomor digenerate otomatis backend. */
   receipt_number?: string
@@ -134,7 +137,7 @@ export interface CreateCashPaymentPayload {
   contact_id?: number | null
   amount: number
   notes?: string | null
-  lines?: CashBankLinePayload[]
+  lines?: CashPaymentLinePayload[]
 }
 
 export interface CreateBankTransferPayload {

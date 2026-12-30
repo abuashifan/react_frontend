@@ -7,6 +7,7 @@ function cashVoucher(
   doc: CashReceipt | CashPayment,
   kind: { title: string; partyLabel: string; accountLabel: string; signatures: string[] },
   date: string,
+  withheld = 0,
 ): TransactionPrintData {
   return {
     title: kind.title,
@@ -28,7 +29,11 @@ function cashVoucher(
       desc: l.description ?? '',
       amount: printMoney(l.amount),
     })),
-    totals: [{ label: 'Total', value: printMoney(doc.amount), strong: true }],
+    totals: withheld > 0 ? [
+      { label: 'Jumlah', value: printMoney(Number(doc.amount) + withheld) },
+      { label: 'PPh dipotong', value: `-${printMoney(withheld)}` },
+      { label: 'Dibayarkan', value: printMoney(doc.amount), strong: true },
+    ] : [{ label: 'Total', value: printMoney(doc.amount), strong: true }],
     amountInWords: terbilang(doc.amount),
     notes: doc.notes,
     signatures: kind.signatures,
@@ -65,4 +70,4 @@ export const cashReceiptPrint = (r: CashReceipt) =>
   cashVoucher(r, { title: 'Bukti Kas Masuk', partyLabel: 'Diterima dari', accountLabel: 'Masuk ke', signatures: ['Penyetor', 'Kasir', 'Disetujui'] }, r.receipt_date)
 
 export const cashPaymentPrint = (p: CashPayment) =>
-  cashVoucher(p, { title: 'Bukti Kas Keluar', partyLabel: 'Dibayarkan kepada', accountLabel: 'Keluar dari', signatures: ['Penerima', 'Kasir', 'Disetujui'] }, p.payment_date)
+  cashVoucher(p, { title: 'Bukti Kas Keluar', partyLabel: 'Dibayarkan kepada', accountLabel: 'Keluar dari', signatures: ['Penerima', 'Kasir', 'Disetujui'] }, p.payment_date, p.lines.reduce((sum, line) => sum + (line.withholding_amount ?? 0), 0))

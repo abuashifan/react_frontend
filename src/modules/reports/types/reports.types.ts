@@ -708,6 +708,8 @@ export interface SettlementDocument {
   cash_paid: number
   deposit_used: number
   settlement_discount: number
+  /** PPh yang dipotong pelanggan; 0 untuk pembelian. */
+  withheld: number
   returned: number
   refunded: number
   outstanding: number
@@ -723,6 +725,8 @@ export interface SettlementTotals {
   cash_paid: number
   deposit_used: number
   settlement_discount: number
+  /** PPh yang dipotong pelanggan; 0 untuk pembelian. */
+  withheld: number
   returned: number
   refunded: number
   outstanding: number

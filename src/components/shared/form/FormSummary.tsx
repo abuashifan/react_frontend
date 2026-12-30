@@ -10,6 +10,8 @@ interface FormSummaryProps {
   grandTotal: number
   paidAmount?: number
   settlementDiscountAmount?: number
+  /** PPh yang dipotong pelanggan saat membayar. */
+  withheldAmount?: number
   balanceDue?: number
   currency?: string
 }
@@ -45,6 +47,7 @@ export function FormSummary({
   grandTotal,
   paidAmount,
   settlementDiscountAmount = 0,
+  withheldAmount = 0,
   balanceDue,
   currency = 'IDR',
 }: FormSummaryProps) {
@@ -87,6 +90,9 @@ export function FormSummary({
             />
             {settlementDiscountAmount > 0 && (
               <SummaryRow label="Potongan pelunasan" value={settlementDiscountAmount} currency={currency} />
+            )}
+            {withheldAmount > 0 && (
+              <SummaryRow label="PPh dipotong pelanggan" value={withheldAmount} currency={currency} />
             )}
             {balanceDue !== undefined && (
               <SummaryRow

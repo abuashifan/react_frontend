@@ -5,6 +5,9 @@ import { FieldError } from '@/components/shared/form/FieldError'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 
+/** Gaya isian uang di dialog modul Pajak. */
+export const amountClass = 'h-9 w-full rounded-md border border-input px-3 text-right text-[13px] tabular-nums'
+
 interface TaxDialogProps {
   title: string
   onClose: () => void

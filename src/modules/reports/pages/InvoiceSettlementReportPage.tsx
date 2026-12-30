@@ -37,6 +37,8 @@ export default function InvoiceSettlementReportPage({ type }: { type: 'sales' | 
     enabled: !!activeParams,
   })
   const report = data?.data
+  // Kolom PPh hanya muncul bila ada pelanggan yang memotong, supaya tabelnya tidak melebar percuma.
+  const showWithheld = (report?.totals.withheld ?? 0) > 0
   const parties = report?.parties ?? []
   const handleSubmit = () => { setActiveParams({ ...params }); setShowFilter(false) }
   const paramLabel = `${activeParams?.start_date ? formatDate(activeParams.start_date) : '-'} — ${activeParams?.end_date ? formatDate(activeParams.end_date) : '-'}`
@@ -56,6 +58,7 @@ export default function InvoiceSettlementReportPage({ type }: { type: 'sales' | 
         <td className={cls}>{cell(t.cash_paid)}</td>
         <td className={cls}>{cell(t.deposit_used)}</td>
         <td className={cls}>{cell(t.settlement_discount)}</td>
+        {showWithheld && <td className={cls}>{cell(t.withheld)}</td>}
         <td className={cls}>{cell(t.returned)}</td>
         <td className={`${cls} ${t.outstanding > 0 ? 'text-[#b45309]' : ''}`}>{cell(t.outstanding)}</td>
         <td className={`${cls} ${t.overdue > 0 ? 'text-red-600' : ''}`}>{cell(t.overdue)}</td>
@@ -70,12 +73,12 @@ export default function InvoiceSettlementReportPage({ type }: { type: 'sales' | 
         <ReportExportButton
           filename={`${type === 'sales' ? 'rekap-faktur-pelunasan' : 'rekap-tagihan-pembayaran'}-${activeParams?.start_date ?? ''}-${activeParams?.end_date ?? ''}`}
           sheetName={w.title.slice(0, 31)}
-          headers={[w.party, w.doc, 'Tanggal', 'Jatuh Tempo', `Total ${w.doc}`, 'Tunai/Transfer', 'Uang Muka', 'Diskon Pelunasan', 'Retur', 'Sisa', 'Lewat Jatuh Tempo', 'Pelunasan Terakhir', 'Hari Pelunasan']}
+          headers={[w.party, w.doc, 'Tanggal', 'Jatuh Tempo', `Total ${w.doc}`, 'Tunai/Transfer', 'Uang Muka', 'Diskon Pelunasan', ...(showWithheld ? ['PPh Dipotong Pelanggan'] : []), 'Retur', 'Sisa', 'Lewat Jatuh Tempo', 'Pelunasan Terakhir', 'Hari Pelunasan']}
           rows={() => parties.flatMap((p) => p.documents.map((d) => [
             p.party_name, d.number, d.date, d.due_date ?? '', toExcelNumber(d.grand_total), toExcelNumber(d.cash_paid), toExcelNumber(d.deposit_used),
-            toExcelNumber(d.settlement_discount), toExcelNumber(d.returned), toExcelNumber(d.outstanding), toExcelNumber(d.overdue), d.last_payment_date ?? '', d.days_to_pay ?? '',
+            toExcelNumber(d.settlement_discount), ...(showWithheld ? [toExcelNumber(d.withheld)] : []), toExcelNumber(d.returned), toExcelNumber(d.outstanding), toExcelNumber(d.overdue), d.last_payment_date ?? '', d.days_to_pay ?? '',
           ]))}
-          formats={['text', 'text', 'date', 'date', 'currency', 'currency', 'currency', 'currency', 'currency', 'currency', 'currency', 'date', 'text']}
+          formats={['text', 'text', 'date', 'date', 'currency', 'currency', 'currency', 'currency', 'currency', 'currency', 'currency', ...(showWithheld ? ['currency' as const] : []), 'date', 'text']}
         />
       )}
     />
@@ -91,7 +94,7 @@ export default function InvoiceSettlementReportPage({ type }: { type: 'sales' | 
           {showFilter && <ReportParameterModal open={showFilter} onClose={() => setShowFilter(false)} params={params} onChange={(p) => setParams((prev) => ({ ...prev, ...p }))} onSubmit={handleSubmit} isLoading={isLoading} />}
           <p className="mt-2 text-[11px] text-[#94a3b8]">
             {w.doc} bertanggal di periode ini, dan berapa yang sudah dilunasi sampai hari ini: dibayar tunai atau transfer, dipakai dari uang muka,
-            diskon pelunasan (terpisah dari diskon di {w.doc.toLowerCase()}), retur, dan sisanya.
+            diskon pelunasan (terpisah dari diskon di {w.doc.toLowerCase()}), {showWithheld && 'PPh yang dipotong pelanggan, '}retur, dan sisanya.
           </p>
         </div>
 
@@ -109,6 +112,7 @@ export default function InvoiceSettlementReportPage({ type }: { type: 'sales' | 
                     <th className={TH}>Tunai/Transfer</th>
                     <th className={TH}>Uang Muka</th>
                     <th className={TH}>Diskon Pelunasan</th>
+                    {showWithheld && <th className={TH}>PPh Dipotong</th>}
                     <th className={TH}>Retur</th>
                     <th className={TH}>Sisa</th>
                     <th className={TH}>Lewat Jatuh Tempo</th>
@@ -132,6 +136,7 @@ export default function InvoiceSettlementReportPage({ type }: { type: 'sales' | 
                           <td className="px-2 py-0.5 text-right tabular-nums">{cell(d.cash_paid)}</td>
                           <td className="px-2 py-0.5 text-right tabular-nums">{cell(d.deposit_used)}</td>
                           <td className="px-2 py-0.5 text-right tabular-nums">{cell(d.settlement_discount)}</td>
+                          {showWithheld && <td className="px-2 py-0.5 text-right tabular-nums">{cell(d.withheld)}</td>}
                           <td className="px-2 py-0.5 text-right tabular-nums">{cell(d.returned)}</td>
                           <td className="px-2 py-0.5 text-right tabular-nums">{cell(d.outstanding)}</td>
                           <td className={`px-2 py-0.5 text-right tabular-nums ${d.overdue > 0 ? 'text-red-600' : ''}`}>{cell(d.overdue)}</td>
@@ -141,7 +146,7 @@ export default function InvoiceSettlementReportPage({ type }: { type: 'sales' | 
                     </Fragment>
                   ))}
                   {parties.length === 0 && (
-                    <tr><td colSpan={9} className="py-8 text-center text-[#94a3b8]">Tidak ada {w.doc.toLowerCase()} pada periode ini.</td></tr>
+                    <tr><td colSpan={showWithheld ? 10 : 9} className="py-8 text-center text-[#94a3b8]">Tidak ada {w.doc.toLowerCase()} pada periode ini.</td></tr>
                   )}
                 </tbody>
                 {parties.length > 0 && (

@@ -532,7 +532,7 @@ function SalesInvoiceFormPageContent() {
               subtotal={subtotal}
               taxAmount={tax.taxAmount} includedTaxAmount={tax.includedTaxAmount} dppAmount={tax.dppAmount}
               grandTotal={subtotal + tax.taxAmount}
-              paidAmount={invoice?.paid_amount} settlementDiscountAmount={Number(invoice?.settlement_discount_amount ?? 0)}
+              paidAmount={invoice?.paid_amount} settlementDiscountAmount={Number(invoice?.settlement_discount_amount ?? 0)} withheldAmount={Number(invoice?.withheld_amount ?? 0)}
               balanceDue={invoice?.balance_due}
             />
           </div>

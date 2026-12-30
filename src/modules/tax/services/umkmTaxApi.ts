@@ -1,7 +1,7 @@
 import { http } from '@/services/http'
 import type { ApiResponse } from '@/types/api.types'
 import type {
-  RevenueAccountChoice, TurnoverLine, TurnoverTransaction, UmkmMonth, UmkmMonthPayload, UmkmPaymentPayload, UmkmYear, UmkmYearPayload,
+  RevenueAccountChoice, TurnoverLine, TurnoverTransaction, UmkmMonth, UmkmMonthPayload, TaxPaymentPayload, UmkmYear, UmkmYearPayload,
 } from '../types/umkmTax.types'
 
 const BASE = '/tax/umkm'
@@ -17,6 +17,6 @@ export const umkmTaxApi = {
   post: (period: string) => http.post<unknown, ApiResponse<UmkmMonth>>(`${BASE}/${period}/post`),
   recalculate: (period: string) => http.post<unknown, ApiResponse<UmkmMonth>>(`${BASE}/${period}/recalculate`),
   void: (period: string, reason: string) => http.post<unknown, ApiResponse<UmkmMonth>>(`${BASE}/${period}/void`, { reason }),
-  pay: (period: string, payload: UmkmPaymentPayload) => http.post<unknown, ApiResponse<UmkmMonth>>(`${BASE}/${period}/payments`, payload),
+  pay: (period: string, payload: TaxPaymentPayload) => http.post<unknown, ApiResponse<UmkmMonth>>(`${BASE}/${period}/payments`, payload),
   voidPayment: (paymentId: number, reason: string) => http.post<unknown, ApiResponse<UmkmMonth>>(`${BASE}/payments/${paymentId}/void`, { reason }),
 }

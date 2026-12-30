@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { umkmTaxApi } from '../services/umkmTaxApi'
-import type { RevenueAccountChoice, TurnoverLine, UmkmMonthPayload, UmkmPaymentPayload, UmkmYearPayload } from '../types/umkmTax.types'
+import type { RevenueAccountChoice, TurnoverLine, UmkmMonthPayload, TaxPaymentPayload, UmkmYearPayload } from '../types/umkmTax.types'
 
 const UMKM_KEY = ['tax', 'umkm']
 
@@ -31,5 +31,5 @@ export const useSaveUmkmMonth = (period: string) => useUmkmMutation((payload: Um
 export const usePostUmkmMonth = (period: string) => useUmkmMutation((_: void) => umkmTaxApi.post(period))
 export const useRecalculateUmkmMonth = (period: string) => useUmkmMutation((_: void) => umkmTaxApi.recalculate(period))
 export const useVoidUmkmMonth = (period: string) => useUmkmMutation((reason: string) => umkmTaxApi.void(period, reason))
-export const usePayUmkmMonth = (period: string) => useUmkmMutation((payload: UmkmPaymentPayload) => umkmTaxApi.pay(period, payload))
+export const usePayUmkmMonth = (period: string) => useUmkmMutation((payload: TaxPaymentPayload) => umkmTaxApi.pay(period, payload))
 export const useVoidUmkmPayment = () => useUmkmMutation(({ id, reason }: { id: number; reason: string }) => umkmTaxApi.voidPayment(id, reason))
