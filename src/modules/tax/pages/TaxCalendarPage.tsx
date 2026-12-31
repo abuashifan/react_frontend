@@ -11,6 +11,7 @@ import { TaxFilingDialog } from '../components/TaxFilingDialog'
 import { TaxPaymentDialog } from '../components/TaxPaymentDialog'
 import { TaxPaymentList } from '../components/TaxPaymentList'
 import { useTaxCalendar, useTaxReminders } from '../hooks/useTaxCalendar'
+import { usePayCorporateYear, usePayInstallment } from '../hooks/useCorporateTax'
 import { usePayUmkmMonth } from '../hooks/useUmkmTax'
 import { usePayWithholding } from '../hooks/useWithholding'
 import { DEPOSIT_LABELS, differenceText, isFiling, taskAmount, taskHint, taskLabel, taskPeriod, taskStatus } from '../lib/taxCalendar'
@@ -49,7 +50,7 @@ export default function TaxCalendarPage() {
           )}
           <FormSection title={`Kewajiban Pajak ${calendar.year}`} columns={1}>
             {calendar.items.length === 0
-              ? <EmptyState title="Belum ada kewajiban pajak" description="Terisi otomatis dari PPh final UMKM, PPh yang kita potong, dan PPN perusahaan PKP." />
+              ? <EmptyState title="Belum ada kewajiban pajak" description="Terisi otomatis dari PPh final UMKM, PPh Badan, PPh yang kita potong, dan PPN perusahaan PKP." />
               : <TaskTable items={[...calendar.items].reverse()} caption={`Kewajiban pajak ${calendar.year}`} />}
             <Notes calendar={calendar} />
           </FormSection>
@@ -64,7 +65,7 @@ function ProfileNotice() {
   const openTab = useOpenPrimaryTab()
   return (
     <div className="flex flex-col gap-3 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-[12px] text-amber-800 sm:flex-row sm:items-center sm:justify-between">
-      <span>Bentuk usaha atau skema PPh belum diisi, jadi PPh final UMKM dan SPT Tahunan belum tampil di kalender ini.</span>
+      <span>Bentuk usaha atau skema PPh belum diisi, jadi PPh final UMKM, PPh Badan, dan SPT Tahunan belum tampil di kalender ini.</span>
       <Button type="button" variant="outline" className="h-8 text-[12px]" onClick={() => openTab({ id: 'tax-tax-profile', menuKey: 'tax-profile', label: 'Profil Pajak', module: 'tax', path: '/tax/profile' })}>Isi Profil Pajak</Button>
     </div>
   )
@@ -112,7 +113,7 @@ function TaskRow({ item, onSelect }: { item: TaxCalendarItem; onSelect: () => vo
   const hint = taskHint(item)
   return (
     <tr className="border-b border-[#f1f5f9] align-top text-[#24323a]">
-      <td className="whitespace-nowrap py-2 pr-3">{taskPeriod(item.period)}</td>
+      <td className="whitespace-nowrap py-2 pr-3">{taskPeriod(item)}</td>
       <td className="max-w-[340px] py-2 pr-4">
         {taskLabel(item.type)}
         {hint && <span className="block text-[12px] tabular-nums text-[#64748b]">{hint}</span>}
@@ -134,18 +135,26 @@ function TaskRow({ item, onSelect }: { item: TaxCalendarItem; onSelect: () => vo
   )
 }
 
+const PAY_PERMISSIONS: Record<TaxDepositType, string> = {
+  pph_final_umkm: 'tax.umkm.approve', pph_23: 'tax.withholding.approve', pph_4_2: 'tax.withholding.approve', pph_25: 'tax.corporate.approve', pph_29: 'tax.corporate.approve',
+}
+
 function TaskAction({ item, onSelect }: { item: TaxCalendarItem; onSelect: () => void }) {
   const { can } = usePermission()
   const { openRecordTab } = useRecordTab()
+  const openTab = useOpenPrimaryTab()
   const button = (label: string, onClick: () => void) => (
-    <Button type="button" variant="outline" size="sm" className="h-8 whitespace-nowrap text-[12px]" aria-label={`${label} ${taskLabel(item.type)} ${taskPeriod(item.period)}`} onClick={onClick}>{label}</Button>
+    <Button type="button" variant="outline" size="sm" className="h-8 whitespace-nowrap text-[12px]" aria-label={`${label} ${taskLabel(item.type)} ${taskPeriod(item)}`} onClick={onClick}>{label}</Button>
   )
 
   if (item.type === 'pph_final_umkm' && (item.status === 'calculate' || item.difference !== 0)) {
     return can('tax.umkm.view') ? button('Buka', () => openRecordTab({ label: `PPh ${formatPeriod(item.period)}`, path: `/tax/umkm/${item.period}` })) : null
   }
+  if (item.type === 'pph_29' && (item.status === 'calculate' || item.difference !== 0)) {
+    return can('tax.corporate.view') ? button('Buka', () => openTab({ id: 'tax-tax-corporate', menuKey: 'tax-corporate', label: 'PPh Badan', module: 'tax', path: '/tax/corporate' })) : null
+  }
   if (item.status === 'pay') {
-    return can(item.type === 'pph_final_umkm' ? 'tax.umkm.approve' : 'tax.withholding.approve') ? button('Catat Setoran', onSelect) : null
+    return can(PAY_PERMISSIONS[item.type as TaxDepositType]) ? button('Catat Setoran', onSelect) : null
   }
   if (!can('tax.calendar.edit')) return null
   if (item.status === 'report') return button('Tandai Sudah Lapor', onSelect)
@@ -156,12 +165,15 @@ function TaskAction({ item, onSelect }: { item: TaxCalendarItem; onSelect: () =>
 function DepositDialog({ item, onClose }: { item: TaxCalendarItem; onClose: () => void }) {
   const payUmkm = usePayUmkmMonth(item.period)
   const payWithheld = usePayWithholding(item.period, item.type === 'pph_4_2' ? 'pph_4_2' : 'pph_23')
+  const payInstallment = usePayInstallment(item.period)
+  const payCorporate = usePayCorporateYear(Number(item.period.slice(0, 4)))
+  const pay = { pph_final_umkm: payUmkm, pph_23: payWithheld, pph_4_2: payWithheld, pph_25: payInstallment, pph_29: payCorporate }[item.type as TaxDepositType]
   return (
     <TaxPaymentDialog
-      title={`Catat Setoran ${DEPOSIT_LABELS[item.type as TaxDepositType]} ${formatPeriod(item.period)}`}
+      title={`Catat Setoran ${DEPOSIT_LABELS[item.type as TaxDepositType]} ${taskPeriod(item)}`}
       period={item.period}
       remaining={item.remaining ?? 0}
-      onPay={item.type === 'pph_final_umkm' ? payUmkm.mutateAsync : payWithheld.mutateAsync}
+      onPay={pay.mutateAsync}
       onClose={onClose}
     />
   )
@@ -178,8 +190,8 @@ function Notes({ calendar }: { calendar: TaxCalendar }) {
       </li>
       <li>Masa pajak sebelum {formatPeriod(calendar.tracked_from)} tidak diingatkan, karena Finlite tidak tahu apakah sudah dilaporkan sebelum Profil Pajak dibuat.</li>
       <li>
-        Belum dihitung di sini: PPh 21 karyawan, PPh 22, PPh 25, PPh 26, dan PPh Badan.
-        {calendar.income_tax_scheme === 'general' && ' Perusahaan ini memakai tarif umum, jadi periksa sendiri angsuran PPh 25 tiap tanggal 15.'}
+        Belum dihitung di sini: PPh 21 karyawan, PPh 22, dan PPh 26.
+        {calendar.income_tax_scheme === 'general' && ' Angsuran PPh 25 tampil setelah besarnya diketahui di halaman PPh Badan.'}
       </li>
     </ul>
   )
@@ -192,10 +204,10 @@ function Payments({ calendar }: { calendar: TaxCalendar }) {
       {types.map((type) => (
         <div key={type}>
           <h3 className="text-[12px] font-semibold text-[#475569]">{DEPOSIT_LABELS[type]}</h3>
-          <TaxPaymentList payments={calendar.payments.filter((payment) => payment.tax_type === type).map((payment) => ({ ...payment, label: formatPeriod(payment.period) }))} />
+          <TaxPaymentList payments={calendar.payments.filter((payment) => payment.tax_type === type).map((payment) => ({ ...payment, label: taskPeriod({ type, period: payment.period }) }))} />
         </div>
       ))}
-      <p className="text-[12px] text-[#64748b]">Untuk membatalkan setoran, buka PPh Final UMKM atau Bukti Potong PPh.</p>
+      <p className="text-[12px] text-[#64748b]">Untuk membatalkan setoran, buka halaman pajaknya: PPh Final UMKM, PPh Badan, atau Bukti Potong PPh.</p>
     </FormSection>
   )
 }

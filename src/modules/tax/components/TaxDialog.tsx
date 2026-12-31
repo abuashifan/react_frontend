@@ -8,6 +8,9 @@ import { cn } from '@/lib/utils'
 /** Gaya isian uang di dialog modul Pajak. */
 export const amountClass = 'h-9 w-full rounded-md border border-input px-3 text-right text-[13px] tabular-nums'
 
+/** Gaya pilihan di dialog modul Pajak. */
+export const selectClass = 'h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 text-[13px] focus:outline-none focus:ring-2 focus:ring-ring'
+
 interface TaxDialogProps {
   title: string
   onClose: () => void

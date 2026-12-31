@@ -58,7 +58,7 @@ export function TaxFilingDialog({ item, unpaid, onClose }: TaxFilingDialogProps)
   }
 
   return (
-    <TaxDialog title={`${SPT_NAMES[item.type]} ${taskPeriod(item.period)}`} onClose={onClose} onSubmit={(event) => void submit(event)} isSubmitting={isSubmitting || remove.isPending} submitLabel="Simpan">
+    <TaxDialog title={`${SPT_NAMES[item.type]} ${taskPeriod(item)}`} onClose={onClose} onSubmit={(event) => void submit(event)} isSubmitting={isSubmitting || remove.isPending} submitLabel="Simpan">
       <p className="text-[13px] text-[#475569]">Finlite tidak mengirim laporan pajak. Laporkan dulu di Coretax, lalu tandai di sini.</p>
       {!item.filing && unpaid > 0 && (
         <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-800">

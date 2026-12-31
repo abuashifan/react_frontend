@@ -20,7 +20,7 @@ export function TaxReminderAlert() {
     >
       {items.slice(0, SHOWN).map((item) => (
         <li key={`${item.type}-${item.period}`} className="tabular-nums">
-          {taskLabel(item.type)} {taskPeriod(item.period)}, tenggat {formatDate(item.due_date)}{item.is_late && ' (sudah lewat)'}
+          {taskLabel(item.type)} {taskPeriod(item)}, tenggat {formatDate(item.due_date)}{item.is_late && ' (sudah lewat)'}
         </li>
       ))}
       {items.length > SHOWN && <li>dan {items.length - SHOWN} lainnya</li>}
