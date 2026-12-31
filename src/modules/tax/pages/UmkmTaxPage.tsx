@@ -5,21 +5,16 @@ import { Button } from '@/components/ui/button'
 import { usePermission } from '@/hooks/usePermission'
 import { useRecordTab } from '@/hooks/useRecordTab'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
+import { TaxCheckList } from '../components/TaxSteps'
 import { RevenueAccountsDialog, UmkmYearDialog } from '../components/UmkmYearDialog'
 import { UmkmProblemState } from '../components/UmkmProblemState'
 import { UmkmStatusBadge } from '../components/UmkmStatusBadge'
 import { useUmkmYear } from '../hooks/useUmkmTax'
 import { formatPeriod } from '../lib/taxFormat'
-import type { UmkmCheck, UmkmYear } from '../types/umkmTax.types'
+import type { UmkmYear } from '../types/umkmTax.types'
 
 const thisYear = new Date().getFullYear()
 const YEARS = Array.from({ length: 5 }, (_, index) => thisYear - index)
-
-const CHECK_LABELS: Record<UmkmCheck['level'], { label: string; className: string }> = {
-  warning: { label: 'Perhatian', className: 'text-red-700' },
-  check: { label: 'Perlu dicek', className: 'text-amber-700' },
-  info: { label: 'Info', className: 'text-[#5c9ead]' },
-}
 
 /** PPh final UMKM 0,5% setahun: omzet, pajak, dan setoran tiap bulan. */
 export default function UmkmTaxPage() {
@@ -103,14 +98,7 @@ function UmkmYearContent({ data }: { data: UmkmYear }) {
       </FormSection>
 
       <FormSection title="Syarat Memakai Skema Ini" columns={1}>
-        <ul className="space-y-3 text-[13px] text-[#24323a]">
-          {data.checks.map((check) => (
-            <li key={check.text}>
-              <span className={cn('font-semibold', CHECK_LABELS[check.level].className)}>{CHECK_LABELS[check.level].label}.</span> {check.text}
-              <span className="block text-[12px] text-[#64748b]">{check.source}</span>
-            </li>
-          ))}
-        </ul>
+        <TaxCheckList checks={data.checks} />
       </FormSection>
 
       <FormSection title="Omzet yang Dihitung" columns={1}>

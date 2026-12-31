@@ -44,7 +44,7 @@ export interface TaxRule {
   category: TaxRuleCategory
   name: string
   value: number
-  unit: 'percent' | 'amount' | 'factor' | 'years' | 'year' | 'day' | 'months'
+  unit: 'percent' | 'amount' | 'factor' | 'years' | 'life' | 'year' | 'day' | 'months'
   conditions: { entity_types?: TaxEntityType[]; construction_certificate?: string } | null
   effective_from: string
   source: string

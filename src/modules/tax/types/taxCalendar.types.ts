@@ -3,7 +3,7 @@ import type { TaxPayment } from './umkmTax.types'
 import type { WithholdingTaxType } from './withholding.types'
 
 export type TaxFilingKind = 'spt_unifikasi' | 'ppn' | 'spt_tahunan'
-export type TaxDepositType = 'pph_final_umkm' | WithholdingTaxType
+export type TaxDepositType = 'pph_final_umkm' | WithholdingTaxType | 'pph_25' | 'pph_29'
 export type TaxCalendarType = TaxDepositType | TaxFilingKind
 /** running = masanya belum selesai, calculate = perlu diposting dulu. */
 export type TaxCalendarStatus = 'running' | 'calculate' | 'pay' | 'report' | 'done'

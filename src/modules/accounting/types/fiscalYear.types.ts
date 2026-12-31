@@ -38,5 +38,6 @@ export interface FiscalYearClosingPreview {
     transferred_amount: number
     retained_earnings_account: { account_code: string | null; account_name: string | null }
     journal_count: number
+    warnings?: Record<string, string[]>
   }
 }

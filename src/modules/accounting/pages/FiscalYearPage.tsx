@@ -199,6 +199,7 @@ export default function FiscalYearPage() {
             {closingPreview.prior_years_profit_loss !== 0 && ` ${profitWord(closingPreview.prior_years_profit_loss)} tahun sebelumnya yang belum dipindahkan ${formatCurrency(Math.abs(closingPreview.prior_years_profit_loss))}.`}
             {closingPreview.transferred_amount !== 0 && ` ${profitWord(closingPreview.transferred_amount)} ${formatCurrency(Math.abs(closingPreview.transferred_amount))} akan dipindahkan ke akun ${[closingPreview.retained_earnings_account.account_code, closingPreview.retained_earnings_account.account_name].filter(Boolean).join(' ')}.`}
             {' '}Transaksi tahun ini tidak bisa diubah lagi setelah ditutup.
+            {Object.values(closingPreview.warnings ?? {}).flat().map((text) => <span key={text} className="mt-2 block font-medium text-amber-700">{text}</span>)}
           </span>
         )}
         confirmLabel="Ya, Tutup Tahun"
