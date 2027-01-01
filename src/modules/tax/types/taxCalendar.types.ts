@@ -2,8 +2,8 @@ import type { IncomeTaxScheme } from './tax.types'
 import type { TaxPayment } from './umkmTax.types'
 import type { WithholdingTaxType } from './withholding.types'
 
-export type TaxFilingKind = 'spt_unifikasi' | 'ppn' | 'spt_tahunan'
-export type TaxDepositType = 'pph_final_umkm' | WithholdingTaxType | 'pph_25' | 'pph_29'
+export type TaxFilingKind = 'spt_unifikasi' | 'spt_21' | 'ppn' | 'spt_tahunan'
+export type TaxDepositType = 'pph_final_umkm' | 'pph_21' | WithholdingTaxType | 'pph_25' | 'pph_29'
 export type TaxCalendarType = TaxDepositType | TaxFilingKind
 /** running = masanya belum selesai, calculate = perlu diposting dulu. */
 export type TaxCalendarStatus = 'running' | 'calculate' | 'pay' | 'report' | 'done'
@@ -44,6 +44,8 @@ export interface TaxCalendar {
   /** Tahun yang hari libur nasionalnya sudah tercatat. */
   holiday_years: number[]
   profile_complete: boolean
+  /** true = ada kewajiban PPh 21 yang tidak ditampilkan karena pengguna tidak berhak melihat gaji. */
+  payroll_hidden: boolean
   income_tax_scheme: IncomeTaxScheme | null
 }
 

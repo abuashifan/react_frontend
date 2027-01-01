@@ -217,6 +217,7 @@ export const MODULE_CONFIGS: ModuleConfig[] = [
       { id: 'tax-calendar', label: 'Kalender Pajak', icon: CalendarDays, path: '/tax/calendar', permission: 'tax.calendar.view' },
       { id: 'tax-umkm', label: 'PPh Final UMKM', icon: Receipt, path: '/tax/umkm', permission: 'tax.umkm.view' },
       { id: 'tax-corporate', label: 'PPh Badan', icon: Building, path: '/tax/corporate', permission: 'tax.corporate.view' },
+      { id: 'tax-payroll', label: 'PPh 21 Karyawan', icon: Users, path: '/tax/payroll', permission: 'tax.payroll.view' },
       { id: 'tax-withholding', label: 'Bukti Potong PPh', icon: Scissors, path: '/tax/withholding', permission: 'tax.withholding.view' },
       { id: 'tax-rules', label: 'Tarif Pajak', icon: Percent, path: '/tax/rules', permission: 'tax.profile.view' },
     ],
