@@ -36,7 +36,7 @@ export interface TaxProfileData {
   accounts: TaxAccount[]
 }
 
-export type TaxRuleCategory = 'pph_final_umkm' | 'pph_23' | 'pph_4_2' | 'pph_badan' | 'spt'
+export type TaxRuleCategory = 'pph_final_umkm' | 'pph_23' | 'pph_4_2' | 'pph_badan' | 'pph_21' | 'spt'
 
 export interface TaxRule {
   id: number

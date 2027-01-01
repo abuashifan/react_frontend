@@ -44,6 +44,7 @@ export type JournalSourceType =
   | 'pos_stock_count'
   | 'tax_umkm'
   | 'tax_corporate'
+  | 'tax_payroll'
   | 'tax_payment'
 
 /**
@@ -116,6 +117,7 @@ export const JOURNAL_SOURCE_TYPE_GROUPS: MultiSelectModalGroup<JournalSourceType
     options: [
       { value: 'tax_umkm', label: 'PPh Final UMKM' },
       { value: 'tax_corporate', label: 'PPh Badan' },
+      { value: 'tax_payroll', label: 'Gaji dan PPh 21' },
       { value: 'tax_payment', label: 'Setoran Pajak' },
     ],
   },

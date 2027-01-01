@@ -1,7 +1,5 @@
-import axios from 'axios'
+import { downloadApiFile } from '@/lib/downloadApiFile'
 import { http } from '@/services/http'
-import { useAuthStore } from '@/stores/useAuthStore'
-import { saveBlob } from '@/lib/downloadText'
 import type { ApiResponse } from '@/types/api.types'
 import type {
   CorporateEntryPayload, CorporateSettings, CorporateYear, FiscalAccountChoice, FiscalAssetChoice, FiscalLossPayload,
@@ -27,16 +25,5 @@ export const corporateTaxApi = {
   payInstallment: (period: string, payload: TaxPaymentPayload): YearResponse => http.post(`${BASE}/installments/${period}/payments`, payload),
   voidPayment: (paymentId: number, reason: string): YearResponse => http.post(`${BASE}/payments/${paymentId}/void`, { reason }),
 
-  /** Interceptor `http` mengubah semua respons menjadi JSON, jadi berkas diambil lewat axios langsung. */
-  async downloadWorksheet(year: number): Promise<void> {
-    const { token, activeCompanyId } = useAuthStore.getState()
-    const response = await axios.get<Blob>(`${import.meta.env.VITE_API_BASE_URL}/api${BASE}/${year}/export`, {
-      responseType: 'blob',
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(activeCompanyId ? { 'X-Company-ID': String(activeCompanyId) } : {}),
-      },
-    })
-    saveBlob(response.data, `kertas-kerja-pph-badan-${year}.xlsx`)
-  },
+  downloadWorksheet: (year: number) => downloadApiFile(`${BASE}/${year}/export`, `kertas-kerja-pph-badan-${year}.xlsx`),
 }

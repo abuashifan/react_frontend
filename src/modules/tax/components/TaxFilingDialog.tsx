@@ -11,7 +11,7 @@ import { taskPeriod } from '../lib/taxCalendar'
 import type { TaxCalendarItem, TaxFilingKind } from '../types/taxCalendar.types'
 import { TaxDialog, TaxField } from './TaxDialog'
 
-const SPT_NAMES: Record<TaxFilingKind, string> = { spt_unifikasi: 'SPT Masa PPh Unifikasi', ppn: 'SPT Masa PPN', spt_tahunan: 'SPT Tahunan PPh' }
+const SPT_NAMES: Record<TaxFilingKind, string> = { spt_unifikasi: 'SPT Masa PPh Unifikasi', spt_21: 'SPT Masa PPh 21', ppn: 'SPT Masa PPN', spt_tahunan: 'SPT Tahunan PPh' }
 
 const schema = z.object({
   filed_on: z.string().min(1, 'Tanggal wajib diisi.').refine((value) => value <= todayInputValue(), 'Tidak boleh lewat dari hari ini.'),

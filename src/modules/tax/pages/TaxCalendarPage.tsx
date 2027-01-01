@@ -12,6 +12,7 @@ import { TaxPaymentDialog } from '../components/TaxPaymentDialog'
 import { TaxPaymentList } from '../components/TaxPaymentList'
 import { useTaxCalendar, useTaxReminders } from '../hooks/useTaxCalendar'
 import { usePayCorporateYear, usePayInstallment } from '../hooks/useCorporateTax'
+import { usePayPayroll } from '../hooks/usePayrollTax'
 import { usePayUmkmMonth } from '../hooks/useUmkmTax'
 import { usePayWithholding } from '../hooks/useWithholding'
 import { DEPOSIT_LABELS, differenceText, isFiling, taskAmount, taskHint, taskLabel, taskPeriod, taskStatus } from '../lib/taxCalendar'
@@ -50,7 +51,7 @@ export default function TaxCalendarPage() {
           )}
           <FormSection title={`Kewajiban Pajak ${calendar.year}`} columns={1}>
             {calendar.items.length === 0
-              ? <EmptyState title="Belum ada kewajiban pajak" description="Terisi otomatis dari PPh final UMKM, PPh Badan, PPh yang kita potong, dan PPN perusahaan PKP." />
+              ? <EmptyState title="Belum ada kewajiban pajak" description="Terisi otomatis dari PPh final UMKM, PPh Badan, PPh 21 karyawan, PPh yang kita potong, dan PPN perusahaan PKP." />
               : <TaskTable items={[...calendar.items].reverse()} caption={`Kewajiban pajak ${calendar.year}`} />}
             <Notes calendar={calendar} />
           </FormSection>
@@ -74,12 +75,14 @@ function ProfileNotice() {
 function TaskTable({ items, caption }: { items: TaxCalendarItem[]; caption: string }) {
   const [selected, setSelected] = useState<TaxCalendarItem | null>(null)
   const close = () => setSelected(null)
-  // PPh yang belum disetor pada masa yang sama, untuk diingatkan sebelum menandai SPT Unifikasi.
+  // PPh yang belum disetor pada masa yang sama, untuk diingatkan sebelum menandai SPT-nya sudah lapor.
   const unpaid = (item: TaxCalendarItem) => (item.type === 'ppn'
     ? Math.max(0, item.amount ?? 0)
-    : item.type === 'spt_unifikasi'
-      ? items.filter((row) => row.period === item.period && (row.type === 'pph_23' || row.type === 'pph_4_2')).reduce((total, row) => total + (row.remaining ?? 0), 0)
-      : 0)
+    : item.type === 'spt_21'
+      ? items.find((row) => row.period === item.period && row.type === 'pph_21')?.remaining ?? 0
+      : item.type === 'spt_unifikasi'
+        ? items.filter((row) => row.period === item.period && (row.type === 'pph_23' || row.type === 'pph_4_2')).reduce((total, row) => total + (row.remaining ?? 0), 0)
+        : 0)
 
   return (
     <>
@@ -136,7 +139,7 @@ function TaskRow({ item, onSelect }: { item: TaxCalendarItem; onSelect: () => vo
 }
 
 const PAY_PERMISSIONS: Record<TaxDepositType, string> = {
-  pph_final_umkm: 'tax.umkm.approve', pph_23: 'tax.withholding.approve', pph_4_2: 'tax.withholding.approve', pph_25: 'tax.corporate.approve', pph_29: 'tax.corporate.approve',
+  pph_final_umkm: 'tax.umkm.approve', pph_21: 'tax.payroll.approve', pph_23: 'tax.withholding.approve', pph_4_2: 'tax.withholding.approve', pph_25: 'tax.corporate.approve', pph_29: 'tax.corporate.approve',
 }
 
 function TaskAction({ item, onSelect }: { item: TaxCalendarItem; onSelect: () => void }) {
@@ -153,6 +156,9 @@ function TaskAction({ item, onSelect }: { item: TaxCalendarItem; onSelect: () =>
   if (item.type === 'pph_29' && (item.status === 'calculate' || item.difference !== 0)) {
     return can('tax.corporate.view') ? button('Buka', () => openTab({ id: 'tax-tax-corporate', menuKey: 'tax-corporate', label: 'PPh Badan', module: 'tax', path: '/tax/corporate' })) : null
   }
+  if (item.type === 'pph_21' && (item.status === 'calculate' || item.difference !== 0)) {
+    return can('tax.payroll.view') ? button('Buka', () => openRecordTab({ label: `Gaji ${formatPeriod(item.period)}`, path: `/tax/payroll/${item.period}` })) : null
+  }
   if (item.status === 'pay') {
     return can(PAY_PERMISSIONS[item.type as TaxDepositType]) ? button('Catat Setoran', onSelect) : null
   }
@@ -164,10 +170,11 @@ function TaskAction({ item, onSelect }: { item: TaxCalendarItem; onSelect: () =>
 /** Setoran dicatat di tempat yang sama dengan halaman asalnya, jadi angkanya tidak bisa berbeda. */
 function DepositDialog({ item, onClose }: { item: TaxCalendarItem; onClose: () => void }) {
   const payUmkm = usePayUmkmMonth(item.period)
+  const payPayroll = usePayPayroll(item.period)
   const payWithheld = usePayWithholding(item.period, item.type === 'pph_4_2' ? 'pph_4_2' : 'pph_23')
   const payInstallment = usePayInstallment(item.period)
   const payCorporate = usePayCorporateYear(Number(item.period.slice(0, 4)))
-  const pay = { pph_final_umkm: payUmkm, pph_23: payWithheld, pph_4_2: payWithheld, pph_25: payInstallment, pph_29: payCorporate }[item.type as TaxDepositType]
+  const pay = { pph_final_umkm: payUmkm, pph_21: payPayroll, pph_23: payWithheld, pph_4_2: payWithheld, pph_25: payInstallment, pph_29: payCorporate }[item.type as TaxDepositType]
   return (
     <TaxPaymentDialog
       title={`Catat Setoran ${DEPOSIT_LABELS[item.type as TaxDepositType]} ${taskPeriod(item)}`}
@@ -190,7 +197,7 @@ function Notes({ calendar }: { calendar: TaxCalendar }) {
       </li>
       <li>Masa pajak sebelum {formatPeriod(calendar.tracked_from)} tidak diingatkan, karena Finlite tidak tahu apakah sudah dilaporkan sebelum Profil Pajak dibuat.</li>
       <li>
-        Belum dihitung di sini: PPh 21 karyawan, PPh 22, dan PPh 26.
+        Belum dihitung di sini: PPh 22 dan PPh 26.{calendar.payroll_hidden && ' PPh 21 karyawan tidak ditampilkan karena Anda tidak punya izin melihat gaji.'}
         {calendar.income_tax_scheme === 'general' && ' Angsuran PPh 25 tampil setelah besarnya diketahui di halaman PPh Badan.'}
       </li>
     </ul>
@@ -207,7 +214,7 @@ function Payments({ calendar }: { calendar: TaxCalendar }) {
           <TaxPaymentList payments={calendar.payments.filter((payment) => payment.tax_type === type).map((payment) => ({ ...payment, label: taskPeriod({ type, period: payment.period }) }))} />
         </div>
       ))}
-      <p className="text-[12px] text-[#64748b]">Untuk membatalkan setoran, buka halaman pajaknya: PPh Final UMKM, PPh Badan, atau Bukti Potong PPh.</p>
+      <p className="text-[12px] text-[#64748b]">Untuk membatalkan setoran, buka halaman pajaknya: PPh Final UMKM, PPh Badan, PPh 21, atau Bukti Potong PPh.</p>
     </FormSection>
   )
 }

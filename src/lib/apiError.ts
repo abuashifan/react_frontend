@@ -175,6 +175,13 @@ export function getBulkFailureDetail(results: PromiseSettledResult<unknown>[]): 
   return getApiErrorMessage(firstRejected.reason, '')
 }
 
+/** Semua pesan untuk satu field, mis. daftar baris berkas Excel yang salah. */
+export function getApiFieldMessages(error: unknown, field: string): string[] {
+  const apiError = apiErrorFrom(error)
+  const messages = isRecord(apiError?.errors) ? apiError.errors[field] : undefined
+  return Array.isArray(messages) ? messages.filter((item): item is string => typeof item === 'string' && item.trim() !== '') : []
+}
+
 export function getApiValidationErrors(error: unknown): ValidationErrorMap {
   const apiError = apiErrorFrom(error)
   if (!isRecord(apiError?.errors)) return {}
