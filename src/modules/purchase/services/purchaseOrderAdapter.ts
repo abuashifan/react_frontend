@@ -59,6 +59,7 @@ export function fromPurchaseOrderResponse(raw: RawPurchaseOrder): PurchaseOrder 
 }
 
 interface PurchaseOrderLineInput {
+  id?: number
   product_id: number | null
   description: string
   quantity: number
@@ -70,6 +71,7 @@ interface PurchaseOrderLineInput {
 
 function toLinePayload(line: PurchaseOrderLineInput): PurchaseOrderLinePayload {
   return {
+    id: line.id,
     product_id: line.product_id,
     description: line.description,
     quantity: line.quantity,

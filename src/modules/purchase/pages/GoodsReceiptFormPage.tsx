@@ -43,6 +43,8 @@ import { DocumentPrintDialog } from '@/components/shared/print/DocumentPrintDial
 import { goodsReceiptPrint } from '../print/purchasePrint'
 
 interface EditableLine {
+  /** Baris yang sudah tersimpan; server memakainya untuk mempertahankan tautan ke dokumen asal. */
+  id?: number
   product_id: number | null
   product?: { id: number; code: string; name: string } | null
   description: string
@@ -111,6 +113,7 @@ function GoodsReceiptFormPageContent() {
     if (gr) {
       reset({ vendor_id: gr.vendor_id, date: toDateInputValue(gr.date), warehouse_id: gr.warehouse_id, notes: gr.notes ?? '' })
       setLines(gr.lines.map((l) => ({
+        id: l.id,
         product_id: l.product_id,
         product: l.product ?? null,
         description: l.description,

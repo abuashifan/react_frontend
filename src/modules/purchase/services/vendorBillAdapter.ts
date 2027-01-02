@@ -84,6 +84,7 @@ export function fromVendorBillResponse(raw: RawVendorBill): VendorBill {
 function toLinePayload(line: VendorBillLineInput): VendorBillLinePayload {
   const isFixedAsset = line.line_classification === 'fixed_asset'
   return {
+    id: line.id,
     line_classification: line.line_classification,
     product_id: isFixedAsset ? null : line.product_id,
     fixed_asset_category_id: isFixedAsset ? line.fixed_asset_category_id : null,

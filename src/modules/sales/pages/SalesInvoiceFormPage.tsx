@@ -51,6 +51,8 @@ import { DocumentPrintDialog } from '@/components/shared/print/DocumentPrintDial
 import { salesInvoicePrint } from '../print/salesPrint'
 
 interface EditableLine {
+  /** Baris yang sudah tersimpan; server memakainya untuk mempertahankan tautan ke dokumen asal. */
+  id?: number
   product_id: number | null
   product?: { id: number; code: string; name: string } | null
   description: string
@@ -156,6 +158,7 @@ function SalesInvoiceFormPageContent() {
       })
       const timer = window.setTimeout(() => {
         setLines(invoice.lines.map((l) => ({
+          id: l.id,
           product_id: l.product_id,
           product: l.product,
           description: l.description,
@@ -190,6 +193,7 @@ function SalesInvoiceFormPageContent() {
         notes: invoice.notes ?? '', ...documentTaxValues(invoice), untaxed_reason: invoice.untaxed_reason ?? '',
       })
       setLines(invoice.lines.map((l) => ({
+        id: l.id,
         product_id: l.product_id,
         description: l.description,
         quantity: l.quantity,

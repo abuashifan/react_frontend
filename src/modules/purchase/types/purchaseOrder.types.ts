@@ -107,6 +107,8 @@ export interface PurchaseOrderListParams {
 }
 
 export interface PurchaseOrderLinePayload {
+  /** Baris lama, supaya tautannya ke dokumen asal tidak hilang. */
+  id?: number
   product_id?: number | null
   description: string
   quantity: number

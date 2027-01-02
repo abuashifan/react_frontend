@@ -58,6 +58,8 @@ import { DocumentPrintDialog } from '@/components/shared/print/DocumentPrintDial
 import { vendorBillPrint } from '../print/purchasePrint'
 
 interface EditableLine {
+  /** Baris yang sudah tersimpan; server memakainya untuk mempertahankan tautan ke dokumen asal. */
+  id?: number
   product_id: number | null
   product?: { id: number; code: string; name: string } | null
   line_classification: VendorBillLineClassification
@@ -162,6 +164,7 @@ function VendorBillFormPageContent() {
       })
       const timer = window.setTimeout(() => {
         setLines(bill.lines.map((l) => ({
+          id: l.id,
           product_id: l.product_id,
           product: l.product ?? null,
           line_classification: l.line_classification ?? 'inventory',
@@ -201,6 +204,7 @@ function VendorBillFormPageContent() {
         notes: bill.notes ?? '', ...documentTaxValues(bill),
       })
       setLines(bill.lines.map((l) => ({
+        id: l.id,
         product_id: l.product_id,
         product: l.product ?? null,
         line_classification: l.line_classification ?? 'inventory',

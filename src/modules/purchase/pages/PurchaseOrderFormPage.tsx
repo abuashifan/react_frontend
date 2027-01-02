@@ -43,6 +43,8 @@ import { DocumentPrintDialog } from '@/components/shared/print/DocumentPrintDial
 import { purchaseOrderPrint } from '../print/purchasePrint'
 
 interface EditableLine {
+  /** Baris yang sudah tersimpan; server memakainya untuk mempertahankan tautan ke dokumen asal. */
+  id?: number
   product_id: number | null
   product?: { id: number; code: string; name: string } | null
   description: string
@@ -141,6 +143,7 @@ function PurchaseOrderFormPageContent() {
     if (po) {
       reset({ vendor_id: po.vendor_id, date: toDateInputValue(po.date), payment_term_id: po.payment_term_id, expected_delivery_date: toDateInputValue(po.expected_delivery_date), notes: po.notes ?? '', ...documentTaxValues(po) })
       setLines(po.lines.map((l) => ({
+        id: l.id,
         product_id: l.product_id,
         product: l.product ?? null,
         description: l.description,

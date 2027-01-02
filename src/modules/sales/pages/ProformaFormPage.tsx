@@ -40,6 +40,8 @@ import { DocumentPrintDialog } from '@/components/shared/print/DocumentPrintDial
 import { proformaPrint } from '../print/salesPrint'
 
 interface EditableLine {
+  /** Baris yang sudah tersimpan; server memakainya untuk mempertahankan tautan ke dokumen asal. */
+  id?: number
   product_id: number | null
   product?: { id: number; code: string; name: string } | null
   description: string
@@ -118,6 +120,7 @@ function ProformaFormPageContent() {
         notes: proforma.notes ?? '', ...documentTaxValues(proforma),
       })
       setLines(proforma.lines.map((l) => ({
+        id: l.id,
         product_id: l.product_id,
         product: l.product,
         description: l.description,
