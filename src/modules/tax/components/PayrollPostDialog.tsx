@@ -66,7 +66,7 @@ export function PayrollPostDialog({ month, onClose }: { month: PayrollMonth; onC
               <option value="payable">Dicatat sebagai utang, dibayar nanti</option>
             </select>
           </TaxField>
-          <TaxField id="payroll-credit-account" label={source === 'cash' ? 'Dibayar dari' : 'Akun utang gaji'} hint={source === 'payable' ? 'Saat dibayar, catat di Pengeluaran Kas dengan akun utang ini.' : undefined}>
+          <TaxField id="payroll-credit-account" label={source === 'cash' ? 'Dibayar dari' : 'Akun utang gaji'} hint={source === 'payable' ? 'Saat dibayar, catat di Pembayaran Lainnya dengan akun utang ini.' : undefined}>
             <Controller control={control} name="credit_account_id" render={({ field }) => (
               <SearchableSelect
                 key={source}

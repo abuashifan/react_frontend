@@ -8,17 +8,18 @@ import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { TaxCheckList } from '../components/TaxSteps'
 import { RevenueAccountsDialog, UmkmYearDialog } from '../components/UmkmYearDialog'
 import { UmkmProblemState } from '../components/UmkmProblemState'
+import { UmkmSettledDialog } from '../components/UmkmSettledDialog'
 import { UmkmStatusBadge } from '../components/UmkmStatusBadge'
+import { TaxYearSelect } from '../components/TaxYearSelect'
+import { settledGapText } from '../components/umkmLabels'
 import { useUmkmYear } from '../hooks/useUmkmTax'
+import { useTaxYear } from '../hooks/useTaxYear'
 import { formatPeriod } from '../lib/taxFormat'
 import type { UmkmYear } from '../types/umkmTax.types'
 
-const thisYear = new Date().getFullYear()
-const YEARS = Array.from({ length: 5 }, (_, index) => thisYear - index)
-
 /** PPh final UMKM 0,5% setahun: omzet, pajak, dan setoran tiap bulan. */
 export default function UmkmTaxPage() {
-  const [year, setYear] = useState(thisYear)
+  const { year, setYear } = useTaxYear()
   const { data, isLoading, isError } = useUmkmYear(year)
   const result = data?.data
 
@@ -26,11 +27,7 @@ export default function UmkmTaxPage() {
     <WorkspaceLayout
       title="PPh Final UMKM"
       breadcrumb={[{ label: 'Pajak' }, { label: 'PPh Final UMKM' }]}
-      action={(
-        <select aria-label="Tahun pajak" value={year} onChange={(event) => setYear(Number(event.target.value))} className="h-9 rounded-md border border-input bg-background px-3 text-[13px] tabular-nums focus:outline-none focus:ring-2 focus:ring-ring">
-          {YEARS.map((value) => <option key={value} value={value}>Tahun {value}</option>)}
-        </select>
-      )}
+      action={<TaxYearSelect year={year} onChange={setYear} />}
     >
       {isLoading && <div className="flex h-32 items-center justify-center text-[13px] text-[#64748b]">Memuat...</div>}
       {isError && <div className="rounded-lg border border-[#d9e2e5] bg-white p-5 text-[13px] text-red-500">Gagal memuat PPh final UMKM. Muat ulang halaman.</div>}
@@ -42,7 +39,10 @@ export default function UmkmTaxPage() {
 function UmkmYearContent({ data }: { data: UmkmYear }) {
   const { can } = usePermission()
   const { openRecordTab } = useRecordTab()
-  const [dialog, setDialog] = useState<'year' | 'accounts' | null>(null)
+  const [dialog, setDialog] = useState<'year' | 'accounts' | 'settled' | null>(null)
+  // Yang menunggu diposting, dan yang sudah ditandai dibayar sebelumnya.
+  const settleable = data.months.filter((month) => month.status === 'ready' || month.status === 'settled')
+  const gaps = data.months.flatMap((month) => { const text = settledGapText(month); return text ? [{ period: month.period, text }] : [] })
   const guesses = data.accounts.filter((account) => account.is_guess).length
 
   return (
@@ -95,6 +95,15 @@ function UmkmYearContent({ data }: { data: UmkmYear }) {
         <p className="text-[12px] text-[#64748b]">
           Omzet dihitung dari tanggal faktur, bukan tanggal uang diterima. Batas setor yang jatuh di Sabtu, Minggu, libur nasional, dan cuti bersama yang tercatat di Finlite sudah digeser ke hari kerja berikutnya.
         </p>
+        {gaps.map((gap) => (
+          <p key={gap.period} className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-[12px] text-amber-800"><span className="font-semibold">{formatPeriod(gap.period)}.</span> {gap.text}</p>
+        ))}
+        {settleable.length > 0 && can('tax.umkm.approve') && (
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[12px] text-[#64748b]">Ada bulan yang sudah dibayar dan dicatat sebelum memakai menu Pajak? Tandai saja, jangan diposting lagi.</p>
+            <Button type="button" variant="outline" className="h-9 shrink-0 text-[13px]" onClick={() => setDialog('settled')}>Sudah Dibayar Sebelumnya</Button>
+          </div>
+        )}
       </FormSection>
 
       <FormSection title="Syarat Memakai Skema Ini" columns={1}>
@@ -129,6 +138,7 @@ function UmkmYearContent({ data }: { data: UmkmYear }) {
       </FormSection>
 
       {dialog === 'year' && <UmkmYearDialog data={data} onClose={() => setDialog(null)} />}
+      {dialog === 'settled' && <UmkmSettledDialog year={data.year} months={settleable} onClose={() => setDialog(null)} />}
       {dialog === 'accounts' && <RevenueAccountsDialog data={data} onClose={() => setDialog(null)} />}
     </div>
   )

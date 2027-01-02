@@ -10,21 +10,20 @@ import { cn, formatDate } from '@/lib/utils'
 import { TaxFilingDialog } from '../components/TaxFilingDialog'
 import { TaxPaymentDialog } from '../components/TaxPaymentDialog'
 import { TaxPaymentList } from '../components/TaxPaymentList'
+import { TaxYearSelect } from '../components/TaxYearSelect'
 import { useTaxCalendar, useTaxReminders } from '../hooks/useTaxCalendar'
 import { usePayCorporateYear, usePayInstallment } from '../hooks/useCorporateTax'
 import { usePayPayroll } from '../hooks/usePayrollTax'
 import { usePayUmkmMonth } from '../hooks/useUmkmTax'
 import { usePayWithholding } from '../hooks/useWithholding'
+import { useTaxYear } from '../hooks/useTaxYear'
 import { DEPOSIT_LABELS, differenceText, isFiling, taskAmount, taskHint, taskLabel, taskPeriod, taskStatus } from '../lib/taxCalendar'
 import { formatPeriod } from '../lib/taxFormat'
 import type { TaxCalendar, TaxCalendarItem, TaxDepositType } from '../types/taxCalendar.types'
 
-const thisYear = new Date().getFullYear()
-const YEARS = Array.from({ length: 5 }, (_, index) => thisYear - index)
-
 /** Kalender Pajak: yang harus disetor dan dilaporkan, dengan tenggat dan statusnya. */
 export default function TaxCalendarPage() {
-  const [year, setYear] = useState(thisYear)
+  const { year, setYear } = useTaxYear()
   const { data, isLoading, isError } = useTaxCalendar(year)
   const reminders = useTaxReminders().data?.data ?? []
   const calendar = data?.data
@@ -33,11 +32,7 @@ export default function TaxCalendarPage() {
     <WorkspaceLayout
       title="Kalender Pajak"
       breadcrumb={[{ label: 'Pajak' }, { label: 'Kalender Pajak' }]}
-      action={(
-        <select aria-label="Tahun pajak" value={year} onChange={(event) => setYear(Number(event.target.value))} className="h-9 rounded-md border border-input bg-background px-3 text-[13px] tabular-nums focus:outline-none focus:ring-2 focus:ring-ring">
-          {YEARS.map((value) => <option key={value} value={value}>Tahun {value}</option>)}
-        </select>
-      )}
+      action={<TaxYearSelect year={year} onChange={setYear} />}
     >
       {isLoading && <div className="flex h-32 items-center justify-center text-[13px] text-[#64748b]">Memuat...</div>}
       {isError && <div className="rounded-lg border border-[#d9e2e5] bg-white p-5 text-[13px] text-red-500">Gagal memuat kalender pajak. Muat ulang halaman.</div>}

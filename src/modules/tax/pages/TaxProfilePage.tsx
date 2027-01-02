@@ -1,7 +1,6 @@
 import { useForm, useWatch } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { EmptyState } from '@/components/shared/feedback/EmptyState'
 import { FieldError } from '@/components/shared/form/FieldError'
 import { FormSection } from '@/components/shared/form/FormSection'
 import { WorkspaceLayout } from '@/components/shared/layout/WorkspaceLayout'
@@ -12,9 +11,10 @@ import { usePermission } from '@/hooks/usePermission'
 import { useToast } from '@/hooks/useToast'
 import { applyApiValidationErrors, getApiErrorMessage } from '@/lib/apiError'
 import { cn, fieldErrorClass, formatDate } from '@/lib/utils'
+import { TaxAddonInactive, TaxAddonStatus } from '../components/TaxAddonState'
 import { useTaxProfile, useTaxRules, useUpdateTaxProfile } from '../hooks/useTaxProfile'
 import { taxProfileSchema, type TaxProfileFormValues } from '../schemas/taxProfileSchema'
-import type { TaxAddon, TaxEntityType, TaxProfileData } from '../types/tax.types'
+import type { TaxEntityType, TaxProfileData } from '../types/tax.types'
 
 const ENTITY_LABELS: Record<TaxEntityType, string> = {
   individual: 'Orang pribadi (usaha perorangan)',
@@ -36,34 +36,6 @@ const TEXT_FIELDS: { name: 'registered_year' | 'nitku' | 'signer_name' | 'signer
   { name: 'signer_tax_number', label: 'NPWP/NIK Penanda Tangan', numeric: true },
 ]
 
-function ContactButton({ addon, label }: { addon: TaxAddon; label: string }) {
-  if (!addon.contact_url) return <span className="text-[13px] text-[#64748b]">Hubungi penyedia aplikasi.</span>
-  return (
-    <Button asChild className="h-9 bg-[#5c9ead] px-5 text-[13px] hover:bg-[#4a8a9b]">
-      <a href={addon.contact_url} target="_blank" rel="noreferrer">{label}</a>
-    </Button>
-  )
-}
-
-function AddonStatus({ addon }: { addon: TaxAddon }) {
-  if (addon.active) {
-    const text = addon.state === 'grace'
-      ? `Masa langganan berakhir ${formatDate(addon.ends_at)}. Perpanjang supaya tetap bisa mengisi.`
-      : `${addon.is_trial ? 'Masa coba' : 'Aktif'} sampai ${formatDate(addon.ends_at)}.`
-    return (
-      <div className={cn('rounded-md border px-4 py-3 text-[12px]', addon.state === 'grace' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-[#d9e2e5] bg-white text-[#64748b]')}>
-        <span className="font-semibold">Add-on Pajak.</span> {text}
-      </div>
-    )
-  }
-  return (
-    <div className="flex flex-col gap-3 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-[12px] text-amber-800 sm:flex-row sm:items-center sm:justify-between">
-      <span>Langganan add-on Pajak sudah berakhir. Data tetap bisa dibaca, tetapi tidak bisa diubah.</span>
-      <ContactButton addon={addon} label="Perpanjang" />
-    </div>
-  )
-}
-
 /** Profil pajak perusahaan. Sebelum add-on dibeli, isinya layar untuk mengaktifkan. */
 export default function TaxProfilePage() {
   const { data, isLoading, isError } = useTaxProfile()
@@ -74,16 +46,10 @@ export default function TaxProfilePage() {
       {isLoading && <div className="flex h-32 items-center justify-center text-[13px] text-[#64748b]">Memuat...</div>}
       {isError && <div className="rounded-lg border border-[#d9e2e5] bg-white p-5 text-[13px] text-red-500">Gagal memuat profil pajak. Muat ulang halaman.</div>}
       {data && addon && (addon.state === 'none' && !addon.active ? (
-        <div className="rounded-lg border border-[#d9e2e5] bg-white">
-          <EmptyState
-            title="Add-on Pajak belum aktif"
-            description="Add-on ini untuk pajak penghasilan usaha. PPN sudah termasuk di aplikasi dan tidak memerlukannya."
-            action={<ContactButton addon={addon} label="Aktifkan Add-on" />}
-          />
-        </div>
+        <TaxAddonInactive addon={addon} />
       ) : (
         <div className="space-y-4">
-          <AddonStatus addon={addon} />
+          <TaxAddonStatus addon={addon} />
           <TaxProfileForm data={data.data} />
           <TaxAccounts data={data.data} />
         </div>

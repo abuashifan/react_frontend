@@ -13,14 +13,14 @@ import { CoretaxExportDialog } from '../components/CoretaxExportDialog'
 import { TaxPaymentDialog } from '../components/TaxPaymentDialog'
 import { TaxPaymentList, VoidTaxPaymentDialog } from '../components/TaxPaymentList'
 import { WithholdingProofDialog } from '../components/WithholdingProofDialog'
+import { TaxYearSelect } from '../components/TaxYearSelect'
 import { usePayWithholding, useVoidWithholdingPayment, useWithholdingYear } from '../hooks/useWithholding'
+import { useTaxYear } from '../hooks/useTaxYear'
 import { formatPeriod } from '../lib/taxFormat'
 import { WITHHOLDING_LABELS } from '../lib/withholding'
 import type { TaxPayment } from '../types/umkmTax.types'
 import type { WithholdingObligation, WithholdingSlip, WithholdingYear } from '../types/withholding.types'
 
-const thisYear = new Date().getFullYear()
-const YEARS = Array.from({ length: 5 }, (_, index) => thisYear - index)
 const TABS = [{ key: 'made', label: 'Kita Memotong' }, { key: 'received', label: 'Dipotong Pelanggan' }] as const
 type TabKey = (typeof TABS)[number]['key']
 
@@ -28,7 +28,7 @@ const HEAD = 'border-b border-[#d9e2e5] text-left text-[11px] uppercase tracking
 
 /** Bukti potong PPh 23 dan 4(2): yang kita potong dan harus disetor, dan yang dipotong pelanggan. */
 export default function WithholdingPage() {
-  const [year, setYear] = useState(thisYear)
+  const { year, setYear } = useTaxYear()
   const [tab, setTab] = useState<TabKey>('made')
   const { data, isLoading, isError } = useWithholdingYear(year)
   const result = data?.data
@@ -37,11 +37,7 @@ export default function WithholdingPage() {
     <WorkspaceLayout
       title="Bukti Potong PPh"
       breadcrumb={[{ label: 'Pajak' }, { label: 'Bukti Potong PPh' }]}
-      action={(
-        <select aria-label="Tahun pajak" value={year} onChange={(event) => setYear(Number(event.target.value))} className="h-9 rounded-md border border-input bg-background px-3 text-[13px] tabular-nums focus:outline-none focus:ring-2 focus:ring-ring">
-          {YEARS.map((value) => <option key={value} value={value}>Tahun {value}</option>)}
-        </select>
-      )}
+      action={<TaxYearSelect year={year} onChange={setYear} />}
     >
       <div className="space-y-4">
         <div role="tablist" aria-label="Arah pemotongan" className="flex flex-wrap gap-2">

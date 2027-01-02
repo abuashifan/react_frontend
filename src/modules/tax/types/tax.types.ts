@@ -36,6 +36,15 @@ export interface TaxProfileData {
   accounts: TaxAccount[]
 }
 
+/** done = beres, todo = harus dikerjakan, check = hanya bila memang ada, info = tidak perlu dikerjakan di sini. */
+export type TaxSetupStatus = 'done' | 'todo' | 'check' | 'info'
+
+export interface TaxSetupGuide {
+  year: number
+  income_tax_scheme: IncomeTaxScheme | null
+  steps: { key: string; title: string; status: TaxSetupStatus; text: string }[]
+}
+
 export type TaxRuleCategory = 'pph_final_umkm' | 'pph_23' | 'pph_4_2' | 'pph_badan' | 'pph_21' | 'spt'
 
 export interface TaxRule {

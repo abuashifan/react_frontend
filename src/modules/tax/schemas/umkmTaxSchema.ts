@@ -24,3 +24,9 @@ export const revenueAccountsSchema = z.object({
   })),
 })
 export type RevenueAccountsFormValues = z.infer<typeof revenueAccountsSchema>
+
+export const umkmSettledSchema = z.object({
+  months: z.array(z.object({ period: z.string(), checked: z.boolean(), amount, note: z.string().max(200, 'Maksimal 200 huruf.') })
+    .refine((month) => !month.checked || month.amount > 0, { path: ['amount'], message: 'Isi jumlah yang dibayar.' })),
+})
+export type UmkmSettledFormValues = z.infer<typeof umkmSettledSchema>

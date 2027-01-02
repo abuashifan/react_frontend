@@ -29,7 +29,7 @@ export const STATUS_LABELS: Record<PayrollStatus, { label: string; className: st
 
 export const JOURNAL_LABELS: Record<PayrollJournalMode, { label: string; hint: string }> = {
   full: { label: 'Gaji dan PPh 21', hint: 'Pilih ini bila gaji bulan ini belum dicatat di mana pun. Finlite mencatat beban gaji, utang PPh 21, potongan, dan uang yang dibayarkan.' },
-  tax_only: { label: 'PPh 21 saja', hint: 'Pilih ini bila gaji bersih yang dibayarkan sudah dicatat sendiri, misalnya lewat Pengeluaran Kas. Finlite hanya menambah beban dan utang PPh 21.' },
+  tax_only: { label: 'PPh 21 saja', hint: 'Pilih ini bila gaji bersih yang dibayarkan sudah dicatat sendiri, misalnya lewat Pembayaran Lainnya. Finlite hanya menambah beban dan utang PPh 21.' },
   none: { label: 'Tanpa jurnal', hint: 'Pilih ini bila gaji, potongan, dan utang PPh 21 sudah dijurnal sendiri. Finlite hanya menghitung dan mengingatkan.' },
 }
 

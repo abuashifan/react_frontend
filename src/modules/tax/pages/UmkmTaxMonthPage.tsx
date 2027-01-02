@@ -15,12 +15,14 @@ import { TurnoverBreakdownList } from '../components/TurnoverBreakdownList'
 import { UmkmCalculationSteps } from '../components/UmkmCalculationSteps'
 import { UmkmAdjustmentDialog, UmkmPaymentDialog } from '../components/UmkmMonthDialogs'
 import { UmkmProblemState } from '../components/UmkmProblemState'
+import { UmkmSettledDialog } from '../components/UmkmSettledDialog'
 import { UmkmStatusBadge } from '../components/UmkmStatusBadge'
+import { settledGapText } from '../components/umkmLabels'
 import { usePostUmkmMonth, useRecalculateUmkmMonth, useUmkmMonth, useVoidUmkmMonth, useVoidUmkmPayment } from '../hooks/useUmkmTax'
 import { formatPeriod } from '../lib/taxFormat'
 import type { TaxPayment, UmkmMonth } from '../types/umkmTax.types'
 
-type OpenDialog = 'adjust' | 'post' | 'recalculate' | 'void' | 'pay' | TaxPayment | null
+type OpenDialog = 'adjust' | 'post' | 'recalculate' | 'void' | 'pay' | 'settled' | TaxPayment | null
 
 /** Satu bulan PPh final UMKM: asal angka, transaksi yang dihitung, posting, dan setorannya. */
 export default function UmkmTaxMonthPage() {
@@ -49,6 +51,7 @@ function UmkmMonthContent({ month }: { month: UmkmMonth }) {
 
   const canApprove = can('tax.umkm.approve')
   const posted = month.posted_due !== null
+  const gapText = settledGapText(month)
   const monthName = formatPeriod(month.period)
   const payment = typeof dialog === 'object' ? dialog : null
 
@@ -76,6 +79,7 @@ function UmkmMonthContent({ month }: { month: UmkmMonth }) {
           <div className="flex flex-wrap gap-2 lg:justify-end">
             {canApprove && month.status === 'ready' && <Button type="button" className="h-9 text-[13px]" onClick={() => setDialog('post')}>Posting PPh</Button>}
             {canApprove && month.remaining > 0 && <Button type="button" className="h-9 text-[13px]" onClick={() => setDialog('pay')}>Catat Setoran</Button>}
+            {canApprove && (month.status === 'ready' || month.status === 'settled') && <Button type="button" variant="outline" className="h-9 text-[13px]" onClick={() => setDialog('settled')}>{month.status === 'settled' ? 'Ubah Tanda Dibayar' : 'Sudah Dibayar Sebelumnya'}</Button>}
             {can('tax.umkm.edit') && <Button type="button" variant="outline" className="h-9 text-[13px]" onClick={() => setDialog('adjust')}>Isian Tambahan</Button>}
             {month.journal_entry_id !== null && can('accounting.journals.view') && <Button type="button" variant="outline" className="h-9 text-[13px]" onClick={() => openJournal(month.journal_entry_id!)}>Lihat Jurnal</Button>}
             {canApprove && posted && month.payments.length === 0 && <Button type="button" variant="outline" className="h-9 text-[13px] text-red-600" onClick={() => setDialog('void')}>Batalkan Posting</Button>}
@@ -89,6 +93,7 @@ function UmkmMonthContent({ month }: { month: UmkmMonth }) {
             {canApprove && <Button type="button" className="h-9 shrink-0 text-[13px]" onClick={() => setDialog('recalculate')}>Hitung Ulang</Button>}
           </div>
         )}
+        {gapText && <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-[12px] text-amber-800">{gapText}</p>}
         {month.notes.map((note) => (
           <p key={note.key} className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-[12px] text-amber-800">{note.text}</p>
         ))}
@@ -113,6 +118,7 @@ function UmkmMonthContent({ month }: { month: UmkmMonth }) {
       )}
 
       {dialog === 'adjust' && <UmkmAdjustmentDialog month={month} onClose={() => setDialog(null)} />}
+      {dialog === 'settled' && <UmkmSettledDialog year={Number(month.period.slice(0, 4))} months={[month]} preselected onClose={() => setDialog(null)} />}
       {dialog === 'pay' && <UmkmPaymentDialog month={month} onClose={() => setDialog(null)} />}
       <ConfirmDialog
         isOpen={dialog === 'post'}
@@ -158,6 +164,7 @@ function StatusText({ month }: { month: UmkmMonth }) {
       case 'nil': return month.turnover > 0
         ? 'Tidak ada yang perlu disetor. Omzet bulan ini tetap ikut dihitung untuk batas setahun dan laporan tahunan.'
         : 'Tidak ada omzet di bulan ini.'
+      case 'settled': return `Sudah dibayar ${formatCurrency(month.paid)} sebelum memakai menu Pajak${month.settled_note ? ` (${month.settled_note})` : ''}. Finlite tidak membuat jurnal untuk bulan ini.`
       case 'paid': return month.overpaid > 0 ? `Setoran lebih ${formatCurrency(month.overpaid)} dari yang diposting. Tanyakan ke konsultan pajak cara memakainya.` : 'Sudah disetor semua.'
       default: return `Setor paling lambat ${formatDate(month.due_date, 'long')}.${month.paid > 0 ? ` Sudah disetor ${formatCurrency(month.paid)}, sisa ${formatCurrency(month.remaining)}.` : ''}`
     }

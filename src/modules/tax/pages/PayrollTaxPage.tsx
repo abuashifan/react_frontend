@@ -7,20 +7,22 @@ import { useToast } from '@/hooks/useToast'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { PayrollEmployeeTable } from '../components/PayrollEmployeeTable'
 import { PayrollStatusBadge } from '../components/PayrollStatusBadge'
+import { TaxYearSelect } from '../components/TaxYearSelect'
 import { usePayrollYear } from '../hooks/usePayrollTax'
+import { useTaxYear } from '../hooks/useTaxYear'
 import { formatPeriod } from '../lib/taxFormat'
 import { payrollTaxApi } from '../services/payrollTaxApi'
 import type { PayrollYear } from '../types/payrollTax.types'
 
-const thisYear = new Date().getFullYear()
 /** Cara hitung PPh 21 yang sekarang berlaku sejak 2024. */
-const YEARS = Array.from({ length: 5 }, (_, index) => thisYear - index).filter((year) => year >= 2024)
+const FIRST_YEAR = 2024
 const TABS = [{ key: 'months', label: 'Gaji per Bulan' }, { key: 'employees', label: 'Karyawan' }] as const
 type TabKey = (typeof TABS)[number]['key']
 
 /** PPh 21 karyawan: gaji dan pajak tiap bulan, serta daftar orang yang digaji. */
 export default function PayrollTaxPage() {
-  const [year, setYear] = useState(thisYear)
+  const { year: chosenYear, setYear } = useTaxYear()
+  const year = Math.max(FIRST_YEAR, chosenYear)
   const [picked, setPicked] = useState<TabKey | null>(null)
   const { data, isLoading, isError } = usePayrollYear(year)
   const result = data?.data
@@ -31,11 +33,7 @@ export default function PayrollTaxPage() {
     <WorkspaceLayout
       title="PPh 21 Karyawan"
       breadcrumb={[{ label: 'Pajak' }, { label: 'PPh 21 Karyawan' }]}
-      action={(
-        <select aria-label="Tahun pajak" value={year} onChange={(event) => setYear(Number(event.target.value))} className="h-9 rounded-md border border-input bg-background px-3 text-[13px] tabular-nums focus:outline-none focus:ring-2 focus:ring-ring">
-          {YEARS.map((value) => <option key={value} value={value}>Tahun {value}</option>)}
-        </select>
-      )}
+      action={<TaxYearSelect year={year} onChange={setYear} from={FIRST_YEAR} />}
     >
       {isLoading && <div className="flex h-32 items-center justify-center text-[13px] text-[#64748b]">Memuat...</div>}
       {isError && <div className="rounded-lg border border-[#d9e2e5] bg-white p-5 text-[13px] text-red-500">Gagal memuat PPh 21. Muat ulang halaman.</div>}
