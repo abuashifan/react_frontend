@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
@@ -24,9 +23,6 @@ const STATE_BADGE_CLASS: Record<ClientUser['subscription']['state'], string> = {
   cancelled: 'bg-[#FEE2E2] text-[#991B1B] hover:bg-[#FEE2E2]',
 }
 
-const selectClass =
-  'h-9 text-[13px] w-full rounded-md border border-[#d9e2e5] bg-white px-3 text-[#24323a] focus:outline-none focus:ring-2 focus:ring-[#5c9ead]/40'
-
 function formatDate(value: string | null): string {
   if (!value) return '—'
   return new Date(value).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -50,8 +46,6 @@ export function SubscriptionCycleSection({ client }: { client: ClientUser }) {
   const { toast } = useToast()
   const { subscribe, renew, unlock } = useClientUserMutations()
 
-  const [cycle, setCycle] = useState<'monthly' | 'yearly'>('monthly')
-
   const { subscription } = client
   // Riwayat produk lain tampil di tabnya masing-masing.
   const history = subscription.history.filter((row) => row.product === 'accounting')
@@ -67,7 +61,7 @@ export function SubscriptionCycleSection({ client }: { client: ClientUser }) {
     try {
       await subscribe.mutateAsync({
         id: client.id,
-        payload: { plan_id: client.plan.id, billing_cycle: cycle },
+        payload: { plan_id: client.plan.id },
       })
       toast.success('Langganan dimulai.')
     } catch (error) {
@@ -87,7 +81,7 @@ export function SubscriptionCycleSection({ client }: { client: ClientUser }) {
       // sudah berbeda.
       await renew.mutateAsync({
         id: client.id,
-        payload: { plan_id: client.plan.id, billing_cycle: cycle },
+        payload: { plan_id: client.plan.id },
       })
       toast.success('Langganan diperpanjang.')
     } catch (error) {
@@ -165,16 +159,9 @@ export function SubscriptionCycleSection({ client }: { client: ClientUser }) {
           </div>
           <div className="flex flex-col gap-1 sm:w-40">
             <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">
-              Siklus
+              Lama
             </Label>
-            <select
-              className={selectClass}
-              value={cycle}
-              onChange={(e) => setCycle(e.target.value as 'monthly' | 'yearly')}
-            >
-              <option value="monthly">Bulanan</option>
-              <option value="yearly">Tahunan</option>
-            </select>
+            <p className="h-9 flex items-center px-3 text-[13px] text-[#24323a] bg-[#f8fafc] border border-[#d9e2e5] rounded-md">1 tahun</p>
           </div>
           {subscription.state === 'none' ? (
             <Button

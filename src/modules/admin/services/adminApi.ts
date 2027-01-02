@@ -91,7 +91,7 @@ export const adminApi = {
 
   async subscribeClient(
     id: number,
-    payload: { plan_id: number; billing_cycle: 'monthly' | 'yearly' },
+    payload: { plan_id: number },
   ): Promise<ApiResponse<ClientUser>> {
     return adminHttp.post<unknown, ApiResponse<ClientUser>>(`/admin/clients/${id}/subscribe`, payload)
   },
@@ -103,7 +103,7 @@ export const adminApi = {
 
   async renewClient(
     id: number,
-    payload?: { plan_id?: number | null; billing_cycle?: 'monthly' | 'yearly' | null; product?: AdminProduct },
+    payload?: { plan_id?: number | null; product?: AdminProduct },
   ): Promise<ApiResponse<ClientUser>> {
     return adminHttp.post<unknown, ApiResponse<ClientUser>>(`/admin/clients/${id}/renew`, payload ?? {})
   },
