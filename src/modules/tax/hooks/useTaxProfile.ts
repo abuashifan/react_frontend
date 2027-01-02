@@ -43,3 +43,8 @@ export function useUpdateTaxProfile() {
 export function useTaxRules() {
   return useQuery({ queryKey: ['tax', 'rules'], queryFn: taxProfileApi.rules })
 }
+
+/** Statusnya berubah karena isian di halaman lain, jadi selalu dibaca ulang saat dibuka. */
+export function useTaxSetup(year: number | null) {
+  return useQuery({ queryKey: ['tax', 'setup', year], queryFn: () => taxProfileApi.setup(year), refetchOnMount: 'always' })
+}

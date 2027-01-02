@@ -1,3 +1,4 @@
+import { formatCurrency } from '@/lib/utils'
 import type { RevenueTreatment, TurnoverLine, UmkmMonthStatus, UmkmMonthSummary } from '../types/umkmTax.types'
 
 export const TREATMENT_LABELS: Record<RevenueTreatment, string> = {
@@ -35,7 +36,17 @@ export const STATUS_LABELS: Record<UmkmMonthStatus, { label: string; className: 
   nil: { label: 'Tidak perlu setor', className: 'bg-[#f1f5f9] text-[#475569]' },
   posted: { label: 'Belum disetor', className: 'bg-amber-50 text-amber-800' },
   partial: { label: 'Kurang setor', className: 'bg-amber-50 text-amber-800' },
+  settled: { label: 'Dibayar sebelumnya', className: 'bg-emerald-50 text-emerald-700' },
   paid: { label: 'Sudah disetor', className: 'bg-emerald-50 text-emerald-700' },
+}
+
+/** Peringatan bila yang dibayar di luar menu Pajak berbeda dari hitungan Finlite. */
+export function settledGapText(month: UmkmMonthSummary): string | null {
+  if (month.status !== 'settled' || month.settled_gap === 0) return null
+  const gap = formatCurrency(Math.abs(month.settled_gap))
+  return month.settled_gap > 0
+    ? `Yang dibayar ${formatCurrency(month.paid)}, lebih kecil ${gap} dari hitungan Finlite ${formatCurrency(month.due)}. Periksa omzetnya. Bila memang kurang bayar, tanyakan ke konsultan pajak cara membetulkannya.`
+    : `Yang dibayar ${formatCurrency(month.paid)}, lebih besar ${gap} dari hitungan Finlite ${formatCurrency(month.due)}. Mungkin ada omzet yang belum dicatat di Finlite. Periksa Isian Tambahan.`
 }
 
 /** Masih ada yang harus disetor dan batas waktunya sudah lewat. */

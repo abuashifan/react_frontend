@@ -4,6 +4,7 @@ import { Navigate, type RouteObject } from 'react-router-dom'
 import { ProtectedRoute } from '@/router/guards'
 
 const TaxProfilePage = lazy(() => import('./pages/TaxProfilePage'))
+const TaxSetupPage = lazy(() => import('./pages/TaxSetupPage'))
 const UmkmTaxPage = lazy(() => import('./pages/UmkmTaxPage'))
 const UmkmTaxMonthPage = lazy(() => import('./pages/UmkmTaxMonthPage'))
 const CorporateTaxPage = lazy(() => import('./pages/CorporateTaxPage'))
@@ -16,6 +17,7 @@ const TaxRulesPage = lazy(() => import('./pages/TaxRulesPage'))
 export const taxRoutes: RouteObject[] = [
   { path: '/tax', element: <Navigate to="/tax/profile" replace /> },
   { path: '/tax/profile', element: <ProtectedRoute permission="tax.profile.view"><TaxProfilePage /></ProtectedRoute> },
+  { path: '/tax/setup', element: <ProtectedRoute permission="tax.profile.view"><TaxSetupPage /></ProtectedRoute> },
   { path: '/tax/calendar', element: <ProtectedRoute permission="tax.calendar.view"><TaxCalendarPage /></ProtectedRoute> },
   { path: '/tax/umkm', element: <ProtectedRoute permission="tax.umkm.view"><UmkmTaxPage /></ProtectedRoute> },
   { path: '/tax/umkm/:period', element: <ProtectedRoute permission="tax.umkm.view"><UmkmTaxMonthPage /></ProtectedRoute> },

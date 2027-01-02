@@ -1012,10 +1012,14 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | `modules/master-data/components/ProductTaxSection.tsx` | Jenis PPN produk (biasa, barang mewah, LPG 3 kg) dan daftar harga acuan (HJE) bertanggal | `ProdukFormPage` |
 | `modules/settings/services/taxApi.ts`, `hooks/useTaxes.ts` | API dan hook daftar tarif PPN | tab Pajak, `useDocumentTax` |
 | `modules/tax/pages/TaxProfilePage.tsx`, `TaxRulesPage.tsx` | Menu Pajak (add-on): layar mengaktifkan add-on, profil pajak perusahaan, status akun pajak, dan daftar tarif pajak penghasilan | `modules/tax/routes.tsx` |
+| `modules/tax/pages/TaxSetupPage.tsx` | Panduan Mulai: yang perlu diisi supaya pajak setahun penuh bisa dihitung, dengan status dan tombol ke halamannya | `modules/tax/routes.tsx` |
+| `modules/tax/components/TaxAddonState.tsx` | Layar sebelum add-on dibeli, dan keterangan masa aktifnya | `TaxProfilePage`, `TaxSetupPage` |
+| `modules/tax/components/TaxYearSelect.tsx`, `hooks/useTaxYear.ts` | Pilihan tahun pajak, sama di semua halaman Pajak | halaman modul Pajak |
 | `modules/tax/hooks/useTaxProfile.ts`, `services/taxProfileApi.ts`, `schemas/taxProfileSchema.ts`, `types/tax.types.ts` | API, hook, validasi, dan tipe add-on Pajak. `useTaxProfile` memuat ulang izin bila status add-on berubah | halaman modul Pajak |
 | `modules/tax/pages/UmkmTaxPage.tsx`, `UmkmTaxMonthPage.tsx` | PPh final UMKM 0,5%: omzet, pajak, dan setoran setahun; lalu satu bulan dengan asal angka, posting, dan setorannya | `modules/tax/routes.tsx` |
 | `modules/tax/components/UmkmCalculationSteps.tsx`, `TurnoverBreakdownList.tsx`, `UmkmStatusBadge.tsx`, `UmkmProblemState.tsx`, `umkmLabels.ts` | Rumus langkah demi langkah dengan dasar hukum, daftar pendapatan yang ikut dan tidak ikut dihitung, status bulan, dan teksnya | halaman PPh Final UMKM |
 | `modules/tax/components/TaxDialog.tsx`, `UmkmYearDialog.tsx`, `UmkmMonthDialogs.tsx` | Kerangka dialog modul Pajak, pengaturan omzet dan akun, isian tambahan, dan catat setoran | halaman PPh Final UMKM |
+| `modules/tax/components/UmkmSettledDialog.tsx` | Menandai bulan yang PPh finalnya sudah dibayar sebelum memakai menu Pajak | halaman PPh Final UMKM |
 | `modules/tax/hooks/useUmkmTax.ts`, `services/umkmTaxApi.ts`, `schemas/umkmTaxSchema.ts`, `types/umkmTax.types.ts`, `lib/taxFormat.ts` | API, hook, validasi, tipe PPh final UMKM, dan format nilai aturan serta nama bulan | modul Pajak |
 | `modules/tax/pages/WithholdingPage.tsx`, `components/WithholdingProofDialog.tsx` | Bukti Potong PPh: yang kita potong dan harus disetor, yang dipotong pelanggan, dan nomor buktinya | `modules/tax/routes.tsx` |
 | `modules/tax/components/CoretaxExportDialog.tsx`, `lib/downloadText.ts` (di `src/lib`) | Memeriksa bukti potong sebulan, memilih kode objek pajak, dan mengunduh XML untuk Coretax | `WithholdingPage` |

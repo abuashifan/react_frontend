@@ -4,7 +4,7 @@ export type RevenueTreatment = 'turnover' | 'returns' | 'discounts' | 'other_fin
 /** `opening` = pendapatan yang ikut saldo awal, bukan pilihan pengguna. */
 export type TurnoverLine = RevenueTreatment | 'opening'
 
-export type UmkmMonthStatus = 'future' | 'running' | 'ready' | 'nil' | 'posted' | 'partial' | 'paid'
+export type UmkmMonthStatus = 'future' | 'running' | 'ready' | 'nil' | 'posted' | 'partial' | 'paid' | 'settled'
 
 export interface UmkmCalculation {
   turnover: number
@@ -35,6 +35,10 @@ export interface UmkmMonthSummary extends UmkmCalculation {
   paid: number
   remaining: number
   overpaid: number
+  /** Nomor bukti atau catatan, hanya untuk bulan yang dibayar di luar menu Pajak (`settled`). */
+  settled_note: string | null
+  /** Hitungan Finlite dikurangi yang dibayar di luar menu Pajak. Positif = kurang bayar. */
+  settled_gap: number
 }
 
 export interface UmkmCheck {
@@ -119,6 +123,13 @@ export interface UmkmMonthPayload {
   outside_turnover: number
   excluded_turnover: number
   withheld_tax: number
+  note: string | null
+}
+
+/** `amount` null menghapus tanda bulan itu. */
+export interface UmkmSettledMonth {
+  period: string
+  amount: number | null
   note: string | null
 }
 
