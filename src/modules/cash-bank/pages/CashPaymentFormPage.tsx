@@ -31,6 +31,9 @@ import { useRecordFormNavigation } from '@/hooks/useRecordFormNavigation'
 import type { DocumentStatus } from '@/types/common.types'
 import { cn, fieldErrorClass, formatCurrency, toDateInputValue, todayInputValue } from '@/lib/utils'
 import { usePersistentFormDraft } from '@/hooks/usePersistentFormDraft'
+import { usePartyColumns } from '@/modules/accounting/hooks/usePartyColumns'
+import { partyOf, partyPayload } from '@/modules/accounting/lib/partyLine'
+import type { PartyLine } from '@/modules/accounting/types/controlAccount.types'
 import { DocumentHistoryButton } from '@/modules/accounting/components/DocumentHistoryButton'
 import { DocumentPrintDialog } from '@/components/shared/print/DocumentPrintDialog'
 import { cashPaymentPrint } from '../print/cashBankPrint'
@@ -39,7 +42,7 @@ import { useWithholdingOptions } from '@/modules/tax/hooks/useWithholding'
 import { madeWithholding } from '@/modules/tax/lib/withholding'
 import type { WithholdingLine } from '@/modules/tax/types/withholding.types'
 
-interface EditableLine extends WithholdingLine { account_id: number | null; account?: { id: number; code: string; name: string } | null; amount: number; description: string }
+interface EditableLine extends WithholdingLine, PartyLine { account_id: number | null; account?: { id: number; code: string; name: string } | null; amount: number; description: string }
 const DEFAULT_LINE: EditableLine = { account_id: null, account: null, amount: 0, description: '' }
 
 export default function CashPaymentFormPage() {
@@ -82,7 +85,7 @@ function CashPaymentFormPageContent() {
     if (payment) {
       reset({ payment_date: toDateInputValue(payment.payment_date), cash_bank_account_id: payment.cash_bank_account_id, contact_id: payment.contact_id, amount: payment.amount, external_reference: payment.external_reference ?? '', notes: payment.notes ?? '' })
       setLines(payment.lines.map((l) => ({
-        account_id: l.account_id, account: l.account, amount: Number(l.amount), description: l.description ?? '',
+        account_id: l.account_id, account: l.account, amount: Number(l.amount), description: l.description ?? '', ...partyOf(l),
         withholding_code: l.withholding_code, withholding_amount: l.withholding_amount,
         withholding_base: l.withholding_base === Math.round(Number(l.amount)) ? null : l.withholding_base,
       })))
@@ -119,6 +122,14 @@ function CashPaymentFormPageContent() {
     onRestoreExtra: (draftLines) => setLines(draftLines.length > 0 ? draftLines : [DEFAULT_LINE]),
   })
 
+  const party = usePartyColumns({
+    lines,
+    sideOf: () => 'debit',
+    headerContactId: watch('contact_id'),
+    onPickContact: (index, patch) => setLines((prev) => prev.map((line, i) => (i === index ? { ...line, ...patch } : line))),
+    onPickDocument: (index, patch, balanceDue) => setLines((prev) => prev.map((line, i) => (i === index ? { ...line, ...patch, amount: line.amount || balanceDue } : line))),
+  })
+
   const duplicateReference = useDuplicateReferenceConfirm()
   const { saveAndClose, navProps } = useRecordFormNavigation<CashPaymentFormValues>({
     id,
@@ -128,7 +139,7 @@ function CashPaymentFormPageContent() {
     fetchAdjacent: async (recordId) => (await cashPaymentApi.adjacent(recordId)).data,
     handleSubmit,
     save: async (values, creating) => {
-      const linePayloads = lines.filter((l) => l.account_id).map((l) => ({ account_id: l.account_id!, amount: l.amount, description: l.description || null, withholding_code: l.withholding_code ?? null, withholding_base: l.withholding_base ?? null }))
+      const linePayloads = lines.filter((l) => l.account_id).map((l) => ({ account_id: l.account_id!, amount: l.amount, description: l.description || null, ...partyPayload(l, party.typeOf(l), 'debit'), withholding_code: l.withholding_code ?? null, withholding_base: l.withholding_base ?? null }))
       const payload = { ...values, lines: linePayloads.length ? linePayloads : undefined }
       await duplicateReference.submit((confirmation) => creating
         ? create.mutateAsync({ ...payload, ...confirmation })
@@ -207,6 +218,7 @@ function CashPaymentFormPageContent() {
         </button>
       ),
     },
+    ...party.columns,
     { id: 'amount', header: 'Jumlah', width: 130, align: 'right', render: ({ item, isReadOnly, onUpdate }) => <AmountInput value={item.amount} onChange={(v) => onUpdate('amount', v)} disabled={isReadOnly} decimals={2} ariaLabel="Jumlah" className={cn(FLUSH_INPUT_CLASS, 'text-right')} /> },
     ...(showWithholding ? [{
       id: 'withholding', header: 'PPh Dipotong', width: 130, align: 'right' as const,

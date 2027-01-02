@@ -26,7 +26,7 @@ function cashVoucher(
     ],
     rows: doc.lines.map((l) => ({
       account: l.account ? `${l.account.code} ${l.account.name}` : `#${l.account_id}`,
-      desc: l.description ?? '',
+      desc: [l.contact?.name, l.description].filter(Boolean).join(' · '),
       amount: printMoney(l.amount),
     })),
     totals: withheld > 0 ? [

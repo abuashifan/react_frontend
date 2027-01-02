@@ -21,7 +21,13 @@ export function useJournalEntry(id?: number) {
 
 export function useJournalEntryMutations() {
   const qc = useQueryClient()
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['accounting', 'journals'] })
+  // Baris akun utang/piutang usaha ikut mengubah sisa tagihan dan buku pembantu.
+  const invalidate = () => Promise.all([
+    qc.invalidateQueries({ queryKey: ['accounting', 'journals'] }),
+    qc.invalidateQueries({ queryKey: ['accounting', 'control-accounts', 'open-documents'] }),
+    qc.invalidateQueries({ queryKey: ['purchase'] }),
+    qc.invalidateQueries({ queryKey: ['sales'] }),
+  ])
 
   return {
     create: useMutation({ mutationFn: (p: CreateJournalEntryPayload) => journalEntryApi.create(p), onSuccess: invalidate }),

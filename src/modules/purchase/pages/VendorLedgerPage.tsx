@@ -22,10 +22,12 @@ const TYPE_LABELS: Record<ApLedgerEntry['type'], string> = {
   payment: 'Pembayaran',
   deposit_allocation: 'Uang Muka Dipakai',
   return: 'Retur Pembelian',
+  journal_bill: 'Utang dari Jurnal',
+  journal_settlement: 'Dikurangi lewat Jurnal',
   other: 'Lainnya',
 }
 
-const PAYMENT_TYPES: ApLedgerEntry['type'][] = ['payment', 'deposit_allocation']
+const PAYMENT_TYPES: ApLedgerEntry['type'][] = ['payment', 'deposit_allocation', 'journal_settlement']
 
 type ViewMode = 'bill' | 'date'
 
@@ -111,7 +113,7 @@ export default function VendorLedgerPage() {
 
   const sum = (pick: (row: (typeof billRows)[number]) => number) => billRows.reduce((total, row) => total + pick(row), 0)
   const datePayments = entries.filter((entry) => PAYMENT_TYPES.includes(entry.type))
-  const dateBills = entries.filter((entry) => entry.type === 'bill')
+  const dateBills = entries.filter((entry) => (entry.type === 'bill' || entry.type === 'journal_bill'))
   const lastBalance = entries.length > 0 ? entries[entries.length - 1].running_balance : opening
 
   const summaryItems = view === 'bill'

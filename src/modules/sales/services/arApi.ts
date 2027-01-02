@@ -19,7 +19,7 @@ import type { SalesInvoice } from '../types/salesInvoice.types'
 
 type ArMovement = {
   date: string
-  document_type: 'sales_invoice' | 'sales_receipt' | 'sales_return' | 'customer_deposit' | 'customer_deposit_allocation'
+  document_type: 'sales_invoice' | 'sales_receipt' | 'sales_return' | 'customer_deposit' | 'customer_deposit_allocation' | 'journal_invoice' | 'journal_settlement'
   document_id: number
   invoice_id?: number | null
   document_number: string
@@ -36,6 +36,8 @@ const customerMovementTypes: Record<ArMovement['document_type'], CustomerLedgerE
   sales_return: 'return',
   customer_deposit: 'deposit',
   customer_deposit_allocation: 'deposit_allocation',
+  journal_invoice: 'journal_invoice',
+  journal_settlement: 'journal_settlement',
 }
 
 const invoiceMovementTypes: Record<ArMovement['document_type'], InvoiceLedgerEntry['type']> = {
@@ -44,6 +46,8 @@ const invoiceMovementTypes: Record<ArMovement['document_type'], InvoiceLedgerEnt
   sales_return: 'return',
   customer_deposit: 'deposit_allocation',
   customer_deposit_allocation: 'deposit_allocation',
+  journal_invoice: 'post',
+  journal_settlement: 'journal_settlement',
 }
 
 type ArInvoiceHistoryApiRow = Omit<ArInvoiceHistoryRow, 'movements'> & { movements: ArMovement[] }

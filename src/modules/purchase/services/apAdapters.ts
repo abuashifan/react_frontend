@@ -110,6 +110,8 @@ const MOVEMENT_TYPES: Record<string, ApLedgerEntry['type']> = {
   vendor_payment: 'payment',
   vendor_deposit_allocation: 'deposit_allocation',
   purchase_return: 'return',
+  journal_bill: 'journal_bill',
+  journal_settlement: 'journal_settlement',
 }
 
 function adaptLedgerMovement(movement: RawMovement): ApLedgerEntry {
@@ -172,6 +174,21 @@ export function adaptApReconciliationSummary(raw: unknown): ApReconciliationSumm
   }
 }
 
+function adaptWithoutContact(raw: unknown) {
+  const source = raw as { total?: unknown; lines?: RawRecord[] } | null | undefined
+  return {
+    total: num(source?.total),
+    lines: (source?.lines ?? []).map((line) => ({
+      journal_entry_id: num(line.journal_entry_id),
+      journal_number: str(line.journal_number),
+      journal_date: str(line.journal_date),
+      account_name: str(line.account_name),
+      description: str(line.description),
+      amount: num(line.amount),
+    })),
+  }
+}
+
 export function adaptReconciliationReport(raw: RawRecord, type: 'ar' | 'ap' | 'inventory') {
   const filters = raw.filters && typeof raw.filters === 'object' && !Array.isArray(raw.filters) ? (raw.filters as RawRecord) : {}
   const summary = raw.summary && typeof raw.summary === 'object' && !Array.isArray(raw.summary) ? (raw.summary as RawRecord) : {}
@@ -217,6 +234,7 @@ export function adaptReconciliationReport(raw: RawRecord, type: 'ar' | 'ap' | 'i
     total_gl: num(summary.total_gl ?? summary.total_gl_inventory ?? summary.total_gl_ar_balance),
     total_subledger: num(summary.total_subledger ?? summary.total_valuation ?? summary.total_subledger_ar_balance),
     total_difference: num(summary.total_difference),
+    without_contact: adaptWithoutContact(raw.without_contact),
   }
 }
 

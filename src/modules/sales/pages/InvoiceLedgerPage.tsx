@@ -21,9 +21,10 @@ const TYPE_LABELS: Record<InvoiceLedgerEntry['type'], string> = {
   return: 'Retur',
   void: 'Void',
   deposit_allocation: 'Uang Muka',
+  journal_settlement: 'Dikurangi lewat Jurnal',
 }
 
-const PAYMENT_TYPES: InvoiceLedgerEntry['type'][] = ['payment', 'deposit_allocation']
+const PAYMENT_TYPES: InvoiceLedgerEntry['type'][] = ['payment', 'deposit_allocation', 'journal_settlement']
 
 /**
  * Riwayat piutang satu faktur: kapan faktur dibuat, setiap pembayaran (termasuk uang muka

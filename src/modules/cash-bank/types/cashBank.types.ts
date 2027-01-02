@@ -1,9 +1,10 @@
 import type { SortDirection } from '@/types/common.types'
+import type { PartyLine } from '@/modules/accounting/types/controlAccount.types'
 import type { WithholdingLine } from '@/modules/tax/types/withholding.types'
 
 export type CashBankStatus = 'draft' | 'posted' | 'void'
 
-export interface CashBankLine {
+export interface CashBankLine extends PartyLine {
   id: number
   account_id: number
   account?: { id: number; code: string; name: string }

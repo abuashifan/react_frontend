@@ -1,3 +1,4 @@
+import type { JournalOrigin } from '@/modules/accounting/types/controlAccount.types'
 import type { IncludedTax } from '@/types/tax.types'
 export type SalesInvoiceStatus = 'draft' | 'approved' | 'posted' | 'partially_paid' | 'paid' | 'returned' | 'void'
 
@@ -18,7 +19,7 @@ export interface SalesInvoiceLine {
   returned_quantity: number
 }
 
-export interface SalesInvoice {
+export interface SalesInvoice extends JournalOrigin {
   id: number
   number: string
   date: string

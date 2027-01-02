@@ -20,10 +20,12 @@ const TYPE_LABELS: Record<ApLedgerEntry['type'], string> = {
   payment: 'Pembayaran',
   deposit_allocation: 'Uang Muka',
   return: 'Retur',
+  journal_bill: 'Utang dari Jurnal',
+  journal_settlement: 'Dikurangi lewat Jurnal',
   other: 'Lainnya',
 }
 
-const PAYMENT_TYPES: ApLedgerEntry['type'][] = ['payment', 'deposit_allocation']
+const PAYMENT_TYPES: ApLedgerEntry['type'][] = ['payment', 'deposit_allocation', 'journal_settlement']
 
 /** Jumlah bertanda: faktur menambah utang (+), pembayaran/uang muka/retur menguranginya (−). */
 function signedAmount(entry: ApLedgerEntry): number {
@@ -48,10 +50,10 @@ export default function BillLedgerPage() {
   const entries = data?.data.entries ?? []
   const opening = data?.data.opening_balance ?? 0
   const showOpening = !!dateFrom
-  const billNumber = data?.data.bill_number ?? entries.find((entry) => entry.type === 'bill')?.number ?? ''
+  const billNumber = data?.data.bill_number ?? entries.find((entry) => (entry.type === 'bill' || entry.type === 'journal_bill'))?.number ?? ''
   const vendorName = data?.data.vendor_name ?? entries.find((entry) => entry.vendor_name)?.vendor_name ?? ''
   const payments = entries.filter((entry) => PAYMENT_TYPES.includes(entry.type))
-  const billTotal = entries.filter((entry) => entry.type === 'bill').reduce((sum, entry) => sum + entry.credit, 0)
+  const billTotal = entries.filter((entry) => (entry.type === 'bill' || entry.type === 'journal_bill')).reduce((sum, entry) => sum + entry.credit, 0)
   const paidTotal = payments.reduce((sum, entry) => sum + entry.debit, 0)
   const returnTotal = entries.filter((entry) => entry.type === 'return').reduce((sum, entry) => sum + entry.debit, 0)
   const balance = entries.length > 0 ? entries[entries.length - 1].running_balance : opening

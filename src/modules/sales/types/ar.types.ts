@@ -56,7 +56,7 @@ export interface ArReconciliationRow {
 export interface CustomerLedgerEntry {
   id: string
   date: string
-  type: 'invoice' | 'receipt' | 'return' | 'deposit' | 'deposit_allocation'
+  type: 'invoice' | 'receipt' | 'return' | 'deposit' | 'deposit_allocation' | 'journal_invoice' | 'journal_settlement'
   number: string
   description: string
   debit: number
@@ -68,7 +68,7 @@ export interface CustomerLedgerEntry {
 export interface InvoiceLedgerEntry {
   id: string
   date: string
-  type: 'post' | 'payment' | 'return' | 'void' | 'deposit_allocation'
+  type: 'post' | 'payment' | 'return' | 'void' | 'deposit_allocation' | 'journal_settlement'
   number: string
   description: string
   amount: number

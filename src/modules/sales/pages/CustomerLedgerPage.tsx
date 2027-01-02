@@ -23,9 +23,11 @@ const TYPE_LABELS: Record<CustomerLedgerEntry['type'], string> = {
   return: 'Retur',
   deposit: 'Uang Muka',
   deposit_allocation: 'Uang Muka Dipakai',
+  journal_invoice: 'Piutang dari Jurnal',
+  journal_settlement: 'Dikurangi lewat Jurnal',
 }
 
-const PAYMENT_TYPES: CustomerLedgerEntry['type'][] = ['receipt', 'deposit_allocation']
+const PAYMENT_TYPES: CustomerLedgerEntry['type'][] = ['receipt', 'deposit_allocation', 'journal_settlement']
 
 type ViewMode = 'invoice' | 'date'
 
@@ -120,7 +122,7 @@ export default function CustomerLedgerPage() {
     invoiced: invoiceRows.reduce((sum, row) => sum + row.invoiced_amount, 0),
   }
   const datePayments = entries.filter((entry) => PAYMENT_TYPES.includes(entry.type))
-  const dateInvoices = entries.filter((entry) => entry.type === 'invoice')
+  const dateInvoices = entries.filter((entry) => (entry.type === 'invoice' || entry.type === 'journal_invoice'))
   const lastBalance = entries.length > 0 ? entries[entries.length - 1].running_balance : opening
 
   const summaryItems = view === 'invoice'

@@ -47,6 +47,7 @@ import { useRecordFormNavigation } from '@/hooks/useRecordFormNavigation'
 import { useRecordTab } from '@/hooks/useRecordTab'
 import type { DocumentStatus } from '@/types/common.types'
 import { cn, fieldErrorClass, toDateInputValue, todayInputValue } from '@/lib/utils'
+import { JournalOriginNotice } from '@/modules/accounting/components/JournalOriginNotice'
 import { DocumentHistoryButton } from '@/modules/accounting/components/DocumentHistoryButton'
 import { DocumentPrintDialog } from '@/components/shared/print/DocumentPrintDialog'
 import { salesInvoicePrint } from '../print/salesPrint'
@@ -423,6 +424,8 @@ function SalesInvoiceFormPageContent() {
       </FormLayout>
     )
   }
+
+  if (invoice?.from_journal) return <JournalOriginNotice kind="Piutang" number={invoice.number} origin={invoice} />
 
   return (
     <>

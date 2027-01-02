@@ -125,7 +125,9 @@ export function getApiErrorMessage(error: unknown, fallback = 'Terjadi kesalahan
   // memicu pesan generik ini, jadi pesan asli yang informatif dari backend
   // ketutup — user melihat "Periksa kembali isian yang ditandai." padahal
   // bahkan sedang tidak mengisi form apa pun.
-  const hasFieldErrors = isRecord(apiError?.errors) && Object.keys(apiError.errors).length > 0
+  // `dependents` bukan isian form: itu daftar dokumen yang menahan pembatalan,
+  // dan penjelasannya ada di `message`.
+  const hasFieldErrors = isRecord(apiError?.errors) && Object.keys(apiError.errors).some((key) => key !== 'dependents')
   if (hasFieldErrors) {
     return 'Periksa kembali isian yang ditandai.'
   }
