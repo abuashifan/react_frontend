@@ -14,7 +14,9 @@ import { AmountInput } from '@/components/shared/form/AmountInput'
 import { DocumentActionBar, type DocumentActionButton } from '@/components/shared/document/DocumentActionBar'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
 import { DeleteDocumentDialog } from '@/components/shared/document/DeleteDocumentDialog'
-import { useTransactionEditMode } from '@/modules/settings/hooks/useTransactionEditMode'
+import { UNPOSTED_STATUSES, useTransactionEditMode } from '@/modules/settings/hooks/useTransactionEditMode'
+import { usePostingSteps } from '@/modules/settings/hooks/usePostingSteps'
+import { TransactionDateNotice } from '@/components/shared/form/TransactionDateNotice'
 import { useRecordTab } from '@/hooks/useRecordTab'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -149,7 +151,7 @@ function PurchaseReturnFormPageContent() {
     onRestoreExtra: (draftLines) => setLines(draftLines),
   })
 
-  const { saveAndClose, navProps } = useRecordFormNavigation<PurchaseReturnFormValues>({
+  const { saveAndClose, saveThenRun, navProps } = useRecordFormNavigation<PurchaseReturnFormValues>({
     id,
     basePath: '/purchase/returns',
     createLabel: 'Retur Pembelian Baru',
@@ -195,11 +197,13 @@ function PurchaseReturnFormPageContent() {
     } catch (deleteError) { toast.error(getApiErrorMessage(deleteError, 'Gagal menghapus retur pembelian.')) }
   }
 
+  const steps = usePostingSteps(ret?.status, editing)
+  const canSaveFirst = isEditable && can('purchase.returns.edit')
   const actions: DocumentActionButton[] = []
   if (!isCreate && ret && can('purchase.returns.print')) {
     actions.push({ id: 'print', label: 'Cetak', variant: 'neutral', onClick: () => setPrintOpen(true) })
   }
-  if (!isCreate && canChange(ret?.status)) {
+  if (!isCreate && canChange(ret?.status, UNPOSTED_STATUSES)) {
     if (ret?.status !== 'draft' && !editing && can('purchase.returns.edit')) {
       actions.push({ id: 'edit', label: 'Edit', variant: 'secondary', onClick: () => setEditing(true) })
     }
@@ -212,11 +216,11 @@ function PurchaseReturnFormPageContent() {
     actions.push({ id: 'save', label: 'Simpan & Tutup', variant: 'secondary', onClick: saveAndClose, isLoading: isSubmitting })
   }
   if (!isCreate) {
-    if (ret?.status === 'draft' && can('purchase.returns.approve')) {
-      actions.push({ id: 'approve', label: 'Approve', variant: 'primary', onClick: () => void handleApprove(), isLoading: approve.isPending })
+    if (steps.showApprove && can('purchase.returns.approve')) {
+      actions.push({ id: 'approve', label: 'Approve', variant: 'primary', onClick: () => saveThenRun(() => void handleApprove(), canSaveFirst), isLoading: approve.isPending })
     }
-    if (ret?.status === 'approved' && can('purchase.returns.approve')) {
-      actions.push({ id: 'post', label: 'Post', variant: 'primary', onClick: () => void handlePost(), isLoading: post.isPending })
+    if (steps.showPost && can('purchase.returns.approve')) {
+      actions.push({ id: 'post', label: 'Post', variant: 'primary', onClick: () => saveThenRun(() => void handlePost(), canSaveFirst), isLoading: post.isPending })
     }
     if (ret?.status === 'posted' && can('purchase.returns.delete')) {
       actions.push({ id: 'void', label: 'Void', variant: 'destructive', onClick: () => setVoidOpen(true) })
@@ -297,6 +301,7 @@ function PurchaseReturnFormPageContent() {
               <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Tanggal <span className="text-red-500">*</span></Label>
               <Input {...register('date')} type="date" disabled={!isEditable} className={cn('h-9 text-[13px]', fieldErrorClass(errors.date))} />
               <FieldError message={errors.date?.message} />
+              <TransactionDateNotice control={control} name="date" enabled={isEditable} />
             </div>
             {(ret?.vendor_bill_number || ret?.goods_receipt_number) && (
               <div className="flex flex-col gap-1">

@@ -10,7 +10,9 @@ import { AmountInput } from '@/components/shared/form/AmountInput'
 import { DocumentActionBar, type DocumentActionButton } from '@/components/shared/document/DocumentActionBar'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
 import { DeleteDocumentDialog } from '@/components/shared/document/DeleteDocumentDialog'
-import { useTransactionEditMode } from '@/modules/settings/hooks/useTransactionEditMode'
+import { UNPOSTED_STATUSES, useTransactionEditMode } from '@/modules/settings/hooks/useTransactionEditMode'
+import { usePostingSteps } from '@/modules/settings/hooks/usePostingSteps'
+import { TransactionDateNotice } from '@/components/shared/form/TransactionDateNotice'
 import { useRecordTab } from '@/hooks/useRecordTab'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -214,7 +216,7 @@ function JournalFormPageContent() {
       setLines(draftLines.length > 0 ? draftLines.map(normalizeDraftLine) : [DEFAULT_LINE]),
   })
 
-  const { saveAndClose, navProps } = useRecordFormNavigation<JournalEntryFormValues>({
+  const { saveAndClose, saveThenRun, navProps } = useRecordFormNavigation<JournalEntryFormValues>({
     id,
     basePath: '/accounting/journals',
     createLabel: 'Jurnal Baru',
@@ -342,11 +344,13 @@ function JournalFormPageContent() {
     } catch (deleteError) { toast.error(getApiErrorMessage(deleteError, 'Gagal menghapus jurnal.')) }
   }
 
+  const steps = usePostingSteps(journal?.status, editing)
+  const canSaveFirst = isEditable && can('accounting.journals.edit')
   const actions: DocumentActionButton[] = []
   if (!isCreate && journal && can('accounting.journals.print')) {
     actions.push({ id: 'print', label: 'Cetak', variant: 'neutral', onClick: () => setPrintOpen(true) })
   }
-  if (!isCreate && isManualJournal && canChange(journal?.status)) {
+  if (!isCreate && isManualJournal && canChange(journal?.status, UNPOSTED_STATUSES)) {
     if (journal?.status !== 'draft' && !editing && can('accounting.journals.edit')) {
       actions.push({ id: 'edit', label: 'Edit', variant: 'secondary', onClick: () => setEditing(true) })
     }
@@ -359,11 +363,11 @@ function JournalFormPageContent() {
     actions.push({ id: 'save', label: 'Simpan & Tutup', variant: 'secondary', onClick: saveAndClose, isLoading: isSubmitting })
   }
   if (!isCreate) {
-    if (journal?.status === 'draft' && can('accounting.journals.approve')) {
-      actions.push({ id: 'approve', label: 'Approve', variant: 'secondary', onClick: () => void handleApprove(), isLoading: approve.isPending })
+    if (steps.showApprove && can('accounting.journals.approve')) {
+      actions.push({ id: 'approve', label: 'Approve', variant: 'secondary', onClick: () => saveThenRun(() => void handleApprove(), canSaveFirst), isLoading: approve.isPending })
     }
-    if (['draft', 'approved'].includes(journal?.status ?? '') && can('accounting.journals.approve')) {
-      actions.push({ id: 'post', label: 'Post', variant: 'primary', onClick: () => void handlePost(), isLoading: post.isPending })
+    if (steps.showPost && can('accounting.journals.approve')) {
+      actions.push({ id: 'post', label: 'Post', variant: 'primary', onClick: () => saveThenRun(() => void handlePost(), canSaveFirst), isLoading: post.isPending })
     }
     if (isManualJournal && ['draft', 'approved', 'posted'].includes(journal?.status ?? '') && can('accounting.journals.delete')) {
       actions.push({ id: 'void', label: 'Void', variant: 'destructive', onClick: () => setVoidOpen(true) })
@@ -415,6 +419,7 @@ function JournalFormPageContent() {
                   disabled={!isEditable}
                   className={cn('h-8 text-[12px]', fieldErrorClass(errors.journal_date))}
                 />
+                <TransactionDateNotice control={control} name="journal_date" enabled={isEditable} />
               </FormField>
 
             </div>

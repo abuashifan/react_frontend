@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import type { Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { FormLayout } from '@/components/shared/layout/FormLayout'
 import { FormSection } from '@/components/shared/form/FormSection'
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
@@ -27,6 +27,7 @@ import { proyekApi } from '@/modules/master-data/services/proyekApi'
 import { fixedAssetCategoryApi } from '../services/fixedAssetCategoryApi'
 import { useFixedAssetCategories } from '../hooks/useFixedAssetCategories'
 import { useFixedAsset } from '../hooks/useFixedAssetList'
+import { usePendingAssetPurchases } from '../hooks/usePendingAssetPurchases'
 import { useFixedAssetMutations } from '../hooks/useFixedAssetMutations'
 import {
   capitalizeFixedAssetSchema,
@@ -36,7 +37,7 @@ import {
   type DisposeFixedAssetFormValues,
   type FixedAssetFormValues,
 } from '../schemas/fixedAssetSchema'
-import type { FixedAsset, FixedAssetStatus } from '../types/fixedAsset.types'
+import type { FixedAsset, FixedAssetStatus, PendingAssetPurchase } from '../types/fixedAsset.types'
 import { fixedAssetApi } from '../services/fixedAssetApi'
 import { RecordNavButtons } from '@/components/shared/form/RecordNavButtons'
 import { useRecordFormNavigation } from '@/hooks/useRecordFormNavigation'
@@ -150,6 +151,34 @@ function mapAssetToForm(asset?: FixedAsset | null): FixedAssetFormValues {
   }
 }
 
+/** Kartu baru yang dibuat dari baris Faktur Pembelian. */
+function mapPurchaseToForm(purchase: PendingAssetPurchase): FixedAssetFormValues {
+  return {
+    ...mapAssetToForm(),
+    name: purchase.description ?? '',
+    fixed_asset_category_id: purchase.category?.id ?? 0,
+    acquisition_date: purchase.bill_date,
+    acquisition_cost: purchase.available_amount,
+    quantity: purchase.quantity,
+    department_id: purchase.department_id,
+    project_id: purchase.project_id,
+    source_type: 'vendor_bill',
+    source_id: purchase.vendor_bill_id,
+    source_line_id: purchase.line_id,
+  }
+}
+
+const SOURCE_LABEL: Record<string, string> = {
+  vendor_bill: 'Faktur Pembelian',
+  purchase_invoice: 'Faktur Pembelian',
+  opening_import: 'Saldo awal',
+}
+
+function sourceText(record: { source_type?: string | null; source_id?: number | null }) {
+  if (!record.source_type) return '-'
+  return `${SOURCE_LABEL[record.source_type] ?? record.source_type}${record.source_id ? ` #${record.source_id}` : ''}`
+}
+
 function cleanForm(values: FixedAssetFormValues): FixedAssetFormValues {
   return {
     ...values,
@@ -168,12 +197,13 @@ function cleanForm(values: FixedAssetFormValues): FixedAssetFormValues {
 
 export default function FixedAssetFormPage() {
   const { id } = useParams()
+  const purchaseLine = useSearchParams()[0].get('line')
   // `/fixed-assets/create` dan `/fixed-assets/:id` merender komponen yang sama,
   // dan React Router tidak me-remount otomatis saat berpindah di antara keduanya (hanya
   // param yang berubah) — tanpa `key` di sini, state react-hook-form dari record yang
   // sebelumnya dibuka akan "bocor" ke tab form kosong lain. `key` memaksa instance baru
   // setiap kali id record (atau mode create) berubah.
-  return <FixedAssetFormPageContent key={id ?? 'create'} />
+  return <FixedAssetFormPageContent key={id ?? `create-${purchaseLine ?? ''}`} />
 }
 
 function FixedAssetFormPageContent() {
@@ -188,8 +218,17 @@ function FixedAssetFormPageContent() {
   const [capitalizeOpen, setCapitalizeOpen] = useState(false)
   const [disposeOpen, setDisposeOpen] = useState(false)
 
-  const formValues = useMemo(() => mapAssetToForm(asset), [asset])
   const status = asset?.status ?? 'draft'
+  // Dibuka dari "Buat Kartu Aset": isian awalnya dari baris Faktur Pembelian itu.
+  const purchaseLineId = Number(useSearchParams()[0].get('line')) || null
+  const { data: pendingPurchases = [], isLoading: isPurchaseLoading } = usePendingAssetPurchases({
+    enabled: isCreate ? purchaseLineId !== null : status === 'draft',
+  })
+  const purchase = isCreate ? pendingPurchases.find((item) => item.line_id === purchaseLineId) : undefined
+  /** Baris faktur yang sudah ditunjuk kartu draf ini. */
+  const linkedPurchase = pendingPurchases.find((item) => item.draft_assets.some((card) => card.id === assetId))
+
+  const formValues = useMemo(() => (purchase ? mapPurchaseToForm(purchase) : mapAssetToForm(asset)), [asset, purchase])
   const hasPostedDepreciation = (asset?.schedules ?? []).some((schedule) => schedule.status === 'posted')
   const { lockedBy } = useEditLock()
   const isEditable = isCreate || (!hasPostedDepreciation && !['disposed', 'partially_disposed', 'fully_depreciated'].includes(status))
@@ -213,7 +252,7 @@ function FixedAssetFormPageContent() {
    * query gagal, dan `data` undefined tidak boleh diartikan "boleh".
    */
   const { data: obStatus, isSuccess: obStatusLoaded } = useOBStatus()
-  const canMarkAsOpening = isCreate && obStatusLoaded && !(obStatus?.data.is_complete ?? false)
+  const canMarkAsOpening = isCreate && !purchaseLineId && obStatusLoaded && !(obStatus?.data.is_complete ?? false)
 
   const {
     control,
@@ -293,13 +332,21 @@ function FixedAssetFormPageContent() {
     resolver: zodResolver(capitalizeFixedAssetSchema) as unknown as Resolver<CapitalizeFixedAssetFormValues>,
     defaultValues: {
       capitalization_date: todayInputValue(),
-      source_type: '',
-      source_id: null,
-      source_line_id: null,
+      purchase: '',
       vendor_id: null,
-      amount: null,
     },
   })
+  const selectedPurchase = capitalizeForm.watch('purchase')
+
+  const openCapitalize = () => {
+    capitalizeForm.reset({
+      capitalization_date: toDateInputValue(asset?.acquisition_date) || todayInputValue(),
+      // Tanpa pembelian yang menunggu, tidak ada yang perlu dipilih.
+      purchase: linkedPurchase ? String(linkedPurchase.line_id) : pendingPurchases.length === 0 ? 'none' : '',
+      vendor_id: null,
+    })
+    setCapitalizeOpen(true)
+  }
 
   const disposeForm = useForm<DisposeFixedAssetFormValues>({
     resolver: zodResolver(disposeFixedAssetSchema) as unknown as Resolver<DisposeFixedAssetFormValues>,
@@ -355,7 +402,7 @@ function FixedAssetFormPageContent() {
   // localStorage akan terus ditimpa oleh sinkronisasi itu, jadi sengaja tidak dipakai
   // di sini sampai form dipindah ke pola `reset`.
 
-  const { saveAndClose, navProps } = useRecordFormNavigation<FixedAssetFormValues>({
+  const { saveAndClose, saveThenRun, navProps } = useRecordFormNavigation<FixedAssetFormValues>({
     id,
     basePath: '/fixed-assets',
     createLabel: 'Aset Baru',
@@ -386,10 +433,15 @@ function FixedAssetFormPageContent() {
     canSave: isEditable,
   })
 
-  const handleCapitalize = async (values: CapitalizeFixedAssetFormValues) => {
+  const handleCapitalize = async ({ capitalization_date, purchase: source, vendor_id }: CapitalizeFixedAssetFormValues) => {
     if (!assetId) return
     try {
-      await mutations.capitalize.mutateAsync({ id: assetId, payload: values })
+      await mutations.capitalize.mutateAsync({
+        id: assetId,
+        payload: source === 'none'
+          ? { capitalization_date, vendor_id }
+          : { capitalization_date, source_line_id: Number(source) },
+      })
       toast.success('Aset tetap berhasil dikapitalisasi.')
       setCapitalizeOpen(false)
     } catch (error) {
@@ -410,13 +462,16 @@ function FixedAssetFormPageContent() {
     }
   }
 
-  if (!isCreate && isLoading) {
+  if ((!isCreate && isLoading) || (isCreate && isPurchaseLoading)) {
     return (
       <FormLayout title="Aset Tetap" breadcrumb={[{ label: 'Aset Tetap', path: '/fixed-assets' }, { label: 'Memuat...' }]}>
         <div className="flex h-32 items-center justify-center text-[13px] text-[#64748b]">Memuat data...</div>
       </FormLayout>
     )
   }
+
+  const formCategory = asset?.category ?? purchase?.category
+  const neverDepreciates = ['none', 'impairment_only'].includes(asset?.depreciation_type ?? '')
 
   const headerActions = (
     <>
@@ -429,7 +484,7 @@ function FixedAssetFormPageContent() {
       )}
       {canCapitalize && !lockedBy && (
         <PermissionGuard permission="fixed_assets.assets.approve">
-          <Button type="button" className="h-8 bg-[#e39774] px-4 text-[13px] hover:bg-[#d4845e]" onClick={() => setCapitalizeOpen(true)}>
+          <Button type="button" className="h-8 bg-[#e39774] px-4 text-[13px] hover:bg-[#d4845e]" onClick={openCapitalize}>
             Kapitalisasi
           </Button>
         </PermissionGuard>
@@ -457,6 +512,18 @@ function FixedAssetFormPageContent() {
         headerActions={headerActions}
       >
         <div className="space-y-3">
+          {isCreate && purchaseLineId !== null && (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-[12px] text-amber-800">
+              {purchase ? (
+                <>
+                  Isian diambil dari Faktur Pembelian <span className="font-semibold tabular-nums">{purchase.bill_number}</span>
+                  {purchase.vendor_name ? ` · ${purchase.vendor_name}` : ''}. Nilainya belum termasuk PPN, karena PPN dicatat sebagai PPN Masukan.
+                </>
+              ) : (
+                'Pembelian ini sudah menjadi kartu aset atau fakturnya dibatalkan. Kartu yang dibuat di sini tidak terhubung ke faktur.'
+              )}
+            </p>
+          )}
           <FormSection title="Informasi Dasar">
             <div className="flex flex-col gap-1">
               <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Nama <span className="text-red-500">*</span></Label>
@@ -476,7 +543,7 @@ function FixedAssetFormPageContent() {
                     placeholder="Pilih kategori aset..."
                     disabled={!isEditable || isFinancialLocked}
                     error={errors.fixed_asset_category_id?.message}
-                    selectedOptions={asset?.category ? [{ value: asset.category.id, label: asset.category.name, sublabel: asset.category.code }] : []}
+                    selectedOptions={formCategory ? [{ value: formCategory.id, label: formCategory.name, sublabel: formCategory.code }] : []}
                   />
                 </div>
               )}
@@ -536,18 +603,13 @@ function FixedAssetFormPageContent() {
               <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Tanggal Mulai Pakai</Label>
               <Input {...register('service_start_date')} type="date" disabled={!isEditable || isFinancialLocked} className={cn('h-9 text-[13px] tabular-nums', fieldErrorClass(errors.service_start_date))} />
               <FieldError message={errors.service_start_date?.message} />
+              <p className="text-[11px] text-[#64748b]">Penyusutan dimulai bulan berikutnya. Kosong berarti tidak disusutkan.</p>
             </div>
             <div className="flex flex-col gap-1">
               <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Umur Manfaat</Label>
-              <select {...register('useful_life_years')} disabled={!isEditable || isFinancialLocked} className={cn('h-9 rounded-md border border-[#d9e2e5] bg-white px-2 text-[13px] tabular-nums', fieldErrorClass(errors.useful_life_years))}>
-                <option value="">Default kategori</option>
-                <option value="4">4 tahun</option>
-                <option value="8">8 tahun</option>
-                <option value="10">10 tahun</option>
-                <option value="16">16 tahun</option>
-                <option value="20">20 tahun</option>
-              </select>
+              <Input {...register('useful_life_years')} type="number" min="1" max="50" step="1" disabled={!isEditable || isFinancialLocked} placeholder="Ikut kategori" className={cn('h-9 text-[13px] tabular-nums', fieldErrorClass(errors.useful_life_years))} />
               <FieldError message={errors.useful_life_years?.message} />
+              <p className="text-[11px] text-[#64748b]">Umur menurut pembukuan. Umur menurut pajak diatur di PPh Badan.</p>
             </div>
             <div className="flex flex-col gap-1">
               <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Nilai Residu</Label>
@@ -689,7 +751,7 @@ function FixedAssetFormPageContent() {
                           {asset.acquisitions?.map((record) => (
                             <tr key={record.id} className="border-t border-[#eef2f6]">
                               <td className="px-3 py-2 tabular-nums text-[#24323a]">{record.acquisition_date ? formatDate(record.acquisition_date) : '-'}</td>
-                              <td className="px-3 py-2 text-[#24323a]">{record.source_type ? `${record.source_type} #${record.source_id ?? '-'}` : '-'}</td>
+                              <td className="px-3 py-2 text-[#24323a]">{sourceText(record)}</td>
                               <td className="px-3 py-2 text-right tabular-nums text-[#24323a]">{record.quantity ?? '-'}</td>
                               <td className="px-3 py-2 text-right tabular-nums text-[#24323a]">{formatCurrency(record.amount)}</td>
                               <td className="px-3 py-2 text-right tabular-nums text-[#24323a]">{formatCurrency(record.capitalized_amount)}</td>
@@ -798,7 +860,7 @@ function FixedAssetFormPageContent() {
                               <td className="px-3 py-2 tabular-nums text-[#24323a]">{record.period ?? '-'}</td>
                               <td className="px-3 py-2 text-right tabular-nums text-[#24323a]">{record.quantity ?? '-'}</td>
                               <td className="px-3 py-2 text-right tabular-nums text-[#24323a]">{formatCurrency(record.amount)}</td>
-                              <td className="px-3 py-2 text-[#24323a]">{record.source_type ? `${record.source_type} #${record.source_id ?? '-'}` : '-'}</td>
+                              <td className="px-3 py-2 text-[#24323a]">{sourceText(record)}</td>
                               <td className="px-3 py-2"><JournalRef id={record.journal_entry_id} number={record.journal_entry?.journal_number} /></td>
                             </tr>
                           ))}
@@ -817,9 +879,9 @@ function FixedAssetFormPageContent() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-[15px]">Kapitalisasi Aset</DialogTitle>
-            <DialogDescription className="text-[13px] text-[#64748b]">Tetapkan nilai dan tanggal kapitalisasi sebelum aset dicatat ke buku besar.</DialogDescription>
+            <DialogDescription className="text-[13px] text-[#64748b]">Catat kartu ini sebagai aset di buku besar. Setelah itu nilai, kategori, dan umurnya terkunci.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={capitalizeForm.handleSubmit(handleCapitalize)} className="space-y-3">
+          <form onSubmit={capitalizeForm.handleSubmit((values) => saveThenRun(() => void handleCapitalize(values), isEditable && can('fixed_assets.assets.edit')))} className="space-y-3">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <div className="flex flex-col gap-1">
                 <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Tanggal Kapitalisasi</Label>
@@ -827,30 +889,46 @@ function FixedAssetFormPageContent() {
                 <FieldError message={capitalizeForm.formState.errors.capitalization_date?.message} />
               </div>
               <div className="flex flex-col gap-1">
-                <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Amount</Label>
-                <Input {...capitalizeForm.register('amount')} type="number" min="0" className={cn('h-9 text-[13px] tabular-nums', fieldErrorClass(capitalizeForm.formState.errors.amount))} />
-                <FieldError message={capitalizeForm.formState.errors.amount?.message} />
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Nilai</span>
+                <span className="flex h-9 items-center text-[13px] font-semibold tabular-nums text-[#24323a]">{formatCurrency(acquisitionCost)}</span>
               </div>
-              <div className="flex flex-col gap-1">
-                <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Source Type</Label>
-                <Input {...capitalizeForm.register('source_type')} className={cn('h-9 text-[13px]', fieldErrorClass(capitalizeForm.formState.errors.source_type))} placeholder="purchase_bill" />
-                <FieldError message={capitalizeForm.formState.errors.source_type?.message} />
+              <div className="flex flex-col gap-1 md:col-span-2">
+                <Label htmlFor="capitalize-purchase" className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Asal Pembelian</Label>
+                <select id="capitalize-purchase" {...capitalizeForm.register('purchase')} disabled={Boolean(linkedPurchase)} className={cn('h-9 rounded-md border border-[#d9e2e5] bg-white px-2 text-[13px] text-[#24323a]', fieldErrorClass(capitalizeForm.formState.errors.purchase))}>
+                  <option value="">Pilih asal pembelian...</option>
+                  {pendingPurchases.map((item) => (
+                    <option key={item.line_id} value={String(item.line_id)}>
+                      {[item.bill_number, item.vendor_name, item.description, formatCurrency(item.remaining_amount)].filter(Boolean).join(' · ')}
+                    </option>
+                  ))}
+                  {!linkedPurchase && <option value="none">Tanpa Faktur Pembelian</option>}
+                </select>
+                <FieldError message={capitalizeForm.formState.errors.purchase?.message} />
               </div>
-              <div className="flex flex-col gap-1">
-                <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Source ID</Label>
-                <Input {...capitalizeForm.register('source_id')} type="number" min="0" className={cn('h-9 text-[13px] tabular-nums', fieldErrorClass(capitalizeForm.formState.errors.source_id))} />
-                <FieldError message={capitalizeForm.formState.errors.source_id?.message} />
-              </div>
-              <Controller
-                control={capitalizeForm.control}
-                name="vendor_id"
-                render={({ field }) => (
-                  <div className="flex flex-col gap-1 md:col-span-2">
-                    <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Pemasok</Label>
-                    <SearchableSelect cacheKey="contact" value={field.value ?? null} onChange={field.onChange} onSearch={(query) => kontakApi.search(query, 'supplier')} placeholder="Pilih pemasok..." error={capitalizeForm.formState.errors.vendor_id?.message} />
-                  </div>
-                )}
-              />
+              {selectedPurchase === 'none' && (
+                <>
+                  <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-800 md:col-span-2">
+                    Nilai aset akan diambil dari akun perantara aset. Pakai pilihan ini hanya bila pembeliannya dicatat lewat
+                    jurnal. Kalau belum dicatat sama sekali, buat dulu Faktur Pembelian dengan baris aset.
+                  </p>
+                  <Controller
+                    control={capitalizeForm.control}
+                    name="vendor_id"
+                    render={({ field }) => (
+                      <div className="flex flex-col gap-1 md:col-span-2">
+                        <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Pemasok (boleh kosong)</Label>
+                        <SearchableSelect cacheKey="contact" value={field.value ?? null} onChange={field.onChange} onSearch={(query) => kontakApi.search(query, 'supplier')} placeholder="Pilih pemasok..." error={capitalizeForm.formState.errors.vendor_id?.message} />
+                      </div>
+                    )}
+                  />
+                </>
+              )}
+              {!serviceStartDate && !neverDepreciates && (
+                <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-800 md:col-span-2">
+                  Tanggal Mulai Pakai masih kosong, jadi aset ini tidak akan disusutkan, dan tanggalnya tidak bisa diisi
+                  lagi setelah kapitalisasi. Kalau asetnya sudah dipakai, tutup dialog ini lalu isi tanggalnya dulu.
+                </p>
+              )}
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" className="h-8 text-[13px]" onClick={() => setCapitalizeOpen(false)}>Batal</Button>

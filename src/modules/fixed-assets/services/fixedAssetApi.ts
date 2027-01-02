@@ -9,6 +9,7 @@ import type {
   FixedAssetListParams,
   FixedAssetReportData,
   FixedAssetReportParams,
+  PendingAssetPurchase,
   UpdateFixedAssetPayload,
 } from '../types/fixedAsset.types'
 
@@ -27,6 +28,12 @@ export const fixedAssetApi = {
   /** Tetangga record untuk navigasi Prev/Next di form — hanya id + label. */
   adjacent: (id?: number) =>
     http.get<unknown, ApiResponse<AdjacentRecords>>('/fixed-assets/adjacent', { params: { id } }),
+
+  /** Pembelian aset yang belum menjadi kartu aset aktif. */
+  pendingPurchases: (vendorBillId?: number) =>
+    http.get<unknown, ApiResponse<PendingAssetPurchase[]>>('/fixed-assets/pending-purchases', {
+      params: cleanParams({ vendor_bill_id: vendorBillId }),
+    }),
 
   get: (id: number) =>
     http.get<unknown, ApiResponse<FixedAsset>>(`/fixed-assets/${id}`),

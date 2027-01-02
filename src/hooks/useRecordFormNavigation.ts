@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import type { FieldValues, UseFormHandleSubmit } from 'react-hook-form'
+import { useLocation } from 'react-router-dom'
 import { useEditLock } from '@/hooks/useEditLock'
 import { useRecordTab } from '@/hooks/useRecordTab'
 import { useToast } from '@/hooks/useToast'
@@ -42,6 +43,12 @@ interface UseRecordFormNavigationOptions<TValues extends FieldValues> {
 export interface RecordFormNavigation {
   /** Simpan lalu tutup tab form. */
   saveAndClose: () => void
+  /**
+   * Bungkus aksi Approve/Post: isian yang masih bisa diubah disimpan dulu supaya
+   * yang diproses adalah isi di layar, bukan isi terakhir di server. `canEdit`
+   * salah (hanya boleh menyetujui) berarti aksinya langsung jalan.
+   */
+  saveThenRun: (action: () => void, canEdit: boolean) => void
   /** Props siap pakai untuk `<RecordNavButtons />`. */
   navProps: {
     onPrev: () => void
@@ -83,7 +90,9 @@ export function useRecordFormNavigation<TValues extends FieldValues>({
   const canSave = isSaveable && !lockedBy
 
   const isCreate = !id
-  const currentPath = id ? `${basePath}/${id}` : `${basePath}/create`
+  // Form baru bisa dibuka dengan isian awal (`/create?line=12`); query itu bagian dari id tabnya.
+  const { search } = useLocation()
+  const currentPath = id ? `${basePath}/${id}` : `${basePath}/create${search}`
 
   const sequence = useRecordSequence({
     queryKey: sequenceQueryKey,
@@ -92,7 +101,7 @@ export function useRecordFormNavigation<TValues extends FieldValues>({
   })
 
   const saveThen = useCallback(
-    (after: () => void): (() => void) => {
+    (after: () => void, silent = false): (() => void) => {
       // Read-only: tidak ada isian yang perlu disimpan, dan menjalankan validasi
       // di sini justru memblokir navigasi pada dokumen yang memang tidak diisi user.
       if (!canSave) return after
@@ -101,7 +110,7 @@ export function useRecordFormNavigation<TValues extends FieldValues>({
         try {
           await save(values, isCreate)
           onSaved?.()
-          toast.success(successMessage(isCreate))
+          if (!silent) toast.success(successMessage(isCreate))
           after()
         } catch (error) {
           // Form membatalkan simpannya sendiri dan sudah menampilkan pesan —
@@ -121,6 +130,7 @@ export function useRecordFormNavigation<TValues extends FieldValues>({
   )
 
   return {
+    saveThenRun: (action, canEdit) => (canEdit ? saveThen(action, true) : action)(),
     saveAndClose: saveThen(() => closeRecordTab(currentPath, basePath)),
     navProps: {
       onPrev: saveThen(() => {

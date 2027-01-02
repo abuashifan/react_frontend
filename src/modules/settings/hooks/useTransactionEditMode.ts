@@ -1,6 +1,9 @@
 import { useCompanyWorkflow } from './useCompanySettings'
 import type { TransactionEditMode } from '../types/settings.types'
 
+/** Dokumen berjurnal yang belum diposting: belum ada yang perlu dibalik, jadi boleh diubah/dihapus di kedua mode. */
+export const UNPOSTED_STATUSES = ['draft', 'approved']
+
 /**
  * Mode ubah transaksi perusahaan aktif (Pengaturan → Transaksi).
  *

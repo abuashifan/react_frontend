@@ -1,7 +1,7 @@
 import { http } from '@/services/http'
 import type { ApiResponse } from '@/types/api.types'
 import type {
-  CompanySettingsResponse, CompanyWorkflowSettings,
+  CompanySettingsResponse, CompanyWorkflowSettings, TransactionDateCheck,
   CompanyAccountingSettings, CompanyModuleSettings, CompanyTransactionDefaults,
   CompanyProfile, CompanyProfilePayload,
 } from '../types/settings.types'
@@ -12,6 +12,7 @@ export const companySettingsApi = {
   /** Identitas perusahaan untuk kop dokumen cetak -- terbuka untuk semua anggota perusahaan. */
   getLetterhead: () => http.get<unknown, ApiResponse<CompanyProfile>>('/settings/company/letterhead'),
   getWorkflow: () => http.get<unknown, ApiResponse<CompanyWorkflowSettings>>('/settings/company/workflow'),
+  checkDate: (date: string) => http.get<unknown, ApiResponse<TransactionDateCheck>>('/settings/company/date-check', { params: { date } }),
   updateProfile: (payload: CompanyProfilePayload) =>
     http.patch<unknown, ApiResponse<{ profile: CompanyProfile }>>('/settings/company/profile', payload),
   updateAccounting: (payload: Partial<CompanyAccountingSettings>) =>

@@ -13,6 +13,7 @@ import { useRecordTab } from '@/hooks/useRecordTab'
 import { useOpenPrimaryTab } from '@/hooks/useOpenPrimaryTab'
 import { useImportPresetStore } from '@/modules/imports/stores/useImportPresetStore'
 import { fixedAssetCategoryApi } from '../services/fixedAssetCategoryApi'
+import { PendingAssetPurchases } from '../components/PendingAssetPurchases'
 import { useFixedAssetList } from '../hooks/useFixedAssetList'
 import { fixedAssetApi } from '../services/fixedAssetApi'
 import { toExcelDate, toExcelNumber } from '@/lib/exportXlsx'
@@ -253,6 +254,7 @@ export default function FixedAssetListPage() {
         </div>
       }
     >
+      <div className="mb-3 empty:hidden"><PendingAssetPurchases /></div>
       <DataTable
         data={rows}
         columns={columns}

@@ -22,7 +22,9 @@ import { DocumentActionBar, type DocumentActionButton } from '@/components/share
 import { DocumentLockedBanner } from '@/components/shared/document/DocumentLockedBanner'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
 import { DeleteDocumentDialog } from '@/components/shared/document/DeleteDocumentDialog'
-import { useTransactionEditMode } from '@/modules/settings/hooks/useTransactionEditMode'
+import { UNPOSTED_STATUSES, useTransactionEditMode } from '@/modules/settings/hooks/useTransactionEditMode'
+import { usePostingSteps } from '@/modules/settings/hooks/usePostingSteps'
+import { TransactionDateNotice } from '@/components/shared/form/TransactionDateNotice'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -127,7 +129,7 @@ function SalesInvoiceFormPageContent() {
   const hasAvailableDeposit = Number(availableDeposits?.data.unapplied_total ?? 0) > 0
   const isEditable = isCreate || invoice?.status === 'draft' || editing
   const hasPostedDependences = ['partially_paid', 'paid'].includes(invoice?.status ?? '')
-  const canEditNow = !isCreate && !hasPostedDependences && canChange(invoice?.status) && invoice?.status !== 'draft'
+  const canEditNow = !isCreate && !hasPostedDependences && canChange(invoice?.status, UNPOSTED_STATUSES) && invoice?.status !== 'draft'
 
   const subtotal = lines.reduce((s, l) => s + lineBase(l), 0)
   const tax = useDocumentTax({
@@ -204,7 +206,7 @@ function SalesInvoiceFormPageContent() {
     toast.success('Draft lokal dibuang.')
   }
 
-  const { saveAndClose, navProps } = useRecordFormNavigation<SalesInvoiceFormValues>({
+  const { saveAndClose, saveThenRun, navProps } = useRecordFormNavigation<SalesInvoiceFormValues>({
     id,
     basePath: '/sales/invoices',
     createLabel: 'Faktur Penjualan Baru',
@@ -272,6 +274,8 @@ function SalesInvoiceFormPageContent() {
       openFollowUpTab({ label: created.number ?? created.return_number ?? created.invoice_number ?? 'Retur Penjualan', path: `/sales/returns/${created.id}` })
     } catch (followUpError) { toast.error(getApiErrorMessage(followUpError, 'Gagal membuat retur penjualan.')) }
   }
+  const steps = usePostingSteps(invoice?.status, editing)
+  const canSaveFirst = isEditable && can('sales.invoices.edit')
   const actions: DocumentActionButton[] = []
   if (canUseDeposit && hasAvailableDeposit) {
     actions.push({ id: 'use_deposit', label: 'Pakai Uang Muka', variant: 'secondary', onClick: () => setDepositOpen(true) })
@@ -289,7 +293,7 @@ function SalesInvoiceFormPageContent() {
   if (editing) {
     actions.push({ id: 'cancel_edit', label: 'Batal Edit', variant: 'neutral', onClick: () => setEditing(false) })
   }
-  if (!isCreate && canChange(invoice?.status) && !hasPostedDependences) {
+  if (!isCreate && canChange(invoice?.status, UNPOSTED_STATUSES) && !hasPostedDependences) {
     if (can('sales.invoices.delete')) actions.push({ id: 'delete', label: 'Hapus', variant: 'destructive', onClick: () => setDeleteOpen(true) })
   }
   if (isEditable && can(isCreate ? 'sales.invoices.create' : 'sales.invoices.edit')) {
@@ -299,11 +303,11 @@ function SalesInvoiceFormPageContent() {
     actions.push({ id: 'discard_draft', label: 'Buang Draft', variant: 'neutral', onClick: handleDiscardDraft })
   }
   if (!isCreate) {
-    if (invoice?.status === 'draft' && can('sales.invoices.approve')) {
-      actions.push({ id: 'approve', label: 'Approve', variant: 'primary', onClick: () => void handleApprove(), isLoading: approve.isPending })
+    if (steps.showApprove && can('sales.invoices.approve')) {
+      actions.push({ id: 'approve', label: 'Approve', variant: 'primary', onClick: () => saveThenRun(() => void handleApprove(), canSaveFirst), isLoading: approve.isPending })
     }
-    if (invoice?.status === 'approved' && can('sales.invoices.approve')) {
-      actions.push({ id: 'post', label: 'Post', variant: 'primary', onClick: () => void handlePost(), isLoading: post.isPending })
+    if (steps.showPost && can('sales.invoices.approve')) {
+      actions.push({ id: 'post', label: 'Post', variant: 'primary', onClick: () => saveThenRun(() => void handlePost(), canSaveFirst), isLoading: post.isPending })
     }
     if (invoice?.status === 'posted' && !hasPostedDependences && can('sales.invoices.delete')) {
       actions.push({ id: 'void', label: 'Void', variant: 'destructive', onClick: () => setVoidOpen(true) })
@@ -473,6 +477,7 @@ function SalesInvoiceFormPageContent() {
               </Label>
               <Input {...register('date')} type="date" disabled={!isEditable} className={cn('h-9 text-[13px]', fieldErrorClass(errors.date))} />
               <FieldError message={errors.date?.message} />
+              <TransactionDateNotice control={control} name="date" enabled={isEditable} />
             </div>
 
             <div className="flex flex-col gap-1">

@@ -36,6 +36,7 @@ import { ProductPickerDialog } from '@/modules/master-data/components/ProductPic
 import { ProductPickCell } from '@/modules/master-data/components/ProductLinePicker'
 import { useProductLinePicker } from '@/modules/master-data/components/useProductLinePicker'
 import { paymentTermsApi } from '@/modules/master-data/services/paymentTermsApi'
+import { PendingAssetPurchases } from '@/modules/fixed-assets/components/PendingAssetPurchases'
 import { fixedAssetCategoryApi } from '@/modules/fixed-assets/services/fixedAssetCategoryApi'
 import { vendorBillSchema, validateVendorBillLines, type VendorBillFormValues, type VendorBillLineErrors } from '../schemas/vendorBillSchema'
 import { vendorBillApi } from '../services/vendorBillApi'
@@ -49,7 +50,9 @@ import { NotFoundPage, ServerErrorPage } from '@/modules/errors/ErrorPage'
 import { useRecordTab } from '@/hooks/useRecordTab'
 import { DeleteDocumentDialog } from '@/components/shared/document/DeleteDocumentDialog'
 import { VendorDepositAllocationDialog } from '../components/VendorDepositAllocationDialog'
-import { useTransactionEditMode } from '@/modules/settings/hooks/useTransactionEditMode'
+import { UNPOSTED_STATUSES, useTransactionEditMode } from '@/modules/settings/hooks/useTransactionEditMode'
+import { usePostingSteps } from '@/modules/settings/hooks/usePostingSteps'
+import { TransactionDateNotice } from '@/components/shared/form/TransactionDateNotice'
 import { DocumentHistoryButton } from '@/modules/accounting/components/DocumentHistoryButton'
 import { DocumentPrintDialog } from '@/components/shared/print/DocumentPrintDialog'
 import { vendorBillPrint } from '../print/purchasePrint'
@@ -130,6 +133,7 @@ function VendorBillFormPageContent() {
 
   const status = (bill?.status ?? 'draft') as DocumentStatus
   const isEditable = isCreate || bill?.status === 'draft' || editing
+  const hasPostedAsset = ['posted', 'partially_paid', 'paid'].includes(bill?.status ?? '') && (bill?.lines ?? []).some((line) => line.line_classification === 'fixed_asset')
   const hasPaidDependences = ['partially_paid', 'paid'].includes(bill?.status ?? '')
 
   const subtotal = lines.reduce((s, l) => s + lineBase(l), 0)
@@ -217,7 +221,7 @@ function VendorBillFormPageContent() {
     toast.success('Draft lokal dibuang.')
   }
 
-  const { saveAndClose, navProps } = useRecordFormNavigation<VendorBillFormValues>({
+  const { saveAndClose, saveThenRun, navProps } = useRecordFormNavigation<VendorBillFormValues>({
     id,
     basePath: '/purchase/bills',
     createLabel: 'Faktur Pembelian Baru',
@@ -290,6 +294,8 @@ function VendorBillFormPageContent() {
       openFollowUpTab({ label: created.number ?? created.return_number ?? created.invoice_number ?? 'Retur Pembelian', path: `/purchase/returns/${created.id}` })
     } catch (followUpError) { toast.error(getApiErrorMessage(followUpError, 'Gagal membuat retur pembelian.')) }
   }
+  const steps = usePostingSteps(bill?.status, editing)
+  const canSaveFirst = isEditable && can('purchase.bills.edit')
   const actions: DocumentActionButton[] = []
   if (isCreate && sourceDocs.available) actions.push({ id: 'from_source', label: 'Ambil dari Dokumen', variant: 'neutral', onClick: sourceDocs.open })
   // Uang muka pemasok yang masih bersisa bisa dipakai untuk tagihan yang sudah diposting dan belum lunas.
@@ -311,7 +317,7 @@ function VendorBillFormPageContent() {
   if (isEditable && formDraft.isRestored) {
     actions.push({ id: 'discard_draft', label: 'Buang Draft', variant: 'neutral', onClick: handleDiscardDraft })
   }
-  if (!isCreate && !hasPaidDependences && canChange(bill?.status)) {
+  if (!isCreate && !hasPaidDependences && canChange(bill?.status, UNPOSTED_STATUSES)) {
     if (bill?.status !== 'draft' && !editing && can('purchase.bills.edit')) {
       actions.push({ id: 'edit', label: 'Edit', variant: 'secondary', onClick: () => setEditing(true) })
     }
@@ -321,10 +327,10 @@ function VendorBillFormPageContent() {
     actions.push({ id: 'cancel_edit', label: 'Batal Edit', variant: 'neutral', onClick: () => setEditing(false) })
   }
   if (!isCreate) {
-    if (bill?.status === 'draft' && can('purchase.bills.approve')) {
+    if (steps.showApprove && can('purchase.bills.approve')) {
       actions.push({ id: 'approve', label: 'Approve', variant: 'primary', onClick: () => setConfirmAction('approve'), isLoading: approve.isPending })
     }
-    if (bill?.status === 'approved' && can('purchase.bills.approve')) {
+    if (steps.showPost && can('purchase.bills.approve')) {
       actions.push({ id: 'post', label: 'Post', variant: 'primary', onClick: () => setConfirmAction('post'), isLoading: post.isPending })
     }
     if (bill?.status === 'posted' && !hasPaidDependences && can('purchase.bills.delete')) {
@@ -434,6 +440,7 @@ function VendorBillFormPageContent() {
             />
           )}
           <>
+          {hasPostedAsset && <PendingAssetPurchases billId={Number(id)} />}
           {sourceDocs.inline}
           <FormSection title="Header">
             <div className="flex flex-col gap-1">
@@ -454,6 +461,7 @@ function VendorBillFormPageContent() {
               <Label htmlFor="date" className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Tanggal <span className="text-red-500">*</span></Label>
               <Input {...register('date')} id="date" type="date" disabled={!isEditable} className={cn('h-9 text-[13px]', fieldErrorClass(errors.date))} />
               <FieldError message={errors.date?.message} />
+              <TransactionDateNotice control={control} name="date" enabled={isEditable} />
             </div>
             <div className="flex flex-col gap-1">
               <Label htmlFor="due_date" className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Jatuh Tempo</Label>
@@ -537,6 +545,11 @@ function VendorBillFormPageContent() {
                 })
               }}
               getSubtotal={lineBase} isReadOnly={!isEditable} addLabel="Tambah Item"
+              secondaryAdd={{
+                label: 'Tambah Aset',
+                // Baris kosong bawaan form diganti, bukan disisakan di atas baris aset.
+                onAdd: () => setLines((prev) => [...prev.filter((l) => l.product_id || l.description || l.unit_price), { ...DEFAULT_LINE, line_classification: 'fixed_asset' }]),
+              }}
             />
             <FormSummary subtotal={subtotal} taxAmount={tax.taxAmount} includedTaxAmount={tax.includedTaxAmount} isTaxIncluded={tax.isTaxIncluded} dppAmount={tax.dppAmount} grandTotal={subtotal + tax.taxAmount} paidAmount={bill?.paid_amount} settlementDiscountAmount={Number(bill?.settlement_discount_amount ?? 0)} balanceDue={bill?.balance_due} />
           </div>
@@ -557,9 +570,9 @@ function VendorBillFormPageContent() {
       <ConfirmDialog
         isOpen={confirmAction === 'approve'}
         onClose={() => setConfirmAction(null)}
-        onConfirm={() => void handleApprove()}
+        onConfirm={() => { setConfirmAction(null); saveThenRun(() => void handleApprove(), canSaveFirst) }}
         title="Approve Faktur Pembelian"
-        description={<>Setujui faktur pembelian {bill?.number ?? ''}? Faktur Pembelian akan masuk tahap siap-posting dan tidak dapat diedit lagi.</>}
+        description={<>Setujui faktur pembelian {bill?.number ?? ''}? Setelah ini faktur siap diposting. Kalau diedit lagi, faktur kembali ke draf.</>}
         confirmLabel="Approve"
         loadingLabel="Memproses..."
         isLoading={approve.isPending}
@@ -567,7 +580,7 @@ function VendorBillFormPageContent() {
       <ConfirmDialog
         isOpen={confirmAction === 'post'}
         onClose={() => setConfirmAction(null)}
-        onConfirm={() => void handlePost()}
+        onConfirm={() => { setConfirmAction(null); saveThenRun(() => void handlePost(), canSaveFirst) }}
         title="Posting Faktur Pembelian"
         description={<>Posting faktur pembelian {bill?.number ?? ''}? Jurnal Utang Usaha (AP) akan dibuat dan saldo utang pemasok bertambah. Pembatalan hanya bisa lewat void.</>}
         confirmLabel="Post"

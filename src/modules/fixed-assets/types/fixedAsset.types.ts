@@ -12,7 +12,8 @@ export type FixedAssetStatus =
 
 export type FixedAssetClass = 'tangible' | 'intangible'
 export type DepreciationType = 'depreciation' | 'amortization' | 'none' | 'impairment_only'
-export type UsefulLifeYears = 4 | 8 | 10 | 16 | 20
+/** Umur menurut pembukuan, 1-50 tahun. Kelompok pajak dipilih terpisah di PPh Badan. */
+export type UsefulLifeYears = number
 export type DisposalType = 'sale' | 'write_off' | 'scrap' | 'lost'
 
 export interface AccountSummary {
@@ -171,6 +172,27 @@ export interface CreateFixedAssetPayload {
   project_id?: number | null
   source_type?: string | null
   source_id?: number | null
+  /** Baris Faktur Pembelian asal kartu ini. */
+  source_line_id?: number | null
+}
+
+/** Baris Faktur Pembelian bertipe aset yang belum seluruhnya dikapitalisasi. */
+export interface PendingAssetPurchase {
+  line_id: number
+  vendor_bill_id: number
+  bill_number: string | null
+  bill_date: string
+  vendor_id: number
+  vendor_name: string | null
+  description: string | null
+  quantity: number
+  department_id: number | null
+  project_id: number | null
+  category: { id: number; code: string; name: string } | null
+  remaining_amount: number
+  /** Sisa yang belum dicakup kartu draf. */
+  available_amount: number
+  draft_assets: { id: number; name: string }[]
 }
 
 export type UpdateFixedAssetPayload = Partial<CreateFixedAssetPayload>
