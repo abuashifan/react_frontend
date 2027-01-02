@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
 import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
+import { UNPOSTED_STATUSES } from '@/modules/settings/hooks/useTransactionEditMode'
 import { MultiCheckboxFilter } from '@/components/shared/filter/MultiCheckboxFilter'
 import { DateRangeFilterSection } from '@/components/shared/filter/DateRangeFilterSection'
 import { EmptyState } from '@/components/shared/feedback/EmptyState'
@@ -66,6 +67,7 @@ export default function StockAdjustmentListPage() {
     remove: removeDocument,
     permission: 'inventory.adjustments.delete',
     noun: 'penyesuaian stok',
+    lockChangeable: UNPOSTED_STATUSES,
     hasEffects: (status) => !['draft', 'approved'].includes(status),
     onDone: () => setSelectedRows([]),
   })

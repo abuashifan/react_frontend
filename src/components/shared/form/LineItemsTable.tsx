@@ -57,6 +57,8 @@ interface LineItemsTableProps<T> {
   getSubtotal?: (item: T) => number
   isReadOnly?: boolean
   addLabel?: string
+  /** Tombol tambah kedua untuk jenis baris lain, mis. "Tambah Aset" di Faktur Pembelian. */
+  secondaryAdd?: { label: string; onAdd: () => void }
   emptyLabel?: string
   currency?: string
   /**
@@ -101,6 +103,7 @@ export function LineItemsTable<T>({
   getSubtotal,
   isReadOnly = false,
   addLabel = 'Tambah Item',
+  secondaryAdd,
   emptyLabel = 'Belum ada item',
   currency = 'IDR',
   errors,
@@ -113,7 +116,7 @@ export function LineItemsTable<T>({
     return (
       <MobileLineItems
         items={items} columns={columns} onAdd={onAdd} onRemove={onRemove} onUpdate={onUpdate} getSubtotal={getSubtotal}
-        isReadOnly={isReadOnly} addLabel={addLabel} emptyLabel={emptyLabel} currency={currency} errors={errors}
+        isReadOnly={isReadOnly} addLabel={addLabel} secondaryAdd={secondaryAdd} emptyLabel={emptyLabel} currency={currency} errors={errors}
         footer={footer} columnCount={columnCount}
       />
     )
@@ -259,17 +262,35 @@ export function LineItemsTable<T>({
       {/* Baris aksi diberi latar dan garis atas sendiri supaya batas bawah tabel
           terbaca — tanpa itu tombolnya melayang di area putih yang sama dengan
           badan tabel dan tabelnya tampak tidak punya ujung. */}
-      {!isReadOnly && onAdd && (
+      <AddLineButtons isReadOnly={isReadOnly} onAdd={onAdd} addLabel={addLabel} secondaryAdd={secondaryAdd} className="h-10" iconClassName="h-3.5 w-3.5" />
+    </div>
+  )
+}
+
+function AddLineButtons({ isReadOnly, onAdd, addLabel, secondaryAdd, className, iconClassName }: {
+  isReadOnly: boolean
+  onAdd?: () => void
+  addLabel: string
+  secondaryAdd?: { label: string; onAdd: () => void }
+  className: string
+  iconClassName: string
+}) {
+  if (isReadOnly || !onAdd) return null
+
+  return (
+    <div className="flex border-t border-[#d9e2e5] bg-[#f8fafc]">
+      {[{ label: addLabel, onAdd }, ...(secondaryAdd ? [secondaryAdd] : [])].map((button) => (
         <Button
+          key={button.label}
           type="button"
           variant="ghost"
-          onClick={onAdd}
-          className="h-10 w-full justify-start rounded-none border-t border-[#d9e2e5] bg-[#f8fafc] px-3 text-[13px] font-medium text-[#5c9ead] hover:bg-[#eef2f5] hover:text-[#326273]"
+          onClick={button.onAdd}
+          className={cn('justify-start rounded-none px-3 text-[13px] font-medium text-[#5c9ead] hover:bg-[#eef2f5] hover:text-[#326273]', !secondaryAdd && 'w-full', className)}
         >
-          <Plus className="h-3.5 w-3.5" />
-          {addLabel}
+          <Plus className={iconClassName} />
+          {button.label}
         </Button>
-      )}
+      ))}
     </div>
   )
 }
@@ -280,7 +301,7 @@ export function LineItemsTable<T>({
  * berbingkai supaya tetap terbaca sebagai kolom isian.
  */
 function MobileLineItems<T>({
-  items, columns, onAdd, onRemove, onUpdate, getSubtotal, isReadOnly, addLabel, emptyLabel, currency, errors, footer, columnCount,
+  items, columns, onAdd, onRemove, onUpdate, getSubtotal, isReadOnly, addLabel, secondaryAdd, emptyLabel, currency, errors, footer, columnCount,
 }: Omit<LineItemsTableProps<T>, 'bordered'> & { isReadOnly: boolean; addLabel: string; emptyLabel: string; currency: string; columnCount: number }) {
   return (
     <div className="overflow-hidden rounded-lg border border-[#d9e2e5] bg-white">
@@ -347,17 +368,7 @@ function MobileLineItems<T>({
           <tfoot>{footer(items, columnCount)}</tfoot>
         </table>
       )}
-      {!isReadOnly && onAdd && (
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={onAdd}
-          className="h-11 w-full justify-start rounded-none border-t border-[#d9e2e5] bg-[#f8fafc] px-3 text-[13px] font-medium text-[#5c9ead] hover:bg-[#eef2f5] hover:text-[#326273]"
-        >
-          <Plus className="h-4 w-4" />
-          {addLabel}
-        </Button>
-      )}
+      <AddLineButtons isReadOnly={isReadOnly} onAdd={onAdd} addLabel={addLabel} secondaryAdd={secondaryAdd} className="h-11" iconClassName="h-4 w-4" />
     </div>
   )
 }

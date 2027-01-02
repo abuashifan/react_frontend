@@ -37,7 +37,15 @@ const API_ERROR_MESSAGES_ID: Record<string, string> = {
   CANNOT_DEACTIVATE_DEFAULT_WAREHOUSE: 'Gudang default tidak bisa dinonaktifkan.',
   ACCOUNTING_PERIOD_CLOSED: 'Periode akuntansi sudah ditutup.',
   FISCAL_YEAR_CLOSED: 'Tahun fiskal sudah ditutup.',
+  TRANSACTION_PERIOD_LOCKED: 'Periode tanggal ini sudah dikunci.',
+  PREVIOUS_FISCAL_YEAR_NOT_CLOSED: 'Tahun buku sebelumnya belum ditutup, jadi transaksi di tahun ini belum bisa diposting.',
+  TRANSACTION_DATE_OUTSIDE_ACTIVE_FISCAL_YEAR: 'Tanggal di luar tahun buku yang aktif.',
   BACKDATED_TRANSACTION_NOT_ALLOWED: 'Transaksi mundur tidak diizinkan.',
+  BACKDATED_TRANSACTION_TOO_FAR: 'Tanggal terlalu jauh ke belakang dari batas di Pengaturan Transaksi.',
+  FUTURE_TRANSACTION_TOO_FAR: 'Tanggal terlalu jauh ke depan dari batas di Pengaturan Transaksi.',
+  FUTURE_TRANSACTION_DATE_WARNING: 'Tanggal ini di masa depan. Pastikan sudah benar.',
+  DIFFERENT_PERIOD_DATE_WARNING: 'Tanggal ini bukan di bulan berjalan. Pastikan sudah benar.',
+  JOURNAL_REQUIRES_APPROVAL: 'Jurnal harus disetujui (Approve) dulu sebelum diposting.',
   FUTURE_TRANSACTION_NOT_ALLOWED: 'Transaksi bertanggal masa depan tidak diizinkan.',
   OPENING_BALANCE_UNBALANCED: 'Saldo awal belum seimbang antara debit dan kredit.',
   EDIT_REASON_REQUIRED: 'Alasan perubahan wajib diisi.',
@@ -83,11 +91,16 @@ function apiErrorFrom(error: unknown): Partial<ApiError> | null {
 }
 
 /** Pesan Indonesia untuk `code` error backend, jika kodenya dikenal. */
+/** Pesan Indonesia untuk sebuah `code` backend, atau `null` bila belum terdaftar. */
+export function localizedApiMessage(code: string | null | undefined): string | null {
+  return code ? API_ERROR_MESSAGES_ID[code] ?? null : null
+}
+
 function localizedMessageFor(error: unknown): string | null {
   const apiError = apiErrorFrom(error)
   const code = apiError?.code
   if (typeof code !== 'string') return null
-  return API_ERROR_MESSAGES_ID[code] ?? null
+  return localizedApiMessage(code)
 }
 
 export function getApiErrorMessage(error: unknown, fallback = 'Terjadi kesalahan.'): string {

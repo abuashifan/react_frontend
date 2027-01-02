@@ -13,6 +13,7 @@ import { SearchableSelect } from '@/components/shared/form/SearchableSelect'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { usePurchaseReturnList, usePurchaseReturnMutations } from '../hooks/usePurchaseReturnList'
 import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
+import { UNPOSTED_STATUSES } from '@/modules/settings/hooks/useTransactionEditMode'
 import { kontakApi } from '@/modules/master-data/services/kontakApi'
 import type { ColumnDef } from '@/components/shared/table/DataTable'
 import type { PurchaseReturn, PurchaseReturnStatus } from '../types/purchaseReturn.types'
@@ -58,6 +59,7 @@ export default function PurchaseReturnListPage() {
     remove: removeDocument,
     permission: 'purchase.returns.delete',
     noun: 'retur pembelian',
+    lockChangeable: UNPOSTED_STATUSES,
     hasEffects: (status) => !['draft', 'approved'].includes(status),
     onDone: () => setSelectedRows([]),
   })

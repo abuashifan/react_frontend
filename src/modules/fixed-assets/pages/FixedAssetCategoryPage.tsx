@@ -289,15 +289,9 @@ export default function FixedAssetCategoryPage() {
               </div>
               <div className="flex flex-col gap-1">
                 <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Umur Default</Label>
-                <select {...register('default_useful_life_years')} className={cn('h-9 rounded-md border border-[#d9e2e5] bg-white px-2 text-[13px] tabular-nums', fieldErrorClass(errors.default_useful_life_years))}>
-                  <option value="">-</option>
-                  <option value="4">4 tahun</option>
-                  <option value="8">8 tahun</option>
-                  <option value="10">10 tahun</option>
-                  <option value="16">16 tahun</option>
-                  <option value="20">20 tahun</option>
-                </select>
+                <Input {...register('default_useful_life_years')} type="number" min="1" max="50" step="1" placeholder="Contoh: 5" className={cn('h-9 text-[13px] tabular-nums', fieldErrorClass(errors.default_useful_life_years))} />
                 <FieldError message={errors.default_useful_life_years?.message} />
+                <p className="text-[11px] text-[#64748b]">Umur menurut pembukuan. Umur menurut pajak diatur di PPh Badan.</p>
               </div>
               <div className="flex items-end gap-2">
                 <Controller

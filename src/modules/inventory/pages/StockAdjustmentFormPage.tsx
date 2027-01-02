@@ -9,7 +9,9 @@ import { AmountInput } from '@/components/shared/form/AmountInput'
 import { DocumentActionBar, type DocumentActionButton } from '@/components/shared/document/DocumentActionBar'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
 import { DeleteDocumentDialog } from '@/components/shared/document/DeleteDocumentDialog'
-import { useTransactionEditMode } from '@/modules/settings/hooks/useTransactionEditMode'
+import { UNPOSTED_STATUSES, useTransactionEditMode } from '@/modules/settings/hooks/useTransactionEditMode'
+import { usePostingSteps } from '@/modules/settings/hooks/usePostingSteps'
+import { TransactionDateNotice } from '@/components/shared/form/TransactionDateNotice'
 import { useRecordTab } from '@/hooks/useRecordTab'
 import { ConfirmDialog } from '@/components/shared/document/ConfirmDialog'
 import { Input } from '@/components/ui/input'
@@ -198,7 +200,7 @@ function StockAdjustmentFormPageContent() {
     return valid
   }
 
-  const { saveAndClose, navProps } = useRecordFormNavigation<StockAdjustmentFormValues>({
+  const { saveAndClose, saveThenRun, navProps } = useRecordFormNavigation<StockAdjustmentFormValues>({
     id,
     basePath: '/inventory/adjustments',
     createLabel: 'Penyesuaian Stok Baru',
@@ -323,11 +325,13 @@ function StockAdjustmentFormPageContent() {
     } catch (deleteError) { toast.error(getApiErrorMessage(deleteError, 'Gagal menghapus penyesuaian stok.')) }
   }
 
+  const steps = usePostingSteps(adj?.status, editing)
+  const canSaveFirst = isEditable && can('inventory.adjustments.edit')
   const actions: DocumentActionButton[] = []
   if (!isCreate && adj && can('inventory.adjustments.print')) {
     actions.push({ id: 'print', label: 'Cetak', variant: 'neutral', onClick: () => setPrintOpen(true) })
   }
-  if (!isCreate && canChange(adj?.status)) {
+  if (!isCreate && canChange(adj?.status, UNPOSTED_STATUSES)) {
     if (adj?.status !== 'draft' && !editing && can('inventory.adjustments.edit')) {
       actions.push({ id: 'edit', label: 'Edit', variant: 'secondary', onClick: () => setEditing(true) })
     }
@@ -346,10 +350,10 @@ function StockAdjustmentFormPageContent() {
     actions.push({ id: 'discard_draft', label: 'Buang Draft', variant: 'neutral', onClick: handleDiscardDraft })
   }
   if (!isCreate) {
-    if (adj?.status === 'draft' && can('inventory.adjustments.approve')) {
+    if (steps.showApprove && can('inventory.adjustments.approve')) {
       actions.push({ id: 'approve', label: 'Approve', variant: 'primary', onClick: () => setApproveConfirmOpen(true) })
     }
-    if (adj?.status === 'approved' && can('inventory.adjustments.approve')) {
+    if (steps.showPost && can('inventory.adjustments.approve')) {
       actions.push({ id: 'post', label: 'Post', variant: 'primary', onClick: () => setPostConfirmOpen(true) })
     }
     if (['draft', 'approved', 'posted'].includes(adj?.status ?? '') && can('inventory.adjustments.delete')) {
@@ -387,6 +391,7 @@ function StockAdjustmentFormPageContent() {
               <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Tanggal <span className="text-red-500">*</span></Label>
               <Input {...register('adjustment_date')} type="date" disabled={!isEditable} className={cn('h-9 text-[13px]', fieldErrorClass(errors.adjustment_date))} />
               <FieldError message={errors.adjustment_date?.message} />
+              <TransactionDateNotice control={control} name="adjustment_date" enabled={isEditable} />
             </div>
             <div className="flex flex-col gap-1">
               <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Gudang Default</Label>
@@ -421,7 +426,7 @@ function StockAdjustmentFormPageContent() {
       <ConfirmDialog
         isOpen={isApproveConfirmOpen}
         onClose={() => setApproveConfirmOpen(false)}
-        onConfirm={() => { setApproveConfirmOpen(false); void handleApprove() }}
+        onConfirm={() => { setApproveConfirmOpen(false); saveThenRun(() => void handleApprove(), canSaveFirst) }}
         title="Approve Penyesuaian"
         description={`Approve penyesuaian ${adj?.number ?? ''} untuk melanjutkan ke tahap posting.`}
         confirmLabel="Approve"
@@ -431,7 +436,7 @@ function StockAdjustmentFormPageContent() {
       <ConfirmDialog
         isOpen={isPostConfirmOpen}
         onClose={() => setPostConfirmOpen(false)}
-        onConfirm={() => { setPostConfirmOpen(false); void handlePost() }}
+        onConfirm={() => { setPostConfirmOpen(false); saveThenRun(() => void handlePost(), canSaveFirst) }}
         title="Posting Penyesuaian"
         description={`Posting penyesuaian ${adj?.number ?? ''} akan memperbarui saldo stok secara permanen.`}
         confirmLabel="Post"

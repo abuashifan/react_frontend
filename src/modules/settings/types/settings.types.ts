@@ -80,3 +80,10 @@ export interface CompanyWorkflowSettings {
   allow_void_transactions: boolean
   transaction_edit_mode: TransactionEditMode
 }
+
+/** `denied` = dokumen bertanggal ini ditolak saat diposting. */
+export interface TransactionDateCheck {
+  status: 'allowed' | 'warning' | 'denied'
+  code: string | null
+  message: string | null
+}

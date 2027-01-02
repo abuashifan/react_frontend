@@ -11,10 +11,19 @@ const requiredNumber = (message: string) =>
     z.coerce.number({ message }).min(1, message),
   )
 
+/** Sama dengan `FixedAsset::MAX_USEFUL_LIFE_YEARS` di backend. */
+const MAX_USEFUL_LIFE_YEARS = 50
+const USEFUL_LIFE_MESSAGE = `Umur harus angka bulat 1 sampai ${MAX_USEFUL_LIFE_YEARS} tahun`
+
 // `null` harus tetap `null`: `Number(null)` menjadi 0 dan ditolak, padahal artinya "ikut default kategori".
 const usefulLife = z.preprocess(
   (value) => (value === '' || value === null || value === undefined || Number.isNaN(value) ? null : Number(value)),
-  z.union([z.literal(4), z.literal(8), z.literal(10), z.literal(16), z.literal(20)]).nullable().optional(),
+  z.number({ message: USEFUL_LIFE_MESSAGE })
+    .int(USEFUL_LIFE_MESSAGE)
+    .min(1, USEFUL_LIFE_MESSAGE)
+    .max(MAX_USEFUL_LIFE_YEARS, USEFUL_LIFE_MESSAGE)
+    .nullable()
+    .optional(),
 )
 
 export const fixedAssetSchema = z.object({
@@ -32,6 +41,7 @@ export const fixedAssetSchema = z.object({
   project_id: optionalNumber,
   source_type: z.string().nullable().optional(),
   source_id: optionalNumber,
+  source_line_id: optionalNumber,
 }).superRefine((values, ctx) => {
   if (values.quantity !== null && values.quantity !== undefined && values.quantity <= 0) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['quantity'], message: 'Qty harus lebih besar dari 0' })
@@ -76,12 +86,10 @@ export const fixedAssetCategorySchema = z.object({
 })
 
 export const capitalizeFixedAssetSchema = z.object({
-  capitalization_date: z.string().nullable().optional(),
-  source_type: z.string().nullable().optional(),
-  source_id: optionalNumber,
-  source_line_id: optionalNumber,
+  capitalization_date: z.string().min(1, 'Tanggal kapitalisasi wajib diisi'),
+  /** '' = belum dipilih, 'none' = tanpa faktur, selain itu id baris Faktur Pembelian. */
+  purchase: z.string().min(1, 'Pilih asal pembelian aset ini'),
   vendor_id: optionalNumber,
-  amount: optionalNumber,
 })
 
 export const disposeFixedAssetSchema = z.object({

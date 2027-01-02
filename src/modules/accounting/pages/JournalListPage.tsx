@@ -10,6 +10,7 @@ import { DataTable } from '@/components/shared/table/DataTable'
 import { ListExportButton, type ExportColumn } from '@/components/shared/table/ListExportButton'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
 import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
+import { UNPOSTED_STATUSES } from '@/modules/settings/hooks/useTransactionEditMode'
 import { PermissionGuard } from '@/components/shared/PermissionGuard'
 import { Button } from '@/components/ui/button'
 import { formatCurrency, formatDate } from '@/lib/utils'
@@ -136,6 +137,7 @@ export default function JournalListPage() {
     remove: removeDocument,
     permission: 'accounting.journals.delete',
     noun: 'jurnal',
+    lockChangeable: UNPOSTED_STATUSES,
     hasEffects: (status) => status === 'posted',
     onDone: () => setSelectedRows([]),
   })

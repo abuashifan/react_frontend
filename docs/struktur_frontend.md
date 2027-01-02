@@ -272,6 +272,7 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | | |____form/
 | | | | |____AmountInput.tsx
 | | | | |____SettlementDiscountDialog.tsx
+| | | | |____TransactionDateNotice.tsx
 | | | | |____FieldError.tsx
 | | | | |____FormField.tsx
 | | | | |____FormSection.tsx
@@ -523,10 +524,13 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | | |____MaintenancePage.tsx
 | | | |____NetworkErrorPage.tsx
 | | |____fixed-assets/
+| | | |____components/
+| | | | |____PendingAssetPurchases.tsx
 | | | |____hooks/
 | | | | |____useFixedAssetCategories.ts
 | | | | |____useFixedAssetList.ts
 | | | | |____useFixedAssetMutations.ts
+| | | | |____usePendingAssetPurchases.ts
 | | | |____pages/
 | | | | |____FixedAssetCategoryPage.tsx
 | | | | |____FixedAssetFormPage.tsx
@@ -923,6 +927,8 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | | |____hooks/
 | | | | |____useAccessManagement.ts
 | | | | |____useCompanySettings.ts
+| | | | |____usePostingSteps.ts
+| | | | |____useTransactionDateCheck.ts
 | | | | |____useTransactionEditMode.ts
 | | | |____pages/
 | | | | |____AccessAuditPage.tsx
@@ -1038,6 +1044,9 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | `lib/downloadApiFile.ts` | Mengunduh berkas (Excel) dari API dengan token dan perusahaan aktif | PPh Badan, PPh 21 Karyawan |
 | `modules/admin/components/ProductSubscriptionSection.tsx` | Langganan produk selain paket akuntansi di halaman client admin: Finlite Kasir dan add-on Pajak (termasuk masa coba) | `AdminClientFormPage` |
 | `components/shared/document/ReturnSourceStart.tsx` | Layar awal Retur Penjualan/Pembelian baru: retur tidak punya form kosong, pengguna memilih dokumen sumber (faktur/tagihan, pengiriman/penerimaan) lewat `useSourceDocuments`, pemilih terbuka otomatis sekali, dan ada pesan bila belum ada dokumen yang bisa diretur | `SalesReturnFormPage`, `PurchaseReturnFormPage` |
+| `components/shared/form/TransactionDateNotice.tsx` | Peringatan kuning di bawah isian tanggal bila tanggalnya ditolak atau perlu perhatian (periode terkunci, di luar tahun buku), dibaca dari `useTransactionDateCheck` | Enam form dokumen (Faktur/Retur Penjualan, Faktur/Retur Pembelian, Penyesuaian Stok, Jurnal) |
+| `modules/settings/hooks/usePostingSteps.ts` | Menentukan tombol Approve dan Post yang tampil menurut mode persetujuan perusahaan dan status dokumen | Enam form dokumen yang sama |
+| `modules/fixed-assets/components/PendingAssetPurchases.tsx` | Pengingat "Belum menjadi kartu aset" dengan tombol Buat Kartu Aset (`/fixed-assets/create?line=<id baris faktur>`) | Faktur Pembelian, Daftar Aset |
 | `components/shared/document/useBulkDelete.tsx` | Hook aksi massal "Hapus Terpilih" untuk halaman daftar dokumen: menyaring baris terpilih dengan aturan mode Lock/Open (`useTransactionEditMode().canChange`), membuka `DeleteDocumentDialog` (alasan hanya bila dokumen sudah berefek), memanggil mutasi `remove` per dokumen, lalu menampilkan ringkasan berhasil/gagal (alasan penolakan backend ikut ditampilkan). Mengembalikan `action` untuk `bulkActions` dan `dialog` untuk dirender | Semua halaman daftar dokumen (Penjualan, Pembelian, Kas & Bank, Persediaan, Jurnal) |
 | `components/shared/document/SourceDocumentDialogs.tsx` | `SourceNotification` (kartu melayang, atau banner di halaman bila `inline`) dan `SourceDocumentDialog` (modal, atau panel di halaman bila `inline`: jenis sumber, cari, pilih dokumen, pratinjau baris, buat dokumen lewat endpoint `from-...` lalu buka tabnya) | `useSourceDocuments` |
 | `components/shared/document/sourceDocumentText.ts` | Helper teks ringkasan sumber (nama, jumlah, penyambung kalimat) | `useSourceDocuments`, `SourceDocumentDialogs` |

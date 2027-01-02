@@ -59,6 +59,17 @@ export default function TransactionSettingsPage() {
   const set = <K extends keyof CompanyAccountingSettings>(key: K, value: CompanyAccountingSettings[K]) =>
     setAcc((a) => ({ ...a, [key]: value }))
 
+  // Mode alur dan sakelar persetujuan menyatakan hal yang sama; kalau berbeda,
+  // tombol di dokumen tidak sesuai dengan mode yang dipilih.
+  const setWorkflowMode = (mode: WorkflowMode) =>
+    setAcc((a) => ({ ...a, transaction_workflow_mode: mode, approval_enabled: mode === 'draft_approve_post' }))
+  const setBehavior = (key: keyof CompanyAccountingSettings, value: boolean) =>
+    setAcc((a) => ({
+      ...a,
+      [key]: value,
+      ...(key === 'approval_enabled' && !value && a.transaction_workflow_mode === 'draft_approve_post' ? { transaction_workflow_mode: 'draft_then_post' as const } : {}),
+    }))
+
   const handleSave = async () => {
     try {
       await updateAccounting.mutateAsync({
@@ -96,7 +107,7 @@ export default function TransactionSettingsPage() {
         <FormSection title="Alur Kerja Dokumen">
           <div className="flex flex-col gap-1 md:col-span-2">
             <Label htmlFor="transaction-settings-workflow-mode" className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Mode Alur Kerja</Label>
-            <select id="transaction-settings-workflow-mode" value={acc.transaction_workflow_mode ?? 'draft_then_post'} onChange={(e) => set('transaction_workflow_mode', e.target.value as WorkflowMode)} className="h-9 rounded-md border border-input bg-background px-3 text-[13px] focus:outline-none focus:ring-2 focus:ring-ring">
+            <select id="transaction-settings-workflow-mode" value={acc.transaction_workflow_mode ?? 'draft_then_post'} onChange={(e) => setWorkflowMode(e.target.value as WorkflowMode)} className="h-9 rounded-md border border-input bg-background px-3 text-[13px] focus:outline-none focus:ring-2 focus:ring-ring">
               {WORKFLOW_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
             <p className="text-[11px] text-[#94a3b8]">{WORKFLOW_OPTIONS.find((o) => o.value === (acc.transaction_workflow_mode ?? 'draft_then_post'))?.hint}</p>
@@ -117,7 +128,7 @@ export default function TransactionSettingsPage() {
                 <Label htmlFor={`transaction-settings-${String(key)}`} className="text-[13px] text-[#1e2d35]">{label}</Label>
                 {hint && <p className="text-[11px] text-[#94a3b8]">{hint}</p>}
               </div>
-              <Switch id={`transaction-settings-${String(key)}`} checked={!!acc[key]} onCheckedChange={(v) => set(key, v)} />
+              <Switch id={`transaction-settings-${String(key)}`} checked={!!acc[key]} onCheckedChange={(v) => setBehavior(key, v)} />
             </div>
           ))}
         </FormSection>
