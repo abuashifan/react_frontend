@@ -264,6 +264,7 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | | | |____DocumentStatusBadge.tsx
 | | | | |____SystemGeneratedBadge.tsx
 | | | | |____VoidConfirmDialog.tsx
+| | | | |____useDuplicateReferenceConfirm.tsx
 | | | |____feedback/
 | | | | |____EmptyState.tsx
 | | | | |____ErrorBoundary.tsx
@@ -281,6 +282,8 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | | | |____RecordNavButtons.tsx
 | | | | |____SearchableSelect.tsx
 | | | |____filter/
+| | | | |____AmountRangeFilterSection.tsx
+| | | | |____amountRangeUtils.ts
 | | | | |____DateRangeFilterSection.tsx
 | | | | |____ListSearchBar.tsx
 | | | | |____MultiCheckboxFilter.tsx
@@ -1047,6 +1050,8 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | `components/shared/form/TransactionDateNotice.tsx` | Peringatan kuning di bawah isian tanggal bila tanggalnya ditolak atau perlu perhatian (periode terkunci, di luar tahun buku), dibaca dari `useTransactionDateCheck` | Enam form dokumen (Faktur/Retur Penjualan, Faktur/Retur Pembelian, Penyesuaian Stok, Jurnal) |
 | `modules/settings/hooks/usePostingSteps.ts` | Menentukan tombol Approve dan Post yang tampil menurut mode persetujuan perusahaan dan status dokumen | Enam form dokumen yang sama |
 | `modules/fixed-assets/components/PendingAssetPurchases.tsx` | Pengingat "Belum menjadi kartu aset" dengan tombol Buat Kartu Aset (`/fixed-assets/create?line=<id baris faktur>`) | Faktur Pembelian, Daftar Aset |
+| `components/shared/document/useDuplicateReferenceConfirm.tsx` | Hook konfirmasi Nomor Bukti (`external_reference`) yang sudah dipakai untuk kontak yang sama. `submit` membungkus pengiriman form: bila backend membalas 409 `EXTERNAL_REFERENCE_DUPLICATE`, pengguna ditanya dulu lalu isian dikirim ulang dengan `confirm_duplicate_reference`. `dialog` dirender di halaman | Faktur Penjualan, Penerimaan Penjualan, Penerimaan Lainnya, Pembayaran Lainnya |
+| `components/shared/filter/AmountRangeFilterSection.tsx` | Saringan nominal terendah dan tertinggi di `FilterSidebar`, ditunda sampai pengguna berhenti mengetik. Parameternya dibuat `amountRangeParams()` dari `amountRangeUtils.ts` (`amount_min`, `amount_max`) | Daftar faktur penjualan dan pembelian, pembayarannya, dan dokumen Kas & Bank |
 | `components/shared/document/useBulkDelete.tsx` | Hook aksi massal "Hapus Terpilih" untuk halaman daftar dokumen: menyaring baris terpilih dengan aturan mode Lock/Open (`useTransactionEditMode().canChange`), membuka `DeleteDocumentDialog` (alasan hanya bila dokumen sudah berefek), memanggil mutasi `remove` per dokumen, lalu menampilkan ringkasan berhasil/gagal (alasan penolakan backend ikut ditampilkan). Mengembalikan `action` untuk `bulkActions` dan `dialog` untuk dirender | Semua halaman daftar dokumen (Penjualan, Pembelian, Kas & Bank, Persediaan, Jurnal) |
 | `components/shared/document/SourceDocumentDialogs.tsx` | `SourceNotification` (kartu melayang, atau banner di halaman bila `inline`) dan `SourceDocumentDialog` (modal, atau panel di halaman bila `inline`: jenis sumber, cari, pilih dokumen, pratinjau baris, buat dokumen lewat endpoint `from-...` lalu buka tabnya) | `useSourceDocuments` |
 | `components/shared/document/sourceDocumentText.ts` | Helper teks ringkasan sumber (nama, jumlah, penyambung kalimat) | `useSourceDocuments`, `SourceDocumentDialogs` |

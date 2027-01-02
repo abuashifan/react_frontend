@@ -34,6 +34,8 @@ export interface SalesInvoice {
   proforma_id?: number | null
   proforma_number?: string | null
   status: SalesInvoiceStatus
+  /** Nomor bukti asli, mis. nomor nota atau nomor pesanan marketplace. */
+  external_reference?: string | null
   notes?: string | null
   is_taxable?: boolean
   tax_included?: boolean
@@ -67,6 +69,8 @@ export interface SalesInvoiceListParams {
   customer_id?: number
   date_from?: string
   date_to?: string
+  amount_min?: number
+  amount_max?: number
 }
 
 export interface SalesInvoiceLinePayload {
@@ -89,6 +93,10 @@ export interface CreateSalesInvoicePayload {
   sales_order_id?: number | null
   delivery_order_id?: number | null
   proforma_id?: number | null
+  /** Nomor bukti asli, mis. nomor nota atau nomor pesanan marketplace. */
+  external_reference?: string | null
+  /** Dikirim setelah pengguna memastikan nomor bukti yang sama memang benar. */
+  confirm_duplicate_reference?: boolean
   notes?: string | null
   is_taxable?: boolean
   tax_included?: boolean

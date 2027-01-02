@@ -20,6 +20,7 @@ import { LineItemsTable, type LineItemColumn, FLUSH_INPUT_CLASS } from '@/compon
 import { AmountInput } from '@/components/shared/form/AmountInput'
 import { DocumentActionBar, type DocumentActionButton } from '@/components/shared/document/DocumentActionBar'
 import { DocumentLockedBanner } from '@/components/shared/document/DocumentLockedBanner'
+import { useDuplicateReferenceConfirm } from '@/components/shared/document/useDuplicateReferenceConfirm'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
 import { DeleteDocumentDialog } from '@/components/shared/document/DeleteDocumentDialog'
 import { UNPOSTED_STATUSES, useTransactionEditMode } from '@/modules/settings/hooks/useTransactionEditMode'
@@ -154,7 +155,7 @@ function SalesInvoiceFormPageContent() {
         date: toDateInputValue(invoice.date),
         due_date: toDateInputValue(invoice.due_date),
         payment_term_id: invoice.payment_term_id,
-        notes: invoice.notes ?? '', ...documentTaxValues(invoice), untaxed_reason: invoice.untaxed_reason ?? '',
+        external_reference: invoice.external_reference ?? '', notes: invoice.notes ?? '', ...documentTaxValues(invoice), untaxed_reason: invoice.untaxed_reason ?? '',
       })
       const timer = window.setTimeout(() => {
         setLines(invoice.lines.map((l) => ({
@@ -190,7 +191,7 @@ function SalesInvoiceFormPageContent() {
         date: toDateInputValue(invoice.date),
         due_date: toDateInputValue(invoice.due_date),
         payment_term_id: invoice.payment_term_id,
-        notes: invoice.notes ?? '', ...documentTaxValues(invoice), untaxed_reason: invoice.untaxed_reason ?? '',
+        external_reference: invoice.external_reference ?? '', notes: invoice.notes ?? '', ...documentTaxValues(invoice), untaxed_reason: invoice.untaxed_reason ?? '',
       })
       setLines(invoice.lines.map((l) => ({
         id: l.id,
@@ -210,6 +211,7 @@ function SalesInvoiceFormPageContent() {
     toast.success('Draft lokal dibuang.')
   }
 
+  const duplicateReference = useDuplicateReferenceConfirm()
   const { saveAndClose, saveThenRun, navProps } = useRecordFormNavigation<SalesInvoiceFormValues>({
     id,
     basePath: '/sales/invoices',
@@ -218,8 +220,10 @@ function SalesInvoiceFormPageContent() {
     fetchAdjacent: async (recordId) => (await salesInvoiceApi.adjacent(recordId)).data,
     handleSubmit,
     save: async (values, creating) => {
-      if (creating) await create.mutateAsync({ ...values, ...tax.toPayload() })
-      else await update.mutateAsync({ id: Number(id), payload: { ...values, ...tax.toPayload() } })
+      const payload = { ...values, ...tax.toPayload() }
+      await duplicateReference.submit((confirmation) => creating
+        ? create.mutateAsync({ ...payload, ...confirmation })
+        : update.mutateAsync({ id: Number(id), payload: { ...payload, ...confirmation } }))
     },
     onSaved: () => {
       formDraft.clearDraft()
@@ -503,6 +507,18 @@ function SalesInvoiceFormPageContent() {
               />
             </div>
 
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="external-reference" className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Nomor Bukti</Label>
+              <Input
+                id="external-reference"
+                {...register('external_reference')}
+                disabled={!isEditable}
+                placeholder="Nomor nota atau pesanan marketplace"
+                className={cn('h-9 text-[13px]', fieldErrorClass(errors.external_reference))}
+              />
+              <FieldError message={errors.external_reference?.message} />
+            </div>
+
             {(invoice?.sales_order_number || invoice?.delivery_order_number || invoice?.proforma_number) && (
               <div className="flex flex-col gap-1">
                 <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Dokumen Sumber</Label>
@@ -561,6 +577,7 @@ function SalesInvoiceFormPageContent() {
         isLoading={remove.isPending}
       />
 
+      {duplicateReference.dialog}
       <VoidConfirmDialog
         isOpen={isVoidOpen}
         onClose={() => setVoidOpen(false)}

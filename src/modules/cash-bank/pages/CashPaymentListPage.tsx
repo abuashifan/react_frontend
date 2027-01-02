@@ -12,6 +12,8 @@ import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { ListSearchBar } from '@/components/shared/filter/ListSearchBar'
 import { MultiCheckboxFilter } from '@/components/shared/filter/MultiCheckboxFilter'
 import { DateRangeFilterSection } from '@/components/shared/filter/DateRangeFilterSection'
+import { AmountRangeFilterSection } from '@/components/shared/filter/AmountRangeFilterSection'
+import { amountRangeParams, EMPTY_AMOUNT_RANGE } from '@/components/shared/filter/amountRangeUtils'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { useToast } from '@/hooks/useToast'
 import { getApiErrorMessage, getBulkFailureDetail } from '@/lib/apiError'
@@ -32,6 +34,7 @@ const STATUSES: CashBankStatus[] = ['draft', 'posted', 'void']
 const EXPORT_COLUMNS: ExportColumn<CashPayment>[] = [
   { header: 'ID', value: (row) => row.id },
   { header: 'Nomor', value: (row) => row.number },
+  { header: 'Nomor Bukti', value: (row) => row.external_reference },
   { header: 'Tanggal', value: (row) => toExcelDate(row.payment_date), format: 'date' },
   { header: 'Akun Kas/Bank', value: (row) => row.cash_bank_account?.name },
   { header: 'Kontak', value: (row) => row.contact?.name },
@@ -49,6 +52,7 @@ export default function CashPaymentListPage() {
   const [prevFilters, setPrevFilters] = useState('')
   const [filterStatuses, setFilterStatuses] = useState<CashBankStatus[]>([])
   const [dateRange, setDateRange] = useState({ from: '', to: '' })
+  const [amountRange, setAmountRange] = useState(EMPTY_AMOUNT_RANGE)
   const [selectedRows, setSelectedRows] = useState<string[]>([])
   const [bulkVoidIds, setBulkVoidIds] = useState<string[]>([])
   const [isBulkVoidOpen, setBulkVoidOpen] = useState(false)
@@ -75,6 +79,7 @@ export default function CashPaymentListPage() {
     status: filterStatuses.length > 0 ? filterStatuses.join(',') : undefined,
     date_from: dateRange.from || undefined,
     date_to: dateRange.to || undefined,
+    ...amountRangeParams(amountRange),
     ...sortParams,
   }
 
@@ -85,7 +90,7 @@ export default function CashPaymentListPage() {
   })
   const rows = useMemo(() => data?.data ?? [], [data])
 
-  const activeFilters = [filterStatuses.length > 0, dateRange.from, dateRange.to].filter(Boolean).length
+  const activeFilters = [filterStatuses.length > 0, dateRange.from, dateRange.to, amountRange.min, amountRange.max].filter(Boolean).length
 
   const resetSelection = () => {
     setPage(0)
@@ -166,9 +171,16 @@ export default function CashPaymentListPage() {
       sortKey: 'payment_number',
       meta: { sticky: true, stickyLeft: 32 },
       cell: ({ original }) => (
-        <button type="button" onClick={() => openRecordTab({ label: original.number, path: `/cash-bank/cash-payments/${original.id}` })} className="font-medium text-[#5c9ead] hover:underline">
-          {original.number}
-        </button>
+        <div className="min-w-0">
+          <button type="button" onClick={() => openRecordTab({ label: original.number, path: `/cash-bank/cash-payments/${original.id}` })} className="font-medium text-[#5c9ead] hover:underline">
+            {original.number}
+          </button>
+          {original.external_reference && (
+            <span className="block truncate text-[11px] leading-4 text-[#64748b]" title={`Nomor bukti ${original.external_reference}`}>
+              {original.external_reference}
+            </span>
+          )}
+        </div>
       ),
     },
     { id: 'date', header: 'Tanggal', size: 110, sortable: true, sortKey: 'payment_date', cell: ({ original }) => formatDate(original.payment_date) },
@@ -203,6 +215,7 @@ export default function CashPaymentListPage() {
       onReset={() => {
         setFilterStatuses([])
         setDateRange({ from: '', to: '' })
+        setAmountRange(EMPTY_AMOUNT_RANGE)
         setSort({ key: 'payment_date', direction: 'desc' })
         resetSelection()
       }}
@@ -212,7 +225,7 @@ export default function CashPaymentListPage() {
           value={search}
           onChange={setSearch}
           placeholder="Cari pengeluaran kas..."
-          hint="Mencari di nomor dokumen dan catatan."
+          hint="Mencari di nomor dokumen, nomor bukti, dan catatan."
           className="w-full max-w-none"
         />
       </div>
@@ -230,6 +243,13 @@ export default function CashPaymentListPage() {
         to={dateRange.to}
         onChange={(next) => {
           setDateRange(next)
+          resetSelection()
+        }}
+      />
+      <AmountRangeFilterSection
+        value={amountRange}
+        onChange={(next) => {
+          setAmountRange(next)
           resetSelection()
         }}
       />

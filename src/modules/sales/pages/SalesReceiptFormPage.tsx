@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { FormLayout } from '@/components/shared/layout/FormLayout'
 import { FormSection } from '@/components/shared/form/FormSection'
 import { DocumentActionBar, type DocumentActionButton } from '@/components/shared/document/DocumentActionBar'
+import { useDuplicateReferenceConfirm } from '@/components/shared/document/useDuplicateReferenceConfirm'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -129,7 +130,7 @@ function SalesReceiptFormPageContent() {
         date: toDateInputValue(receipt.receipt_date ?? receipt.date),
         cash_bank_account_id: receipt.cash_bank_account_id,
         amount: receipt.amount,
-        notes: receipt.notes ?? '',
+        external_reference: receipt.external_reference ?? '', notes: receipt.notes ?? '',
       })
       setLines(receipt.lines.map((l) => ({
         sales_invoice_id: l.sales_invoice_id,
@@ -175,6 +176,7 @@ function SalesReceiptFormPageContent() {
     onRestoreExtra: setLines,
   })
 
+  const duplicateReference = useDuplicateReferenceConfirm()
   const { saveAndClose, navProps } = useRecordFormNavigation<SalesReceiptFormValues>({
     id,
     basePath: '/sales/receipts',
@@ -198,8 +200,9 @@ function SalesReceiptFormPageContent() {
           ...(withholding_amount ? { withholding_code, withholding_amount } : {}),
         })),
       }
-      if (creating) await create.mutateAsync(payload)
-      else await update.mutateAsync({ id: Number(id), payload })
+      await duplicateReference.submit((confirmation) => creating
+        ? create.mutateAsync({ ...payload, ...confirmation })
+        : update.mutateAsync({ id: Number(id), payload: { ...payload, ...confirmation } }))
     },
     onSaved: () => {
       formDraft.clearDraft()
@@ -415,6 +418,18 @@ function SalesReceiptFormPageContent() {
               />
             </div>
 
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="external-reference" className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Nomor Bukti</Label>
+              <Input
+                id="external-reference"
+                {...register('external_reference')}
+                disabled={!isEditable}
+                placeholder="Nomor nota atau pesanan marketplace"
+                className={cn('h-9 text-[13px]', fieldErrorClass(errors.external_reference))}
+              />
+              <FieldError message={errors.external_reference?.message} />
+            </div>
+
             <div className="flex flex-col gap-1 md:col-span-2">
               <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Catatan</Label>
               <Textarea {...register('notes')} disabled={!isEditable} placeholder="Catatan..." className={cn('resize-none text-[13px]', fieldErrorClass(errors.notes))} rows={2} />
@@ -495,6 +510,7 @@ function SalesReceiptFormPageContent() {
       </FormLayout>
 
       <DeleteDocumentDialog isOpen={isDeleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={(reason) => void handleDelete(reason)} documentNumber={receipt?.number ?? ''} hasEffects={receipt?.status === 'posted'} isLoading={remove.isPending} />
+      {duplicateReference.dialog}
       <VoidConfirmDialog
         isOpen={isVoidOpen}
         onClose={() => setVoidOpen(false)}

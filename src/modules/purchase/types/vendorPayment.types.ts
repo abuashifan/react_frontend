@@ -66,6 +66,8 @@ export interface VendorPaymentListParams {
   vendor_id?: number
   date_from?: string
   date_to?: string
+  amount_min?: number
+  amount_max?: number
 }
 
 export interface VendorPaymentLinePayload {
