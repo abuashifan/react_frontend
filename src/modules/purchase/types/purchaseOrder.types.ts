@@ -34,6 +34,10 @@ export interface PurchaseOrder {
   status: PurchaseOrderStatus
   /** Dari backend: boleh diedit (draft, disetujui, atau dikonfirmasi tanpa dokumen turunan). */
   is_editable?: boolean
+  /** Dari backend: masih ada barang yang belum diterima dan belum difaktur langsung. */
+  can_receive?: boolean
+  /** Dari backend: belum punya penerimaan, jadi boleh ditagih langsung dari pesanan. */
+  can_bill_directly?: boolean
   subtotal: number
   discount_amount: number
   tax_amount: number
@@ -82,6 +86,10 @@ export interface RawPurchaseOrder {
   status: PurchaseOrderStatus
   /** Dari backend: boleh diedit (draft, disetujui, atau dikonfirmasi tanpa dokumen turunan). */
   is_editable?: boolean
+  /** Dari backend: masih ada barang yang belum diterima dan belum difaktur langsung. */
+  can_receive?: boolean
+  /** Dari backend: belum punya penerimaan, jadi boleh ditagih langsung dari pesanan. */
+  can_bill_directly?: boolean
   subtotal_after_discount: number | string
   line_discount_total: number | string
   header_discount_amount: number | string

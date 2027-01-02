@@ -48,6 +48,8 @@ export function fromPurchaseOrderResponse(raw: RawPurchaseOrder): PurchaseOrder 
     tax_included: raw.tax_included ?? false,
     status: raw.status,
     is_editable: raw.is_editable,
+    can_receive: raw.can_receive,
+    can_bill_directly: raw.can_bill_directly,
     ...purchaseTaxAmounts(raw),
     grand_total: num(raw.grand_total),
     lines: (raw.lines ?? []).map((line) => fromLine(line, raw.tax_included)),

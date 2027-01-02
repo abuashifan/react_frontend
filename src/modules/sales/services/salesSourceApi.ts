@@ -85,9 +85,6 @@ function listSource(endpoint: string, numberField: string, statuses: string[], c
 
 const created = (data: unknown) => ({ id: Number((data as { id: number }).id), number: documentNumber(data) })
 
-// Status SO yang sudah boleh ditindaklanjuti (sama dengan tombol di halaman SO).
-const SO_FOLLOW_UP = ['confirmed', 'partially_delivered', 'delivered', 'partially_invoiced']
-
 export const salesOrderSources: SourceConvertOption[] = [
   {
     key: 'sales_quotation',
@@ -123,7 +120,8 @@ export const salesInvoiceSources: SourceConvertOption[] = [
     key: 'sales_order',
     label: 'Dari Pesanan Penjualan',
     placeholder: 'Pilih pesanan penjualan...',
-    ...listSource('/sales/orders', 'order_number', SO_FOLLOW_UP, 'invoiced_quantity'),
+    // Backend hanya menawarkan pesanan yang belum punya pengiriman; selebihnya difaktur dari Pengiriman Barang.
+    ...pickerSource('sales.invoices', 'sales_order'),
     convert: async (id) => created((await salesInvoiceApi.createFromSalesOrder(id)).data),
   },
   {
