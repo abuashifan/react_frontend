@@ -78,7 +78,7 @@ export function useClientUserMutations() {
   })
 
   const subscribe = useMutation({
-    mutationFn: ({ id, payload }: { id: number; payload: { plan_id: number; billing_cycle: 'monthly' | 'yearly' } }) =>
+    mutationFn: ({ id, payload }: { id: number; payload: { plan_id: number } }) =>
       adminApi.subscribeClient(id, payload),
     onSuccess: invalidate,
   })
@@ -90,7 +90,7 @@ export function useClientUserMutations() {
   })
 
   const renew = useMutation({
-    mutationFn: ({ id, payload }: { id: number; payload?: { plan_id?: number | null; billing_cycle?: 'monthly' | 'yearly' | null; product?: AdminProduct } }) =>
+    mutationFn: ({ id, payload }: { id: number; payload?: { plan_id?: number | null; product?: AdminProduct } }) =>
       adminApi.renewClient(id, payload),
     onSuccess: invalidate,
   })

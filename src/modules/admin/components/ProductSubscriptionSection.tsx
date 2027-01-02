@@ -81,7 +81,6 @@ export function ProductSubscriptionSection({ client, product }: { client: Client
   const currentPlanId = plans.find((plan) => plan.code === sub?.plan_code)?.id
   const [planId, setPlanId] = useState<number | null>(null)
   const [trialDays, setTrialDays] = useState('14')
-  const [cycle, setCycle] = useState<'monthly' | 'yearly'>('monthly')
 
   const selectedPlanId = planId ?? currentPlanId ?? plans.find((plan) => plan.code === product)?.id ?? null
   const selectedPlan = plans.find((plan) => plan.id === selectedPlanId) ?? null
@@ -96,12 +95,12 @@ export function ProductSubscriptionSection({ client, product }: { client: Client
     }
     try {
       if (state === 'none') {
-        await subscribe.mutateAsync({ id: client.id, payload: { plan_id: selectedPlanId, billing_cycle: cycle } })
+        await subscribe.mutateAsync({ id: client.id, payload: { plan_id: selectedPlanId } })
         toast.success(`Langganan ${text.name} dimulai.`)
       } else {
         await renew.mutateAsync({
           id: client.id,
-          payload: { plan_id: selectedPlanId, billing_cycle: cycle, product },
+          payload: { plan_id: selectedPlanId, product },
         })
         toast.success(`Langganan ${text.name} diperpanjang.`)
       }
@@ -197,15 +196,8 @@ export function ProductSubscriptionSection({ client, product }: { client: Client
             </select>
           </div>
           <div className="flex flex-col gap-1 sm:w-40">
-            <Label className={labelClass}>Siklus</Label>
-            <select
-              className={selectClass}
-              value={cycle}
-              onChange={(e) => setCycle(e.target.value as 'monthly' | 'yearly')}
-            >
-              <option value="monthly">Bulanan</option>
-              <option value="yearly">Tahunan</option>
-            </select>
+            <Label className={labelClass}>Lama</Label>
+            <p className="h-9 flex items-center px-3 text-[13px] text-[#24323a] bg-[#f8fafc] border border-[#d9e2e5] rounded-md">1 tahun</p>
           </div>
           <Button
             type="button"
@@ -218,8 +210,7 @@ export function ProductSubscriptionSection({ client, product }: { client: Client
         </div>
         {selectedPlan && (
           <p className="text-[11px] text-[#64748b] mt-2 tabular-nums">
-            Harga tercatat: {formatPrice(cycle === 'yearly' ? selectedPlan.yearly_price : selectedPlan.monthly_price)}
-            {cycle === 'yearly' ? ' / tahun' : ' / bulan'}. Perpanjangan dimulai tepat saat periode
+            Harga tercatat: {formatPrice(selectedPlan.yearly_price)} / tahun. Perpanjangan dimulai tepat saat periode
             sebelumnya berakhir.
           </p>
         )}
