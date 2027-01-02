@@ -261,7 +261,7 @@ function SalesOrderFormPageContent() {
     } catch (convertError) { toast.error(getApiErrorMessage(convertError, 'Gagal membuat faktur penjualan dari Pesanan Penjualan.')) }
   }
   const isFollowUpStatus = !!order && !['draft', 'approved', 'cancelled', 'closed', 'void'].includes(order.status as string)
-  const hasUndelivered = !!order?.lines.some((l) => (l.delivered_quantity ?? 0) < l.quantity)
+  const hasUndelivered = order?.can_deliver ?? !!order?.lines.some((l) => (l.delivered_quantity ?? 0) < l.quantity)
   const hasUninvoiced = !!order?.lines.some((l) => (l.invoiced_quantity ?? 0) < l.quantity)
 
   const handleCreateProforma = async () => {
@@ -300,7 +300,13 @@ function SalesOrderFormPageContent() {
       actions.push({ id: 'create_delivery', label: 'Buat Pengiriman Barang', variant: 'primary', onClick: () => void handleCreateDelivery(), isLoading: createDelivery.isPending })
     }
     if (isFollowUpStatus && hasUninvoiced && can('sales.invoices.create')) {
-      actions.push({ id: 'create_invoice', label: 'Buat Faktur Penjualan', variant: 'secondary', onClick: () => void handleCreateInvoice(), isLoading: createInvoice.isPending })
+      // Pesanan yang sudah punya pengiriman difaktur dari pengiriman itu, supaya stok tidak tercatat dua kali.
+      const mustUseDelivery = order?.can_invoice_directly === false
+      actions.push({
+        id: 'create_invoice', label: 'Buat Faktur Penjualan', variant: 'secondary', onClick: () => void handleCreateInvoice(), isLoading: createInvoice.isPending,
+        disabled: mustUseDelivery,
+        tooltip: mustUseDelivery ? 'Pesanan ini sudah punya Pengiriman Barang. Buat fakturnya dari halaman Pengiriman Barang itu, supaya stok tidak tercatat dua kali.' : undefined,
+      })
     }
     if (['draft', 'approved'].includes(order?.status ?? '') && can('sales.orders.edit')) {
       actions.push({ id: 'cancel', label: 'Batalkan', variant: 'destructive', onClick: () => void handleCancel(), isLoading: cancel.isPending })

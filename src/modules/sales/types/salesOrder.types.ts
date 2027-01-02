@@ -34,6 +34,10 @@ export interface SalesOrder {
   status: SalesOrderStatus
   /** Dari backend: boleh diedit (draft, disetujui, atau dikonfirmasi tanpa dokumen turunan). */
   is_editable?: boolean
+  /** Dari backend: masih ada barang yang belum dikirim dan belum difaktur langsung. */
+  can_deliver?: boolean
+  /** Dari backend: belum punya pengiriman, jadi boleh difaktur langsung dari pesanan. */
+  can_invoice_directly?: boolean
   notes?: string | null
   is_taxable?: boolean
   tax_included?: boolean

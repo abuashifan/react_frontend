@@ -218,9 +218,9 @@ function PurchaseOrderFormPageContent() {
     } catch (convertError) { toast.error(getApiErrorMessage(convertError, 'Gagal membuat faktur pembelian dari Pesanan Pembelian.')) }
   }
   const isFollowUpStatus = !!po && !['draft', 'approved', 'cancelled', 'closed', 'void'].includes(po.status as string)
-  const hasUnreceived = !!po?.lines.some((l) => (l.received_quantity ?? 0) < l.quantity)
+  const hasUnreceived = po?.can_receive ?? !!po?.lines.some((l) => (l.received_quantity ?? 0) < l.quantity)
   const hasUnbilled = !!po?.lines.some((l) => (l.billed_quantity ?? 0) < l.quantity)
-  const hasReceived = !!po?.lines.some((l) => (l.received_quantity ?? 0) > 0)
+  const mustUseReceipt = po?.can_bill_directly === false
 
   const actions: DocumentActionButton[] = []
   if (isCreate && sourceDocs.available) actions.push({ id: 'from_source', label: 'Ambil dari Dokumen', variant: 'neutral', onClick: sourceDocs.open })
@@ -247,12 +247,12 @@ function PurchaseOrderFormPageContent() {
       actions.push({ id: 'create_receipt', label: 'Buat Penerimaan Barang', variant: 'primary', onClick: () => void handleCreateReceipt(), isLoading: createReceipt.isPending })
     }
     if (isFollowUpStatus && hasUnbilled && can('purchase.bills.create')) {
-      // Tagihan dari PO menagih SELURUH sisa jumlah pesanan, bukan jumlah yang diterima. Bila barang
-      // sudah diterima, tagihan harus dibuat dari Penerimaan Barang supaya jumlahnya cocok.
+      // Pesanan yang sudah punya penerimaan ditagih dari penerimaan itu, supaya jumlahnya cocok dengan yang
+      // diterima dan stok tidak tercatat dua kali.
       actions.push({
         id: 'create_bill', label: 'Buat Faktur Pembelian', variant: 'secondary', onClick: () => void handleCreateBill(), isLoading: createBill.isPending,
-        disabled: hasReceived,
-        tooltip: hasReceived ? 'Barang sudah diterima. Buat faktur pembelian dari halaman Penerimaan Barang supaya jumlah tagihan cocok dengan yang diterima.' : undefined,
+        disabled: mustUseReceipt,
+        tooltip: mustUseReceipt ? 'Pesanan ini sudah punya Penerimaan Barang. Buat fakturnya dari halaman Penerimaan Barang itu, supaya stok tidak tercatat dua kali.' : undefined,
       })
     }
     if (['draft', 'approved'].includes(po?.status ?? '') && can('purchase.orders.delete')) {

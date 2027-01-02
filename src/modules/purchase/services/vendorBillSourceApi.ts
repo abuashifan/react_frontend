@@ -1,11 +1,11 @@
-// Sumber dokumen untuk Vendor Bill (A13-165): pilih PO/GR eligible + preview remaining qty.
-// Membaca field RAW PO/GR langsung karena resource tersebut belum diadapter (A13-162),
-// sehingga picker tidak tergantung migrasi PO/GR.
+// Sumber dokumen untuk Vendor Bill (A13-165): pilih Penerimaan Barang eligible + preview remaining qty.
+// Membaca field RAW langsung karena resource tersebut belum diadapter (A13-162).
+// Pilihan dari Pesanan Pembelian memakai `/purchase/source-documents` (lihat purchaseSourceApi).
 import { http } from '@/services/http'
 import type { ApiResponse, PaginatedResponse } from '@/types/api.types'
 import type { SelectOption } from '@/types/common.types'
 
-export type BillSourceType = 'purchase_order' | 'goods_receipt'
+export type BillSourceType = 'goods_receipt'
 
 interface RawSourceListItem {
   id: number
@@ -46,13 +46,11 @@ export interface BillSourcePreview {
 }
 
 const ENDPOINT: Record<BillSourceType, string> = {
-  purchase_order: '/purchase/orders',
   goods_receipt: '/purchase/goods-receipts',
 }
 
 // Hanya dokumen pada status ini yang masih bisa ditagih.
 const ELIGIBLE: Record<BillSourceType, string[]> = {
-  purchase_order: ['confirmed', 'partially_billed'],
   goods_receipt: ['received', 'partially_billed'],
 }
 

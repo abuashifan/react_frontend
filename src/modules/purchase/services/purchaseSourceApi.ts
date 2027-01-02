@@ -125,7 +125,7 @@ export const purchaseReturnSources: SourceConvertOption[] = [
   },
 ]
 
-/** Pratinjau sisa qty yang belum ditagih dari PO/Penerimaan Barang. */
+/** Pratinjau sisa qty yang belum ditagih dari Penerimaan Barang. */
 const billSource = (type: BillSourceType) => ({
   search: (query: string, vendorId: number | null) => vendorBillSourceApi.search(type, query, vendorId),
   preview: async (id: number): Promise<SourcePreviewLine[]> =>
@@ -138,7 +138,8 @@ export const vendorBillSources: SourceConvertOption[] = [
     key: 'purchase_order',
     label: 'Dari Pesanan Pembelian',
     placeholder: 'Pilih pesanan pembelian...',
-    ...billSource('purchase_order'),
+    // Backend hanya menawarkan pesanan yang belum punya penerimaan; selebihnya ditagih dari Penerimaan Barang.
+    ...pickerSource('purchase.bills', 'purchase_order'),
     convert: async (id) => created((await vendorBillApi.createFromPurchaseOrder(id)).data),
   },
   {
