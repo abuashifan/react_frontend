@@ -14,6 +14,8 @@ import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { UNPOSTED_STATUSES } from '@/modules/settings/hooks/useTransactionEditMode'
 import { MultiCheckboxFilter } from '@/components/shared/filter/MultiCheckboxFilter'
 import { DateRangeFilterSection } from '@/components/shared/filter/DateRangeFilterSection'
+import { AmountRangeFilterSection } from '@/components/shared/filter/AmountRangeFilterSection'
+import { amountRangeParams, EMPTY_AMOUNT_RANGE } from '@/components/shared/filter/amountRangeUtils'
 import { formatCurrency, formatDate, cn } from '@/lib/utils'
 import { useToast } from '@/hooks/useToast'
 import { getApiErrorMessage, getBulkFailureDetail } from '@/lib/apiError'
@@ -40,6 +42,7 @@ function isOverdue(invoice: SalesInvoice): boolean {
 const EXPORT_COLUMNS: ExportColumn<SalesInvoice>[] = [
   { header: 'ID', value: (row) => row.id },
   { header: 'Nomor', value: (row) => row.number },
+  { header: 'Nomor Bukti', value: (row) => row.external_reference },
   { header: 'Tanggal', value: (row) => toExcelDate(row.date), format: 'date' },
   { header: 'Pelanggan', value: (row) => row.customer?.name },
   { header: 'Jatuh Tempo', value: (row) => toExcelDate(row.due_date), format: 'date' },
@@ -58,6 +61,7 @@ export default function SalesInvoiceListPage() {
   const [page, setPage] = useState(0)
   const [filterStatuses, setFilterStatuses] = useState<SalesInvoiceStatus[]>([])
   const [dateRange, setDateRange] = useState({ from: '', to: '' })
+  const [amountRange, setAmountRange] = useState(EMPTY_AMOUNT_RANGE)
   const [filterCustomer, setFilterCustomer] = useState<number | null>(null)
   const [selectedRows, setSelectedRows] = useState<string[]>([])
   const [bulkVoidIds, setBulkVoidIds] = useState<string[]>([])
@@ -82,6 +86,7 @@ export default function SalesInvoiceListPage() {
     status: filterStatuses.length > 0 ? filterStatuses.join(',') : undefined,
     date_from: dateRange.from || undefined,
     date_to: dateRange.to || undefined,
+    ...amountRangeParams(amountRange),
   }
 
   const { data, isLoading, isFetching } = useSalesInvoiceList({
@@ -92,7 +97,7 @@ export default function SalesInvoiceListPage() {
 
   const rows = useMemo(() => data?.data ?? [], [data])
 
-  const activeFilters = [filterStatuses.length > 0, dateRange.from, dateRange.to, filterCustomer].filter(Boolean).length
+  const activeFilters = [filterStatuses.length > 0, dateRange.from, dateRange.to, amountRange.min, amountRange.max, filterCustomer].filter(Boolean).length
 
   const resetSelection = () => {
     setPage(0)
@@ -172,13 +177,20 @@ export default function SalesInvoiceListPage() {
       size: 140,
       meta: { sticky: true, stickyLeft: 32 },
       cell: ({ original }) => (
-        <button
-          type="button"
-          onClick={() => openRecordTab({ label: original.number, path: `/sales/invoices/${original.id}` })}
-          className="font-medium text-[#5c9ead] hover:underline"
-        >
-          {original.number}
-        </button>
+        <div className="min-w-0">
+          <button
+            type="button"
+            onClick={() => openRecordTab({ label: original.number, path: `/sales/invoices/${original.id}` })}
+            className="font-medium text-[#5c9ead] hover:underline"
+          >
+            {original.number}
+          </button>
+          {original.external_reference && (
+            <span className="block truncate text-[11px] leading-4 text-[#64748b]" title={`Nomor bukti ${original.external_reference}`}>
+              {original.external_reference}
+            </span>
+          )}
+        </div>
       ),
     },
     { id: 'date', header: 'Tanggal', size: 110, cell: ({ original }) => formatDate(original.date) },
@@ -232,6 +244,7 @@ export default function SalesInvoiceListPage() {
       onReset={() => {
         setFilterStatuses([])
         setDateRange({ from: '', to: '' })
+        setAmountRange(EMPTY_AMOUNT_RANGE)
         setFilterCustomer(null)
         resetSelection()
       }}
@@ -240,7 +253,7 @@ export default function SalesInvoiceListPage() {
         <ListSearchBar
           value={search}
           onChange={setSearch}
-          placeholder="Cari nomor faktur, pelanggan..."
+          placeholder="Cari nomor faktur, nomor bukti, pelanggan..."
           className="w-full max-w-none"
         />
       </div>
@@ -258,6 +271,13 @@ export default function SalesInvoiceListPage() {
         to={dateRange.to}
         onChange={(next) => {
           setDateRange(next)
+          resetSelection()
+        }}
+      />
+      <AmountRangeFilterSection
+        value={amountRange}
+        onChange={(next) => {
+          setAmountRange(next)
           resetSelection()
         }}
       />

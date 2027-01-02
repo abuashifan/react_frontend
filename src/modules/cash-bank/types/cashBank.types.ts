@@ -20,6 +20,8 @@ export interface CashReceipt {
   contact_id?: number | null
   contact?: { id: number; name: string } | null
   amount: number
+  /** Nomor bukti asli, mis. nomor nota atau nomor pesanan marketplace. */
+  external_reference?: string | null
   notes?: string | null
   status: CashBankStatus
   lines: CashBankLine[]
@@ -38,6 +40,8 @@ export interface CashPayment {
   contact_id?: number | null
   contact?: { id: number; name: string } | null
   amount: number
+  /** Nomor bukti asli, mis. nomor nota atau nomor pesanan marketplace. */
+  external_reference?: string | null
   notes?: string | null
   status: CashBankStatus
   lines: (CashBankLine & WithholdingLine)[]
@@ -100,6 +104,8 @@ export interface CashBankListParams {
   status?: string
   date_from?: string
   date_to?: string
+  amount_min?: number
+  amount_max?: number
   cash_bank_account_id?: number
   /**
    * Kolom pengurutan server-side. Nilai yang didukung ditentukan allowlist
@@ -127,6 +133,10 @@ export interface CreateCashReceiptPayload {
   cash_bank_account_id: number
   contact_id?: number | null
   amount: number
+  /** Nomor bukti asli, mis. nomor nota atau nomor pesanan marketplace. */
+  external_reference?: string | null
+  /** Dikirim setelah pengguna memastikan nomor bukti yang sama memang benar. */
+  confirm_duplicate_reference?: boolean
   notes?: string | null
   lines?: CashBankLinePayload[]
 }
@@ -136,6 +146,10 @@ export interface CreateCashPaymentPayload {
   cash_bank_account_id: number
   contact_id?: number | null
   amount: number
+  /** Nomor bukti asli, mis. nomor nota atau nomor pesanan marketplace. */
+  external_reference?: string | null
+  /** Dikirim setelah pengguna memastikan nomor bukti yang sama memang benar. */
+  confirm_duplicate_reference?: boolean
   notes?: string | null
   lines?: CashPaymentLinePayload[]
 }

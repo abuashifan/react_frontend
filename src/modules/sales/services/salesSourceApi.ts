@@ -101,7 +101,8 @@ export const deliveryOrderSources: SourceConvertOption[] = [
     label: 'Dari Pesanan Penjualan',
     placeholder: 'Pilih pesanan penjualan...',
     ...pickerSource('sales.delivery-orders', 'sales_order'),
-    convert: async (id) => created((await deliveryOrderApi.createFromSalesOrder(id)).data),
+    warehouseLabel: 'Gudang Asal',
+    convert: async (id, _partnerId, warehouseId) => created((await deliveryOrderApi.createFromSalesOrder(id, warehouseId)).data),
   },
 ]
 

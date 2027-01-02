@@ -264,6 +264,9 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | | | |____DocumentStatusBadge.tsx
 | | | | |____SystemGeneratedBadge.tsx
 | | | | |____VoidConfirmDialog.tsx
+| | | | |____useDuplicateReferenceConfirm.tsx
+| | | | |____WarehousePickDialog.tsx
+| | | | |____useInitialWarehouse.ts
 | | | |____feedback/
 | | | | |____EmptyState.tsx
 | | | | |____ErrorBoundary.tsx
@@ -281,6 +284,8 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | | | |____RecordNavButtons.tsx
 | | | | |____SearchableSelect.tsx
 | | | |____filter/
+| | | | |____AmountRangeFilterSection.tsx
+| | | | |____amountRangeUtils.ts
 | | | | |____DateRangeFilterSection.tsx
 | | | | |____ListSearchBar.tsx
 | | | | |____MultiCheckboxFilter.tsx
@@ -1047,11 +1052,15 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | `components/shared/form/TransactionDateNotice.tsx` | Peringatan kuning di bawah isian tanggal bila tanggalnya ditolak atau perlu perhatian (periode terkunci, di luar tahun buku), dibaca dari `useTransactionDateCheck` | Enam form dokumen (Faktur/Retur Penjualan, Faktur/Retur Pembelian, Penyesuaian Stok, Jurnal) |
 | `modules/settings/hooks/usePostingSteps.ts` | Menentukan tombol Approve dan Post yang tampil menurut mode persetujuan perusahaan dan status dokumen | Enam form dokumen yang sama |
 | `modules/fixed-assets/components/PendingAssetPurchases.tsx` | Pengingat "Belum menjadi kartu aset" dengan tombol Buat Kartu Aset (`/fixed-assets/create?line=<id baris faktur>`) | Faktur Pembelian, Daftar Aset |
+| `components/shared/document/useDuplicateReferenceConfirm.tsx` | Hook konfirmasi Nomor Bukti (`external_reference`) yang sudah dipakai untuk kontak yang sama. `submit` membungkus pengiriman form: bila backend membalas 409 `EXTERNAL_REFERENCE_DUPLICATE`, pengguna ditanya dulu lalu isian dikirim ulang dengan `confirm_duplicate_reference`. `dialog` dirender di halaman | Faktur Penjualan, Penerimaan Penjualan, Penerimaan Lainnya, Pembayaran Lainnya |
+| `components/shared/filter/AmountRangeFilterSection.tsx` | Saringan nominal terendah dan tertinggi di `FilterSidebar`, ditunda sampai pengguna berhenti mengetik. Parameternya dibuat `amountRangeParams()` dari `amountRangeUtils.ts` (`amount_min`, `amount_max`) | Daftar faktur penjualan dan pembelian, pembayarannya, dan dokumen Kas & Bank |
 | `components/shared/document/useBulkDelete.tsx` | Hook aksi massal "Hapus Terpilih" untuk halaman daftar dokumen: menyaring baris terpilih dengan aturan mode Lock/Open (`useTransactionEditMode().canChange`), membuka `DeleteDocumentDialog` (alasan hanya bila dokumen sudah berefek), memanggil mutasi `remove` per dokumen, lalu menampilkan ringkasan berhasil/gagal (alasan penolakan backend ikut ditampilkan). Mengembalikan `action` untuk `bulkActions` dan `dialog` untuk dirender | Semua halaman daftar dokumen (Penjualan, Pembelian, Kas & Bank, Persediaan, Jurnal) |
 | `components/shared/document/SourceDocumentDialogs.tsx` | `SourceNotification` (kartu melayang, atau banner di halaman bila `inline`) dan `SourceDocumentDialog` (modal, atau panel di halaman bila `inline`: jenis sumber, cari, pilih dokumen, pratinjau baris, buat dokumen lewat endpoint `from-...` lalu buka tabnya) | `useSourceDocuments` |
 | `components/shared/document/sourceDocumentText.ts` | Helper teks ringkasan sumber (nama, jumlah, penyambung kalimat) | `useSourceDocuments`, `SourceDocumentDialogs` |
 | `components/shared/document/sourceConvert.ts` | Tipe `SourceConvertOption` dan helper nomor dokumen untuk daftar sumber | `purchaseSourceApi`, `salesSourceApi`, `useSourceDocuments` |
-| `components/shared/document/createdDocumentMessage.ts` | Pesan sesudah dokumen lanjutan dibuat dari dokumen lain: draft atau langsung diposting, sesuai status dari backend | `SalesInvoiceFormPage`, `DeliveryOrderFormPage`, `VendorBillFormPage`, `GoodsReceiptFormPage` |
+| `components/shared/document/createdDocumentMessage.ts` | Pesan sesudah dokumen lanjutan dibuat dari dokumen lain: draft atau langsung diposting, sesuai status dari backend | `SalesInvoiceFormPage`, `DeliveryOrderFormPage`, `VendorBillFormPage`, `GoodsReceiptFormPage`, `PurchaseOrderFormPage`, `SalesOrderFormPage` |
+| `components/shared/document/WarehousePickDialog.tsx` | Menanyakan gudang sebelum Penerimaan atau Pengiriman Barang dibuat dari pesanan. Penolakan server tampil di kolom gudang | `PurchaseOrderFormPage`, `SalesOrderFormPage` |
+| `components/shared/document/useInitialWarehouse.ts` | Gudang yang terisi lebih dulu: gudang default atau satu-satunya gudang aktif | `WarehousePickDialog`, `SourceDocumentDialogs` |
 | `modules/purchase/services/purchaseSourceApi.ts` | Daftar sumber Pembelian: Permintaan Pembelian → Pesanan Pembelian (wajib pemasok), Pesanan Pembelian → Penerimaan Barang, Pesanan/Penerimaan Barang → Faktur Pembelian, Faktur/Penerimaan Barang → Retur | Form Pesanan Pembelian, Penerimaan Barang, Faktur Pembelian, Retur Pembelian |
 | `modules/sales/services/salesSourceApi.ts` | Daftar sumber Penjualan: Penawaran → Pesanan Penjualan, Pesanan → Pengiriman/Faktur Sementara/Faktur Penjualan, Pengiriman/Faktur Sementara → Faktur Penjualan, Faktur/Pengiriman → Retur | Form Pesanan Penjualan, Pengiriman Barang, Faktur Sementara, Faktur Penjualan, Retur Penjualan |
 | `components/shared/report/PeriodFilter.tsx` | Filter tanggal laporan riwayat piutang/utang: Dari/Sampai plus pintasan Bulan ini, Tahun ini, Semua | Riwayat Piutang dan Riwayat Utang (per faktur dan per pelanggan/pemasok) |

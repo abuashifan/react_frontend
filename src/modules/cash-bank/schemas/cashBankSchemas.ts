@@ -8,6 +8,7 @@ export const cashReceiptSchema = z.object({
   cash_bank_account_id: z.number({ message: 'Akun kas/bank wajib dipilih' }),
   contact_id: z.number().nullable().optional(),
   amount: z.number({ message: 'Jumlah wajib diisi' }).positive('Jumlah harus lebih dari 0'),
+  external_reference: z.string().max(190, 'Nomor bukti maksimal 190 huruf').nullable().optional(),
   notes: z.string().optional(),
 })
 
@@ -16,6 +17,7 @@ export const cashPaymentSchema = z.object({
   cash_bank_account_id: z.number({ message: 'Akun kas/bank wajib dipilih' }),
   contact_id: z.number().nullable().optional(),
   amount: z.number({ message: 'Jumlah wajib diisi' }).positive('Jumlah harus lebih dari 0'),
+  external_reference: z.string().max(190, 'Nomor bukti maksimal 190 huruf').nullable().optional(),
   notes: z.string().optional(),
 })
 

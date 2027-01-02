@@ -11,6 +11,8 @@ import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { ListSearchBar } from '@/components/shared/filter/ListSearchBar'
 import { MultiCheckboxFilter } from '@/components/shared/filter/MultiCheckboxFilter'
 import { DateRangeFilterSection } from '@/components/shared/filter/DateRangeFilterSection'
+import { AmountRangeFilterSection } from '@/components/shared/filter/AmountRangeFilterSection'
+import { amountRangeParams, EMPTY_AMOUNT_RANGE } from '@/components/shared/filter/amountRangeUtils'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { useToast } from '@/hooks/useToast'
 import { getApiErrorMessage, getBulkFailureDetail } from '@/lib/apiError'
@@ -29,6 +31,7 @@ export default function BankTransferListPage() {
   const [prevFilters, setPrevFilters] = useState('')
   const [filterStatuses, setFilterStatuses] = useState<CashBankStatus[]>([])
   const [dateRange, setDateRange] = useState({ from: '', to: '' })
+  const [amountRange, setAmountRange] = useState(EMPTY_AMOUNT_RANGE)
   const [selectedRows, setSelectedRows] = useState<string[]>([])
   const [bulkVoidIds, setBulkVoidIds] = useState<string[]>([])
   const [isBulkVoidOpen, setBulkVoidOpen] = useState(false)
@@ -55,11 +58,12 @@ export default function BankTransferListPage() {
     status: filterStatuses.length > 0 ? filterStatuses.join(',') : undefined,
     date_from: dateRange.from || undefined,
     date_to: dateRange.to || undefined,
+    ...amountRangeParams(amountRange),
     ...sortParams,
   })
   const rows = useMemo(() => data?.data ?? [], [data])
 
-  const activeFilters = [filterStatuses.length > 0, dateRange.from, dateRange.to].filter(Boolean).length
+  const activeFilters = [filterStatuses.length > 0, dateRange.from, dateRange.to, amountRange.min, amountRange.max].filter(Boolean).length
 
   const resetSelection = () => {
     setPage(0)
@@ -176,6 +180,7 @@ export default function BankTransferListPage() {
       onReset={() => {
         setFilterStatuses([])
         setDateRange({ from: '', to: '' })
+        setAmountRange(EMPTY_AMOUNT_RANGE)
         setSort({ key: 'transfer_date', direction: 'desc' })
         resetSelection()
       }}
@@ -203,6 +208,13 @@ export default function BankTransferListPage() {
         to={dateRange.to}
         onChange={(next) => {
           setDateRange(next)
+          resetSelection()
+        }}
+      />
+      <AmountRangeFilterSection
+        value={amountRange}
+        onChange={(next) => {
+          setAmountRange(next)
           resetSelection()
         }}
       />

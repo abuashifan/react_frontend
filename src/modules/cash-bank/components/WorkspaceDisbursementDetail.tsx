@@ -57,7 +57,7 @@ export function WorkspaceDisbursementDetail({ row, onChange, onClose }: {
       case 'approve': return <QcApproveForm row={row} tranche={tranche} onSubmit={(input) => run(() => workspaceDisbursementApi.review(row.id, tranche.id, 'approve', input))} />
       case 'settle': return <SettlementForm row={row} tranche={tranche} onSubmit={(input) => run(() => workspaceDisbursementApi.settle(row.id, tranche.id, input))} />
       case 'reject': return <NoteForm label="Alasan" onSubmit={(note) => run(() => workspaceDisbursementApi.review(row.id, tranche.id, 'reject', { note }))} />
-      case 'reopen': return <NoteForm label="Alasan" hint={tranche.cash_payment?.status === 'void' ? 'Kas keluar void tetap tersimpan. Persetujuan QC berikutnya membuat draf baru.' : 'Draf kas keluar tahap ini akan dihapus.'}
+      case 'reopen': return <NoteForm label="Alasan" hint={tranche.cash_payment?.status === 'void' ? 'Kas keluar void tetap tersimpan. Persetujuan QC berikutnya membuat kas keluar baru.' : 'Draf kas keluar tahap ini akan dihapus.'}
         onSubmit={(note) => run(() => workspaceDisbursementApi.review(row.id, tranche.id, 'reopen', { note }))} />
       case 'cancel': return <NoteForm label="Alasan pembatalan" hint="Tahap yang dibatalkan tidak dihitung dalam batas pencairan dan tetap tercatat di riwayat."
         onSubmit={(note) => run(() => workspaceDisbursementApi.cancelTranche(row.id, tranche.id, note))} />

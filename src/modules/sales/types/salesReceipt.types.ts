@@ -26,6 +26,8 @@ export interface SalesReceipt {
   cash_bank_account?: { id: number; name: string; code: string }
   amount: number
   status: SalesReceiptStatus
+  /** Nomor bukti asli, mis. nomor nota atau nomor pesanan marketplace. */
+  external_reference?: string | null
   notes?: string | null
   lines: SalesReceiptLine[]
   created_at: string
@@ -41,6 +43,8 @@ export interface SalesReceiptListParams {
   customer_id?: number
   date_from?: string
   date_to?: string
+  amount_min?: number
+  amount_max?: number
 }
 
 export interface SalesReceiptLinePayload {
@@ -58,6 +62,10 @@ export interface CreateSalesReceiptPayload {
   date: string
   cash_bank_account_id: number
   amount: number
+  /** Nomor bukti asli, mis. nomor nota atau nomor pesanan marketplace. */
+  external_reference?: string | null
+  /** Dikirim setelah pengguna memastikan nomor bukti yang sama memang benar. */
+  confirm_duplicate_reference?: boolean
   notes?: string | null
   lines: SalesReceiptLinePayload[]
 }

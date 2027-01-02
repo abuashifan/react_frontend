@@ -12,6 +12,8 @@ import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialo
 import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { MultiCheckboxFilter } from '@/components/shared/filter/MultiCheckboxFilter'
 import { DateRangeFilterSection } from '@/components/shared/filter/DateRangeFilterSection'
+import { AmountRangeFilterSection } from '@/components/shared/filter/AmountRangeFilterSection'
+import { amountRangeParams, EMPTY_AMOUNT_RANGE } from '@/components/shared/filter/amountRangeUtils'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { useToast } from '@/hooks/useToast'
 import { getApiErrorMessage, getBulkFailureDetail } from '@/lib/apiError'
@@ -30,6 +32,7 @@ export default function VendorPaymentListPage() {
   const [prevFilters, setPrevFilters] = useState('')
   const [filterStatuses, setFilterStatuses] = useState<VendorPaymentStatus[]>([])
   const [dateRange, setDateRange] = useState({ from: '', to: '' })
+  const [amountRange, setAmountRange] = useState(EMPTY_AMOUNT_RANGE)
   const [filterVendor, setFilterVendor] = useState<number | null>(null)
   const [selectedRows, setSelectedRows] = useState<string[]>([])
   const [bulkVoidIds, setBulkVoidIds] = useState<string[]>([])
@@ -53,11 +56,12 @@ export default function VendorPaymentListPage() {
     status: filterStatuses.length > 0 ? filterStatuses.join(',') : undefined,
     date_from: dateRange.from || undefined,
     date_to: dateRange.to || undefined,
+    ...amountRangeParams(amountRange),
   })
 
   const rows = useMemo(() => data?.data ?? [], [data])
 
-  const activeFilters = [filterStatuses.length > 0, dateRange.from, dateRange.to, filterVendor].filter(Boolean).length
+  const activeFilters = [filterStatuses.length > 0, dateRange.from, dateRange.to, amountRange.min, amountRange.max, filterVendor].filter(Boolean).length
 
   const resetSelection = () => {
     setPage(0)
@@ -157,6 +161,7 @@ export default function VendorPaymentListPage() {
       onReset={() => {
         setFilterStatuses([])
         setDateRange({ from: '', to: '' })
+        setAmountRange(EMPTY_AMOUNT_RANGE)
         setFilterVendor(null)
         resetSelection()
       }}
@@ -183,6 +188,13 @@ export default function VendorPaymentListPage() {
         to={dateRange.to}
         onChange={(next) => {
           setDateRange(next)
+          resetSelection()
+        }}
+      />
+      <AmountRangeFilterSection
+        value={amountRange}
+        onChange={(next) => {
+          setAmountRange(next)
           resetSelection()
         }}
       />

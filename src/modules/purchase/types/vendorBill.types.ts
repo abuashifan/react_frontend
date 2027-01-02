@@ -65,6 +65,8 @@ export interface VendorBillListParams {
   vendor_id?: number
   date_from?: string
   date_to?: string
+  amount_min?: number
+  amount_max?: number
   due_date_to?: string
 }
 

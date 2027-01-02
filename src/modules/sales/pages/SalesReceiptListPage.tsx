@@ -13,6 +13,8 @@ import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialo
 import { useBulkDelete } from '@/components/shared/document/useBulkDelete'
 import { MultiCheckboxFilter } from '@/components/shared/filter/MultiCheckboxFilter'
 import { DateRangeFilterSection } from '@/components/shared/filter/DateRangeFilterSection'
+import { AmountRangeFilterSection } from '@/components/shared/filter/AmountRangeFilterSection'
+import { amountRangeParams, EMPTY_AMOUNT_RANGE } from '@/components/shared/filter/amountRangeUtils'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { useRecordTab } from '@/hooks/useRecordTab'
 import { useToast } from '@/hooks/useToast'
@@ -33,6 +35,7 @@ const STATUSES: SalesReceiptStatus[] = ['draft', 'posted', 'void']
 const EXPORT_COLUMNS: ExportColumn<SalesReceipt>[] = [
   { header: 'ID', value: (row) => row.id },
   { header: 'Nomor', value: (row) => row.number },
+  { header: 'Nomor Bukti', value: (row) => row.external_reference },
   { header: 'Tanggal', value: (row) => toExcelDate(row.date), format: 'date' },
   { header: 'Pelanggan', value: (row) => row.customer?.name },
   { header: 'Akun', value: (row) => row.cash_bank_account?.name },
@@ -46,6 +49,7 @@ export default function SalesReceiptListPage() {
   const [page, setPage] = useState(0)
   const [filterStatuses, setFilterStatuses] = useState<SalesReceiptStatus[]>([])
   const [dateRange, setDateRange] = useState({ from: '', to: '' })
+  const [amountRange, setAmountRange] = useState(EMPTY_AMOUNT_RANGE)
   const [filterCustomer, setFilterCustomer] = useState<number | null>(null)
   const [selectedRows, setSelectedRows] = useState<string[]>([])
   const [bulkVoidIds, setBulkVoidIds] = useState<string[]>([])
@@ -70,6 +74,7 @@ export default function SalesReceiptListPage() {
     status: filterStatuses.length > 0 ? filterStatuses.join(',') : undefined,
     date_from: dateRange.from || undefined,
     date_to: dateRange.to || undefined,
+    ...amountRangeParams(amountRange),
   }
 
   const { data, isLoading, isFetching } = useSalesReceiptList({
@@ -80,7 +85,7 @@ export default function SalesReceiptListPage() {
 
   const rows = useMemo(() => data?.data ?? [], [data])
 
-  const activeFilters = [filterStatuses.length > 0, dateRange.from, dateRange.to, filterCustomer].filter(Boolean).length
+  const activeFilters = [filterStatuses.length > 0, dateRange.from, dateRange.to, amountRange.min, amountRange.max, filterCustomer].filter(Boolean).length
 
   const resetSelection = () => {
     setPage(0)
@@ -159,9 +164,16 @@ export default function SalesReceiptListPage() {
       size: 140,
       meta: { sticky: true, stickyLeft: 32 },
       cell: ({ original }) => (
-        <button type="button" onClick={() => openRecordTab({ label: original.number, path: `/sales/receipts/${original.id}` })} className="font-medium text-[#5c9ead] hover:underline">
-          {original.number}
-        </button>
+        <div className="min-w-0">
+          <button type="button" onClick={() => openRecordTab({ label: original.number, path: `/sales/receipts/${original.id}` })} className="font-medium text-[#5c9ead] hover:underline">
+            {original.number}
+          </button>
+          {original.external_reference && (
+            <span className="block truncate text-[11px] leading-4 text-[#64748b]" title={`Nomor bukti ${original.external_reference}`}>
+              {original.external_reference}
+            </span>
+          )}
+        </div>
       ),
     },
     { id: 'date', header: 'Tanggal', size: 110, cell: ({ original }) => formatDate(original.date) },
@@ -188,6 +200,7 @@ export default function SalesReceiptListPage() {
       onReset={() => {
         setFilterStatuses([])
         setDateRange({ from: '', to: '' })
+        setAmountRange(EMPTY_AMOUNT_RANGE)
         setFilterCustomer(null)
         resetSelection()
       }}
@@ -196,7 +209,7 @@ export default function SalesReceiptListPage() {
         <ListSearchBar
           value={search}
           onChange={setSearch}
-          placeholder="Cari nomor penerimaan, pelanggan..."
+          placeholder="Cari nomor penerimaan, nomor bukti, pelanggan..."
           className="w-full max-w-none"
         />
       </div>
@@ -214,6 +227,13 @@ export default function SalesReceiptListPage() {
         to={dateRange.to}
         onChange={(next) => {
           setDateRange(next)
+          resetSelection()
+        }}
+      />
+      <AmountRangeFilterSection
+        value={amountRange}
+        onChange={(next) => {
+          setAmountRange(next)
           resetSelection()
         }}
       />

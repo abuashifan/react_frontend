@@ -35,7 +35,7 @@ export function useGoodsReceiptMutations() {
 
   return {
     create: useMutation({ mutationFn: (p: CreateGoodsReceiptPayload) => goodsReceiptApi.create(p), onSuccess: invalidate }),
-    createFromPurchaseOrder: useMutation({ mutationFn: (purchaseOrderId: number) => goodsReceiptApi.createFromPurchaseOrder(purchaseOrderId), onSuccess: invalidate }),
+    createFromPurchaseOrder: useMutation({ mutationFn: ({ id, warehouseId }: { id: number; warehouseId: number | null }) => goodsReceiptApi.createFromPurchaseOrder(id, warehouseId), onSuccess: invalidate }),
     receive: useMutation({ mutationFn: (id: number) => goodsReceiptApi.receive(id), onSuccess: invalidate }),
     cancel: useMutation({ mutationFn: (id: number) => goodsReceiptApi.cancel(id), onSuccess: invalidate }),
     void: useMutation({ mutationFn: ({ id, reason }: { id: number; reason: string }) => goodsReceiptApi.void(id, reason), onSuccess: invalidate }),

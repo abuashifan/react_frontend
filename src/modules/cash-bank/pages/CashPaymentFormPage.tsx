@@ -10,6 +10,7 @@ import { Search } from 'lucide-react'
 import { LineItemsTable, type LineItemColumn, FLUSH_INPUT_CLASS } from '@/components/shared/form/LineItemsTable'
 import { AmountInput } from '@/components/shared/form/AmountInput'
 import { DocumentActionBar, type DocumentActionButton } from '@/components/shared/document/DocumentActionBar'
+import { useDuplicateReferenceConfirm } from '@/components/shared/document/useDuplicateReferenceConfirm'
 import { VoidConfirmDialog } from '@/components/shared/document/VoidConfirmDialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -79,7 +80,7 @@ function CashPaymentFormPageContent() {
 
   useEffect(() => {
     if (payment) {
-      reset({ payment_date: toDateInputValue(payment.payment_date), cash_bank_account_id: payment.cash_bank_account_id, contact_id: payment.contact_id, amount: payment.amount, notes: payment.notes ?? '' })
+      reset({ payment_date: toDateInputValue(payment.payment_date), cash_bank_account_id: payment.cash_bank_account_id, contact_id: payment.contact_id, amount: payment.amount, external_reference: payment.external_reference ?? '', notes: payment.notes ?? '' })
       setLines(payment.lines.map((l) => ({
         account_id: l.account_id, account: l.account, amount: Number(l.amount), description: l.description ?? '',
         withholding_code: l.withholding_code, withholding_amount: l.withholding_amount,
@@ -118,6 +119,7 @@ function CashPaymentFormPageContent() {
     onRestoreExtra: (draftLines) => setLines(draftLines.length > 0 ? draftLines : [DEFAULT_LINE]),
   })
 
+  const duplicateReference = useDuplicateReferenceConfirm()
   const { saveAndClose, navProps } = useRecordFormNavigation<CashPaymentFormValues>({
     id,
     basePath: '/cash-bank/cash-payments',
@@ -128,8 +130,9 @@ function CashPaymentFormPageContent() {
     save: async (values, creating) => {
       const linePayloads = lines.filter((l) => l.account_id).map((l) => ({ account_id: l.account_id!, amount: l.amount, description: l.description || null, withholding_code: l.withholding_code ?? null, withholding_base: l.withholding_base ?? null }))
       const payload = { ...values, lines: linePayloads.length ? linePayloads : undefined }
-      if (creating) await create.mutateAsync(payload)
-      else await update.mutateAsync({ id: Number(id), payload })
+      await duplicateReference.submit((confirmation) => creating
+        ? create.mutateAsync({ ...payload, ...confirmation })
+        : update.mutateAsync({ id: Number(id), payload: { ...payload, ...confirmation } }))
     },
     onSaved: () => {
       formDraft.clearDraft()
@@ -289,6 +292,16 @@ function CashPaymentFormPageContent() {
                   selectedOptions={payment?.contact ? [{ value: payment.contact.id, label: payment.contact.name }] : []}
                 />
               </FormField>
+
+              <FormField label="Nomor Bukti" htmlFor="payment-reference" error={errors.external_reference?.message} className="w-[180px]">
+                <Input
+                  id="payment-reference"
+                  {...register('external_reference')}
+                  disabled={!isEditable}
+                  placeholder="Nomor nota asli"
+                  className={cn('h-8 text-[12px]', fieldErrorClass(errors.external_reference))}
+                />
+              </FormField>
             </div>
           </section>
 
@@ -358,6 +371,7 @@ function CashPaymentFormPageContent() {
       )}
 
       <DeleteDocumentDialog isOpen={isDeleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={(reason) => void handleDelete(reason)} documentNumber={payment?.number ?? ''} hasEffects={payment?.status === 'posted'} isLoading={remove.isPending} />
+      {duplicateReference.dialog}
       <VoidConfirmDialog isOpen={isVoidOpen} onClose={() => setVoidOpen(false)} onConfirm={(reason) => void handleVoid(reason)} documentNumber={payment?.number ?? ''} isLoading={voidPayment.isPending} />
       <DocumentPrintDialog open={printOpen} onClose={() => setPrintOpen(false)} data={payment ? cashPaymentPrint(payment) : null} defaultPaper="half-a4" />
     </>

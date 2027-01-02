@@ -33,8 +33,8 @@ export const goodsReceiptApi = {
       .map((po) => ({ value: po.id, label: po.order_number ?? `Pesanan Pembelian #${po.id}`, sublabel: po.vendor?.name ?? undefined }))
   },
 
-  createFromPurchaseOrder: (purchaseOrderId: number) =>
-    http.post<unknown, ApiResponse<GoodsReceipt>>(`/purchase/goods-receipts/from-purchase-order/${purchaseOrderId}`),
+  createFromPurchaseOrder: (purchaseOrderId: number, warehouseId: number | null) =>
+    http.post<unknown, ApiResponse<GoodsReceipt>>(`/purchase/goods-receipts/from-purchase-order/${purchaseOrderId}`, { warehouse_id: warehouseId }),
 
   receive: (id: number) =>
     http.patch<unknown, ApiResponse<GoodsReceipt>>(`/purchase/goods-receipts/${id}/receive`),

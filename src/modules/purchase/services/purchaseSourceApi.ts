@@ -158,6 +158,7 @@ export const goodsReceiptSources: SourceConvertOption[] = [
     label: 'Dari Pesanan Pembelian',
     placeholder: 'Pilih pesanan pembelian...',
     search: (query: string) => goodsReceiptApi.searchReceivableOrders(query),
-    convert: async (id) => created((await goodsReceiptApi.createFromPurchaseOrder(id)).data),
+    warehouseLabel: 'Gudang Tujuan',
+    convert: async (id, _partnerId, warehouseId) => created((await goodsReceiptApi.createFromPurchaseOrder(id, warehouseId)).data),
   },
 ]

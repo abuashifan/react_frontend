@@ -348,7 +348,7 @@ function DeliveryOrderFormPageContent() {
             </div>
 
             <div className="flex flex-col gap-1">
-              <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Gudang</Label>
+              <Label className="text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Gudang <span className="text-red-500">*</span></Label>
               <SearchableSelect cacheKey="warehouse"
                 value={watch('warehouse_id') ?? null}
                 onChange={(v) => setValue('warehouse_id', v)}

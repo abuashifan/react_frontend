@@ -27,8 +27,8 @@ export const deliveryOrderApi = {
   create: (payload: CreateDeliveryOrderPayload) =>
     http.post<unknown, ApiResponse<DeliveryOrder>>('/sales/delivery-orders', toPayload(payload)),
 
-  createFromSalesOrder: (salesOrderId: number) =>
-    http.post<unknown, ApiResponse<DeliveryOrder>>(`/sales/delivery-orders/from-sales-order/${salesOrderId}`),
+  createFromSalesOrder: (salesOrderId: number, warehouseId: number | null) =>
+    http.post<unknown, ApiResponse<DeliveryOrder>>(`/sales/delivery-orders/from-sales-order/${salesOrderId}`, { warehouse_id: warehouseId }),
 
   update: (id: number, payload: UpdateDeliveryOrderPayload) =>
     http.patch<unknown, ApiResponse<DeliveryOrder>>(`/sales/delivery-orders/${id}`, toPayload(payload)),

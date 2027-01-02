@@ -90,7 +90,12 @@ function apiErrorFrom(error: unknown): Partial<ApiError> | null {
   return null
 }
 
-/** Pesan Indonesia untuk `code` error backend, jika kodenya dikenal. */
+/** Kode error backend, untuk layar yang harus bereaksi khusus terhadapnya. */
+export function getApiErrorCode(error: unknown): string | null {
+  const code = apiErrorFrom(error)?.code
+  return typeof code === 'string' ? code : null
+}
+
 /** Pesan Indonesia untuk sebuah `code` backend, atau `null` bila belum terdaftar. */
 export function localizedApiMessage(code: string | null | undefined): string | null {
   return code ? API_ERROR_MESSAGES_ID[code] ?? null : null
