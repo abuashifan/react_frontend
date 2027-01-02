@@ -70,6 +70,7 @@ export interface VendorBillListParams {
 
 // --- UI line input (dari form, sebelum diadapter ke payload backend) ---
 export interface VendorBillLineInput {
+  id?: number
   product_id: number | null
   line_classification: VendorBillLineClassification
   fixed_asset_category_id: number | null
@@ -83,6 +84,8 @@ export interface VendorBillLineInput {
 
 // --- Payload request canonical backend (A13-161) ---
 export interface VendorBillLinePayload {
+  /** Baris lama, supaya tautannya ke dokumen asal tidak hilang. */
+  id?: number
   line_classification: VendorBillLineClassification
   product_id: number | null
   fixed_asset_category_id: number | null

@@ -43,8 +43,9 @@ export function fromGoodsReceiptResponse(raw: RawGoodsReceipt): GoodsReceipt {
   }
 }
 
-function toLinePayload(line: { product_id: number | null; description: string; quantity: number }): GoodsReceiptLinePayload {
+function toLinePayload(line: { id?: number; product_id: number | null; description: string; quantity: number }): GoodsReceiptLinePayload {
   return {
+    id: line.id,
     product_id: line.product_id,
     description: line.description,
     quantity: line.quantity,
@@ -53,7 +54,7 @@ function toLinePayload(line: { product_id: number | null; description: string; q
 
 export function toGoodsReceiptPayload(
   values: { vendor_id: number; date: string; warehouse_id?: number | null; notes?: string | null },
-  lines: Array<{ product_id: number | null; description: string; quantity: number }>,
+  lines: Array<{ id?: number; product_id: number | null; description: string; quantity: number }>,
 ): CreateGoodsReceiptPayload {
   return {
     vendor_id: values.vendor_id,

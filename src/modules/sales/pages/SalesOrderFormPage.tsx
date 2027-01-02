@@ -43,6 +43,8 @@ import { DocumentPrintDialog } from '@/components/shared/print/DocumentPrintDial
 import { salesOrderPrint } from '../print/salesPrint'
 
 interface EditableLine {
+  /** Baris yang sudah tersimpan; server memakainya untuk mempertahankan tautan ke dokumen asal. */
+  id?: number
   product_id: number | null
   product?: { id: number; code: string; name: string } | null
   description: string
@@ -159,6 +161,7 @@ function SalesOrderFormPageContent() {
       })
       const timer = window.setTimeout(() => {
         setLines(order.lines.map((l) => ({
+          id: l.id,
           product_id: l.product_id,
           product: l.product,
           description: l.description,
