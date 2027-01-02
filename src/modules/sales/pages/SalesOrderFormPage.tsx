@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { createdDocumentMessage } from '@/components/shared/document/createdDocumentMessage'
+import { WarehousePickDialog } from '@/components/shared/document/WarehousePickDialog'
 import { proformaApi } from '../services/proformaApi'
 import { useSourceDocuments } from '@/components/shared/document/useSourceDocuments'
 import { salesOrderSources } from '../services/salesSourceApi'
@@ -246,12 +248,11 @@ function SalesOrderFormPageContent() {
 
   // Langkah lanjutan SO yang sudah dikonfirmasi: dokumen dibuat dari sisa qty SO
   // lalu dibuka untuk diperiksa sebelum dikirim/diposting.
-  const handleCreateDelivery = async () => {
-    try {
-      const res = await createDelivery.mutateAsync(Number(id))
-      toast.success('Pengiriman Barang dibuat dari Pesanan Penjualan.')
-      openRecordTab({ label: res.data.number ?? 'Pengiriman Barang', path: `/sales/delivery-orders/${res.data.id}` })
-    } catch (convertError) { toast.error(getApiErrorMessage(convertError, 'Gagal membuat Pengiriman Barang dari Pesanan Penjualan.')) }
+  const [deliveryOpen, setDeliveryOpen] = useState(false)
+  const handleCreateDelivery = async (warehouseId: number | null) => {
+    const res = await createDelivery.mutateAsync({ id: Number(id), warehouseId })
+    toast.success(createdDocumentMessage('Pengiriman Barang', res.data.status))
+    openRecordTab({ label: res.data.number ?? 'Pengiriman Barang', path: `/sales/delivery-orders/${res.data.id}` })
   }
   const handleCreateInvoice = async () => {
     try {
@@ -297,7 +298,7 @@ function SalesOrderFormPageContent() {
       actions.push({ id: 'confirm', label: 'Konfirmasi', variant: 'primary', onClick: () => void handleConfirm(), isLoading: confirm.isPending })
     }
     if (isFollowUpStatus && hasUndelivered && can('sales.delivery_orders.create')) {
-      actions.push({ id: 'create_delivery', label: 'Buat Pengiriman Barang', variant: 'primary', onClick: () => void handleCreateDelivery(), isLoading: createDelivery.isPending })
+      actions.push({ id: 'create_delivery', label: 'Buat Pengiriman Barang', variant: 'primary', onClick: () => setDeliveryOpen(true) })
     }
     if (isFollowUpStatus && hasUninvoiced && can('sales.invoices.create')) {
       // Pesanan yang sudah punya pengiriman difaktur dari pengiriman itu, supaya stok tidak tercatat dua kali.
@@ -500,6 +501,9 @@ function SalesOrderFormPageContent() {
     </FormLayout>
       <ProductPickerDialog {...productPicker.dialogProps} />
       {sourceDocs.element}
+      {deliveryOpen && (
+        <WarehousePickDialog targetLabel="Pengiriman Barang" warehouseLabel="Gudang Asal" description="Barang yang belum dikirim dari pesanan ini diambil dari gudang yang dipilih." onClose={() => setDeliveryOpen(false)} onConfirm={handleCreateDelivery} />
+      )}
       <DocumentPrintDialog open={printOpen} onClose={() => setPrintOpen(false)} data={order ? salesOrderPrint(order) : null} />
     </>
   )

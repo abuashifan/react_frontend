@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { createdDocumentMessage } from '@/components/shared/document/createdDocumentMessage'
+import { WarehousePickDialog } from '@/components/shared/document/WarehousePickDialog'
 import { useSourceDocuments } from '@/components/shared/document/useSourceDocuments'
 import { purchaseOrderSources } from '../services/purchaseSourceApi'
 import { useParams, useSearchParams, useLocation } from 'react-router-dom'
@@ -202,13 +204,12 @@ function PurchaseOrderFormPageContent() {
   const handleCancel = async () => { try { await cancel.mutateAsync(Number(id)); toast.success('Pesanan Pembelian dibatalkan.') } catch (cancelError) { toast.error(getApiErrorMessage(cancelError, 'Gagal membatalkan Pesanan Pembelian.')) } }
 
   // Langkah lanjutan PO yang sudah dikonfirmasi: dokumen dibuat dari sisa qty PO
-  // lalu dibuka untuk diperiksa (Terima Barang / Posting tetap langkah terpisah).
-  const handleCreateReceipt = async () => {
-    try {
-      const res = await createReceipt.mutateAsync(Number(id))
-      toast.success('Penerimaan barang dibuat dari Pesanan Pembelian.')
-      openRecordTab({ label: res.data.number ?? 'Penerimaan Barang', path: `/purchase/goods-receipts/${res.data.id}` })
-    } catch (convertError) { toast.error(getApiErrorMessage(convertError, 'Gagal membuat penerimaan barang dari Pesanan Pembelian.')) }
+  // lalu dibuka untuk diperiksa. Di mode auto post barangnya langsung diterima.
+  const [receiptOpen, setReceiptOpen] = useState(false)
+  const handleCreateReceipt = async (warehouseId: number | null) => {
+    const res = await createReceipt.mutateAsync({ id: Number(id), warehouseId })
+    toast.success(createdDocumentMessage('Penerimaan Barang', res.data.status))
+    openRecordTab({ label: res.data.number ?? 'Penerimaan Barang', path: `/purchase/goods-receipts/${res.data.id}` })
   }
   const handleCreateBill = async () => {
     try {
@@ -244,7 +245,7 @@ function PurchaseOrderFormPageContent() {
       actions.push({ id: 'confirm', label: 'Konfirmasi', variant: 'primary', onClick: () => void handleConfirm(), isLoading: confirm.isPending })
     }
     if (isFollowUpStatus && hasUnreceived && can('purchase.goods_receipts.create')) {
-      actions.push({ id: 'create_receipt', label: 'Buat Penerimaan Barang', variant: 'primary', onClick: () => void handleCreateReceipt(), isLoading: createReceipt.isPending })
+      actions.push({ id: 'create_receipt', label: 'Buat Penerimaan Barang', variant: 'primary', onClick: () => setReceiptOpen(true) })
     }
     if (isFollowUpStatus && hasUnbilled && can('purchase.bills.create')) {
       // Pesanan yang sudah punya penerimaan ditagih dari penerimaan itu, supaya jumlahnya cocok dengan yang
@@ -406,6 +407,9 @@ function PurchaseOrderFormPageContent() {
     <ProductPickerDialog {...productPicker.dialogProps} />
       </FormLayout>
       {sourceDocs.element}
+      {receiptOpen && (
+        <WarehousePickDialog targetLabel="Penerimaan Barang" warehouseLabel="Gudang Tujuan" description="Barang yang belum diterima dari pesanan ini masuk ke gudang yang dipilih." onClose={() => setReceiptOpen(false)} onConfirm={handleCreateReceipt} />
+      )}
       <DocumentPrintDialog open={printOpen} onClose={() => setPrintOpen(false)} data={po ? purchaseOrderPrint(po) : null} />
     </>
   )

@@ -26,8 +26,10 @@ export interface SourceConvertOption {
     filterBy?: boolean
     search: (query: string) => Promise<SelectOption<number>[]>
   }
+  /** Diisi bila dokumennya menggerakkan stok: gudang ditanyakan dulu, mis. "Gudang Tujuan". */
+  warehouseLabel?: string
   /** Buat dokumen baru dari sumber; kembalikan id dan nomornya. */
-  convert: (id: number, partnerId: number | null) => Promise<{ id: number; number: string | null }>
+  convert: (id: number, partnerId: number | null, warehouseId: number | null) => Promise<{ id: number; number: string | null }>
 }
 
 /** Nomor dokumen dari respons backend mentah atau hasil adapter. */

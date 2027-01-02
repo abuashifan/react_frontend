@@ -9,6 +9,8 @@ import { useToast } from '@/hooks/useToast'
 import { useRecordTab } from '@/hooks/useRecordTab'
 import { getApiErrorMessage } from '@/lib/apiError'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
+import { gudangApi } from '@/modules/master-data/services/gudangApi'
+import { useInitialWarehouse } from './useInitialWarehouse'
 import { sourceName, countText } from './sourceDocumentText'
 import type { SourceConvertOption } from './sourceConvert'
 
@@ -108,6 +110,9 @@ export function SourceDocumentDialog({
 
   const source = sources.find((item) => item.key === modeKey) ?? sources[0]
   const partnerFilter = source.partner?.filterBy ? partnerId : partyId
+  const initialWarehouse = useInitialWarehouse(!!source.warehouseLabel)
+  const [pickedWarehouse, setPickedWarehouse] = useState<number | null>()
+  const warehouseId = pickedWarehouse === undefined ? initialWarehouse?.id ?? null : pickedWarehouse
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSearch(searchInput.trim()), 300)
@@ -144,7 +149,7 @@ export function SourceDocumentDialog({
     }
     setConverting(true)
     try {
-      const created = await source.convert(sourceId, partnerId)
+      const created = await source.convert(sourceId, partnerId, source.warehouseLabel ? warehouseId : null)
       toast.success(`${targetLabel} dibuat dari ${selected?.label ?? 'dokumen sumber'}.`)
       // Dokumen sumber berubah (sisa jumlah) dan daftar dokumen baru perlu dimuat ulang.
       await queryClient.invalidateQueries({
@@ -194,6 +199,18 @@ export function SourceDocumentDialog({
               onChange={(value) => setPartnerId(value)}
               onSearch={source.partner.search}
               placeholder={`Pilih ${source.partner.label.toLowerCase()}...`}
+            />
+          )}
+
+          {source.warehouseLabel && (
+            <SearchableSelect
+              cacheKey="warehouse"
+              label={`${source.warehouseLabel} *`}
+              value={warehouseId}
+              onChange={(value) => setPickedWarehouse(value)}
+              onSearch={gudangApi.search}
+              placeholder="Pilih gudang..."
+              selectedOptions={initialWarehouse ? [{ value: initialWarehouse.id, label: initialWarehouse.name }] : []}
             />
           )}
 
