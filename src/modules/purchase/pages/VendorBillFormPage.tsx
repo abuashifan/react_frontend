@@ -53,6 +53,7 @@ import { VendorDepositAllocationDialog } from '../components/VendorDepositAlloca
 import { UNPOSTED_STATUSES, useTransactionEditMode } from '@/modules/settings/hooks/useTransactionEditMode'
 import { usePostingSteps } from '@/modules/settings/hooks/usePostingSteps'
 import { TransactionDateNotice } from '@/components/shared/form/TransactionDateNotice'
+import { JournalOriginNotice } from '@/modules/accounting/components/JournalOriginNotice'
 import { DocumentHistoryButton } from '@/modules/accounting/components/DocumentHistoryButton'
 import { DocumentPrintDialog } from '@/components/shared/print/DocumentPrintDialog'
 import { vendorBillPrint } from '../print/purchasePrint'
@@ -412,6 +413,8 @@ function VendorBillFormPageContent() {
       </FormLayout>
     )
   }
+
+  if (bill?.from_journal) return <JournalOriginNotice kind="Utang" number={bill.number} origin={bill} />
 
   if (!isCreate && isError && isApiNotFound(error)) {
     return <NotFoundPage />

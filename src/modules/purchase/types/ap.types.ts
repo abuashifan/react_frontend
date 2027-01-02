@@ -45,7 +45,7 @@ export interface ApReconciliationSummary {
 export interface ApLedgerEntry {
   id: string
   date: string
-  type: 'bill' | 'payment' | 'deposit_allocation' | 'return' | 'other'
+  type: 'bill' | 'payment' | 'deposit_allocation' | 'return' | 'journal_bill' | 'journal_settlement' | 'other'
   number: string
   description: string
   /** Mengurangi utang (pembayaran, deposit dipakai, retur). */

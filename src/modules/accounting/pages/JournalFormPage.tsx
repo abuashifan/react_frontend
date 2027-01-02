@@ -22,6 +22,9 @@ import { applyApiValidationErrors, getApiErrorMessage, getApiLineErrors, type Li
 import { cn, fieldErrorClass, formatCurrency, toDateInputValue, todayInputValue } from '@/lib/utils'
 import { AccountPickerDialog } from '@/modules/master-data/components/AccountPickerDialog'
 import { useJournalEntry, useJournalEntryMutations } from '../hooks/useJournalEntryList'
+import { usePartyColumns } from '../hooks/usePartyColumns'
+import { partyOf, partyPayload } from '../lib/partyLine'
+import type { PartyLine } from '../types/controlAccount.types'
 import { journalEntrySchema, type JournalEntryFormValues } from '../schemas/journalEntrySchema'
 import { journalEntryApi } from '../services/journalEntryApi'
 import { RecordNavButtons } from '@/components/shared/form/RecordNavButtons'
@@ -38,7 +41,7 @@ const systemJournalReason = (sourceType: string | null | undefined) => (sourceTy
   ? 'Jurnal penutup tahun buku dibuat otomatis. Untuk membatalkannya, buka kembali tahunnya di menu Tahun Buku.'
   : 'Jurnal ini dibuat otomatis dari dokumen lain. Untuk mengubahnya, ubah atau batalkan dokumen sumbernya.')
 
-interface EditableLine {
+interface EditableLine extends PartyLine {
   account_id: number | null
   /**
    * Kode dan nama akun disimpan di state baris, bukan hanya `account_id`.
@@ -90,8 +93,11 @@ function normalizeDraftLine(line: Partial<EditableLine>): EditableLine {
     description: line.description ?? '',
     debit: toAmount(line.debit),
     credit: toAmount(line.credit),
+    ...partyOf(line),
   }
 }
+
+const sideOf = (line: EditableLine) => (line.debit > 0 ? 'debit' : line.credit > 0 ? 'credit' : null)
 
 export default function JournalFormPage() {
   const { id } = useParams()
@@ -194,6 +200,7 @@ function JournalFormPageContent() {
         // dan ringkasan total tampil sebagai "-".
         debit: toAmount(l.debit),
         credit: toAmount(l.credit),
+        ...partyOf(l),
       })))
     }
   }, [journal, reset])
@@ -216,6 +223,14 @@ function JournalFormPageContent() {
       setLines(draftLines.length > 0 ? draftLines.map(normalizeDraftLine) : [DEFAULT_LINE]),
   })
 
+  const party = usePartyColumns({
+    lines,
+    sideOf,
+    alwaysShowContact: true,
+    onPickContact: (index, patch) => setLines((prev) => prev.map((line, i) => (i === index ? { ...line, ...patch } : line))),
+    onPickDocument: (index, patch) => setLines((prev) => prev.map((line, i) => (i === index ? { ...line, ...patch } : line))),
+  })
+
   const { saveAndClose, saveThenRun, navProps } = useRecordFormNavigation<JournalEntryFormValues>({
     id,
     basePath: '/accounting/journals',
@@ -224,7 +239,7 @@ function JournalFormPageContent() {
     fetchAdjacent: async (recordId) => (await journalEntryApi.adjacent(recordId)).data,
     handleSubmit,
     save: async (values, creating) => {
-      const linePayloads = lines.map((l, i) => ({ account_id: l.account_id!, description: l.description || null, debit: l.debit || undefined, credit: l.credit || undefined, line_order: i + 1 }))
+      const linePayloads = lines.map((l, i) => ({ account_id: l.account_id!, description: l.description || null, debit: l.debit || undefined, credit: l.credit || undefined, line_order: i + 1, ...partyPayload(l, party.typeOf(l), sideOf(l)) }))
       if (creating) await create.mutateAsync({ ...values, lines: linePayloads })
       else await update.mutateAsync({ id: Number(id), payload: { ...values, lines: linePayloads } })
     },
@@ -298,6 +313,7 @@ function JournalFormPageContent() {
         </span>
       ),
     },
+    ...party.columns,
     {
       id: 'debit', header: 'Debit', width: 130, align: 'right',
       render: ({ item, isReadOnly, onUpdate }) => (

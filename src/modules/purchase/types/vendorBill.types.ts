@@ -1,3 +1,4 @@
+import type { JournalOrigin } from '@/modules/accounting/types/controlAccount.types'
 import type { IncludedTax } from '@/types/tax.types'
 
 export type VendorBillStatus = 'draft' | 'approved' | 'posted' | 'partially_paid' | 'paid' | 'returned' | 'void'
@@ -22,7 +23,7 @@ export interface VendorBillLine {
   returned_quantity: number
 }
 
-export interface VendorBill {
+export interface VendorBill extends JournalOrigin {
   id: number
   number: string
   /** Nomor pada faktur yang dicetak pemasok. */
@@ -141,7 +142,7 @@ export interface RawVendorBillLine {
   line_total: number | string
 }
 
-export interface RawVendorBill {
+export interface RawVendorBill extends JournalOrigin {
   id: number
   bill_number: string
   vendor_invoice_number?: string | null

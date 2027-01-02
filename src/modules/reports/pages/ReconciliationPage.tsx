@@ -7,7 +7,8 @@ import { ReportError } from '../components/ReportError'
 import { ReportExportButton } from '../components/ReportExportButton'
 import { toExcelDate, toExcelNumber } from '@/lib/exportXlsx'
 import { reportsApi } from '../services/reportsApi'
-import { formatCurrency, todayInputValue } from '@/lib/utils'
+import { useRecordTab } from '@/hooks/useRecordTab'
+import { formatCurrency, formatDate, todayInputValue } from '@/lib/utils'
 import type { ReconciliationReport, GrniReconciliationReport, DepositReconciliationReport } from '../types/reports.types'
 import { useReportParams } from '../hooks/useReportParams'
 
@@ -53,6 +54,39 @@ function ReconTable({ report }: { report: ReconciliationReport }) {
             <td className="px-3 py-2 text-right tabular-nums font-bold">{formatCurrency(report.total_gl)}</td>
             <td className="px-3 py-2 text-right tabular-nums font-bold">{formatCurrency(report.total_subledger)}</td>
             <td className={`px-3 py-2 text-right tabular-nums font-bold ${Math.abs(report.total_difference) > 0.01 ? 'text-red-600' : 'text-green-700'}`}>{formatCurrency(report.total_difference)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  )
+}
+
+/** Jurnal lama di akun utang/piutang usaha yang belum punya pemasok atau pelanggan. */
+function WithoutContactTable({ report }: { report: ReconciliationReport }) {
+  const { openRecordTab } = useRecordTab()
+  const party = report.type === 'ap' ? 'pemasok' : 'pelanggan'
+  return (
+    <div className="overflow-auto rounded-lg border border-amber-200">
+      <p className="bg-amber-50 px-3 py-2 text-[12px] text-amber-800">
+        Baris berikut dicatat tanpa {party}, jadi nilainya ada di buku besar tetapi tidak ada di buku pembantu. Buka jurnalnya lalu isi {party}nya.
+      </p>
+      <table className="w-full text-[12px]">
+        <tbody className="divide-y divide-[#f1f5f9]">
+          {report.without_contact.lines.map((line, index) => (
+            <tr key={`${line.journal_entry_id}-${index}`}>
+              <td className="px-3 py-1.5">
+                <button type="button" className="font-medium text-[#1F4E5F] hover:underline" onClick={() => openRecordTab({ label: line.journal_number, path: `/accounting/journals/${line.journal_entry_id}` })}>{line.journal_number}</button>
+              </td>
+              <td className="px-3 py-1.5 text-[#64748b]">{formatDate(line.journal_date)}</td>
+              <td className="px-3 py-1.5 text-[#334155]">{[line.account_name, line.description].filter(Boolean).join(' · ')}</td>
+              <td className="px-3 py-1.5 text-right tabular-nums">{formatCurrency(line.amount)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot className="border-t border-amber-200">
+          <tr>
+            <td colSpan={3} className="px-3 py-1.5 font-semibold">Total tanpa {party}</td>
+            <td className="px-3 py-1.5 text-right font-semibold tabular-nums">{formatCurrency(report.without_contact.total)}</td>
           </tr>
         </tfoot>
       </table>
@@ -344,7 +378,12 @@ export default function ReconciliationPage() {
         {isLoading && <div className="flex h-32 items-center justify-center text-[13px] text-[#64748b]">Memuat laporan...</div>}
         {isError && <ReportError onRetry={() => refetch()} />}
 
-        {!isLoading && !isError && isSubledgerType && subData?.data && <ReconTable report={subData.data} />}
+        {!isLoading && !isError && isSubledgerType && subData?.data && (
+          <>
+            <ReconTable report={subData.data} />
+            {subData.data.without_contact.lines.length > 0 && <WithoutContactTable report={subData.data} />}
+          </>
+        )}
         {!isLoading && !isError && isGrniType && grniData?.data && <GrniTable report={grniData.data} />}
         {!isLoading && !isError && activeType === 'customer_deposits' && custData?.data && <DepositTable report={custData.data} contactLabel="Pelanggan" />}
         {!isLoading && !isError && activeType === 'vendor_deposits' && vendData?.data && <DepositTable report={vendData.data} contactLabel="Pemasok" />}

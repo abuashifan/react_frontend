@@ -709,6 +709,8 @@ export interface SettlementDocument {
   grand_total: number
   cash_paid: number
   deposit_used: number
+  /** Dikurangi lewat Jurnal Umum atau dokumen kas. */
+  via_journal: number
   settlement_discount: number
   /** PPh yang dipotong pelanggan; 0 untuk pembelian. */
   withheld: number
@@ -726,6 +728,8 @@ export interface SettlementTotals {
   grand_total: number
   cash_paid: number
   deposit_used: number
+  /** Dikurangi lewat Jurnal Umum atau dokumen kas. */
+  via_journal: number
   settlement_discount: number
   /** PPh yang dipotong pelanggan; 0 untuk pembelian. */
   withheld: number
@@ -807,6 +811,17 @@ export interface ReconciliationReport {
   total_gl: number
   total_subledger: number
   total_difference: number
+  /** Baris akun utang/piutang usaha yang belum punya pemasok atau pelanggan. */
+  without_contact: { total: number; lines: UnassignedControlLine[] }
+}
+
+export interface UnassignedControlLine {
+  journal_entry_id: number
+  journal_number: string
+  journal_date: string
+  account_name: string
+  description: string
+  amount: number
 }
 
 // Stock reports

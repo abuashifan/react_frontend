@@ -22,7 +22,7 @@ export function journalEntryPrint(j: JournalEntry): TransactionPrintData {
     ],
     rows: [...j.lines].sort((a, b) => a.line_order - b.line_order).map((l) => ({
       account: l.account ? `${l.account.account_code} ${l.account.account_name}` : `#${l.account_id}`,
-      desc: [l.description, l.department?.name, l.project?.name].filter(Boolean).join(' · '),
+      desc: [l.contact?.name, l.description, l.department?.name, l.project?.name].filter(Boolean).join(' · '),
       debit: Number(l.debit) ? printMoney(l.debit) : '',
       credit: Number(l.credit) ? printMoney(l.credit) : '',
     })),

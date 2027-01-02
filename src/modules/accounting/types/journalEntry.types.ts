@@ -1,8 +1,9 @@
 import type { SortDirection } from '@/types/common.types'
+import type { PartyLine } from './controlAccount.types'
 
 export type JournalEntryStatus = 'draft' | 'approved' | 'posted' | 'void'
 
-export interface JournalEntryLine {
+export interface JournalEntryLine extends PartyLine {
   id: number
   account_id: number
   account?: { id: number; account_code: string; account_name: string }
@@ -89,6 +90,9 @@ export interface JournalEntryListParams {
 
 export interface JournalEntryLinePayload {
   account_id: number
+  contact_id?: number | null
+  vendor_bill_id?: number | null
+  sales_invoice_id?: number | null
   department_id?: number | null
   project_id?: number | null
   description?: string | null

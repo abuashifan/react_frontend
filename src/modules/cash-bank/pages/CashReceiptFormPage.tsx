@@ -31,11 +31,14 @@ import type { DocumentStatus } from '@/types/common.types'
 import type { Coa } from '@/modules/master-data/types/coa.types'
 import { cn, fieldErrorClass, formatCurrency, toDateInputValue, todayInputValue } from '@/lib/utils'
 import { usePersistentFormDraft } from '@/hooks/usePersistentFormDraft'
+import { usePartyColumns } from '@/modules/accounting/hooks/usePartyColumns'
+import { partyOf, partyPayload } from '@/modules/accounting/lib/partyLine'
+import type { PartyLine } from '@/modules/accounting/types/controlAccount.types'
 import { DocumentHistoryButton } from '@/modules/accounting/components/DocumentHistoryButton'
 import { DocumentPrintDialog } from '@/components/shared/print/DocumentPrintDialog'
 import { cashReceiptPrint } from '../print/cashBankPrint'
 
-interface EditableLine { account_id: number | null; account?: { id: number; code: string; name: string } | null; amount: number; description: string }
+interface EditableLine extends PartyLine { account_id: number | null; account?: { id: number; code: string; name: string } | null; amount: number; description: string }
 const DEFAULT_LINE: EditableLine = { account_id: null, account: null, amount: 0, description: '' }
 
 
@@ -79,7 +82,7 @@ function CashReceiptFormPageContent() {
   useEffect(() => {
     if (receipt) {
       reset({ receipt_date: toDateInputValue(receipt.receipt_date), cash_bank_account_id: receipt.cash_bank_account_id, contact_id: receipt.contact_id, amount: receipt.amount, external_reference: receipt.external_reference ?? '', notes: receipt.notes ?? '' })
-      setLines(receipt.lines.map((l) => ({ account_id: l.account_id, account: l.account, amount: l.amount, description: l.description ?? '' })))
+      setLines(receipt.lines.map((l) => ({ account_id: l.account_id, account: l.account, amount: l.amount, description: l.description ?? '', ...partyOf(l) })))
     }
   }, [receipt, reset])
 
@@ -135,6 +138,14 @@ function CashReceiptFormPageContent() {
     onRestoreExtra: (draftLines) => setLines(draftLines.length > 0 ? draftLines : [DEFAULT_LINE]),
   })
 
+  const party = usePartyColumns({
+    lines,
+    sideOf: () => 'credit',
+    headerContactId: watch('contact_id'),
+    onPickContact: (index, patch) => setLines((prev) => prev.map((line, i) => (i === index ? { ...line, ...patch } : line))),
+    onPickDocument: (index, patch, balanceDue) => setLines((prev) => prev.map((line, i) => (i === index ? { ...line, ...patch, amount: line.amount || balanceDue } : line))),
+  })
+
   const duplicateReference = useDuplicateReferenceConfirm()
   const { saveAndClose, navProps } = useRecordFormNavigation<CashReceiptFormValues>({
     id,
@@ -153,7 +164,7 @@ function CashReceiptFormPageContent() {
         throw new FormValidationAbort()
       }
 
-      const linePayloads = lines.filter((l) => l.account_id).map((l) => ({ account_id: l.account_id!, amount: l.amount, description: l.description || null }))
+      const linePayloads = lines.filter((l) => l.account_id).map((l) => ({ account_id: l.account_id!, amount: l.amount, description: l.description || null, ...partyPayload(l, party.typeOf(l), 'credit') }))
       const payload = {
         ...values,
         receipt_number: numberMode === 'manual' ? trimmedNumber : undefined,
@@ -205,6 +216,7 @@ function CashReceiptFormPageContent() {
         </button>
       ),
     },
+    ...party.columns,
     {
       id: 'amount', header: 'Jumlah', width: 130, align: 'right',
       render: ({ item, isReadOnly, onUpdate }) => (

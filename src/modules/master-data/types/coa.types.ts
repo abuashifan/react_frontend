@@ -10,6 +10,8 @@ export interface Coa {
   description: string | null
   normal_balance?: 'debit' | 'credit' | null
   is_cash_bank?: boolean
+  /** Akun utang usaha atau piutang usaha: setiap barisnya wajib punya pemasok atau pelanggan. */
+  subsidiary_type?: 'payable' | 'receivable' | null
   is_active: boolean
   /**
    * Kedalaman baris dalam pohon akun, 0 untuk akun tanpa induk.
@@ -54,6 +56,7 @@ export interface CreateCoaPayload {
   description?: string
   normal_balance?: 'debit' | 'credit'
   is_cash_bank?: boolean
+  subsidiary_type?: 'payable' | 'receivable' | null
 }
 
 export type UpdateCoaPayload = Partial<CreateCoaPayload>

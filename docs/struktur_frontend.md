@@ -399,13 +399,19 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | | | |____journalPrint.ts
 | | | |____components/
 | | | | |____DocumentHistoryButton.tsx
+| | | | |____JournalOriginNotice.tsx
+| | | | |____PartyLineCells.tsx
 | | | |____constants/
 | | | | |____journalSourceTypes.ts
 | | | |____hooks/
+| | | | |____useControlAccounts.ts
 | | | | |____useDocumentHistory.ts
 | | | | |____useFiscalYear.ts
 | | | | |____useJournalEntryList.ts
+| | | | |____usePartyColumns.tsx
 | | | | |____usePeriodEnd.ts
+| | | |____lib/
+| | | | |____partyLine.ts
 | | | |____pages/
 | | | | |____FiscalYearPage.tsx
 | | | | |____JournalFormPage.tsx
@@ -416,12 +422,14 @@ Gunakan file ini dulu saat mencari lokasi file. Fokus ke file yang ditulis di ba
 | | | |____schemas/
 | | | | |____journalEntrySchema.ts
 | | | |____services/
+| | | | |____controlAccountApi.ts
 | | | | |____documentHistoryApi.ts
 | | | | |____fiscalYearApi.ts
 | | | | |____journalEntryApi.ts
 | | | | |____periodEndApi.ts
 | | | | |____periodLockApi.ts
 | | | |____types/
+| | | | |____controlAccount.types.ts
 | | | | |____fiscalYear.types.ts
 | | | | |____journalEntry.types.ts
 | | |____auth/
